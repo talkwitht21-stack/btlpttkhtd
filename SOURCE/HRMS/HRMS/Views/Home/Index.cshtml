@@ -1,69 +1,193 @@
 @{
     ViewData["Title"] = "Bảng điều khiển trung tâm";
+    string mode = ViewBag.RoleDashboardMode ?? "Employee";
     var expiring = ViewBag.ExpiringContracts as List<LaborContract> ?? new();
     var notifications = ViewBag.RecentNotifications as List<NotificationItem> ?? new();
     var latestPayroll = ViewBag.LatestPayroll as PayrollPeriod;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+<div class="kpi-tile-accent shadow-sm mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
-        <h4 class="fw-bold mb-0">Bảng điều khiển Quản trị Nhân sự Doanh nghiệp</h4>
-        <div class="text-muted small">Tổng hợp trạng thái vận hành thời gian thực trên toàn hệ thống</div>
+        <h4 class="fw-bold mb-1 text-white">@ViewBag.RoleBannerTitle</h4>
+        <div class="small text-white opacity-75">@ViewBag.RoleBannerSubtitle</div>
     </div>
-    <div class="d-flex gap-2">
-        <a asp-controller="SelfService" asp-action="MyProfile" class="btn btn-sm btn-outline-primary">
-            Cổng tự phục vụ cá nhân
-        </a>
+    <div class="d-flex flex-wrap gap-2">
+        @if (User.HasClaim("Permission", $"{HrmsModules.Ess}.View"))
+        {
+            <a asp-controller="SelfService" asp-action="MyProfile" class="btn btn-sm btn-light">Hồ sơ cá nhân 360°</a>
+        }
+        @if (User.HasClaim("Permission", $"{HrmsModules.Statistics}.View"))
+        {
+            <a asp-controller="Reports" asp-action="Statistics" class="btn btn-sm btn-light">Biểu đồ thống kê</a>
+        }
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card shadow-sm p-3 h-100 border-start border-4 border-primary">
-            <div class="text-muted small fw-semibold">TỔNG NHÂN SỰ HIỆN HỮU</div>
-            <div class="fs-3 fw-bold text-primary">@ViewBag.TotalActiveEmployees</div>
-            <div class="small text-secondary">Đang thử việc: <strong>@ViewBag.ProbationCount</strong> | Đơn vị: <strong>@ViewBag.DepartmentCount</strong></div>
+@if (mode == "SysAdmin")
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">TÀI KHOẢN NGƯỜI DÙNG</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.ActiveAccountsCount</div>
+                <div class="small text-secondary">Đang hoạt động | Tạm khóa/Ngừng: <strong>@ViewBag.LockedAccountsCount</strong></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">NHẬT KÝ KIỂM TOÁN</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.TotalAuditLogsCount</div>
+                <div class="small text-secondary">Bảo vệ bất biến bởi Trigger SQL Server</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">PHIẾU HỖ TRỢ KỸ THUẬT</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.OpenTicketsCount</div>
+                <div class="small text-secondary">Phiếu đang chờ phản hồi xử lý</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">HÀNG ĐỢI THÔNG BÁO</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.RetryQueueCount</div>
+                <div class="small text-secondary">Thông báo chờ gửi lại tự động</div>
+            </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card shadow-sm p-3 h-100 border-start border-4 border-warning">
-            <div class="text-muted small fw-semibold">HỢP ĐỒNG &amp; TUYỂN DỤNG CHỜ DUYỆT</div>
-            <div class="fs-3 fw-bold text-warning">@((int)(ViewBag.PendingContracts ?? 0) + (int)(ViewBag.PendingRecruitments ?? 0))</div>
-            <div class="small text-secondary">HĐLĐ chờ duyệt: <strong>@ViewBag.PendingContracts</strong> | YCTD: <strong>@ViewBag.PendingRecruitments</strong></div>
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-bold">Lối tắt Quản trị Hệ thống</div>
+        <div class="card-body d-flex flex-wrap gap-2">
+            <a asp-controller="UserAccounts" asp-action="Index" class="btn btn-sm btn-primary">Quản lý Tài khoản</a>
+            <a asp-controller="Roles" asp-action="Index" class="btn btn-sm btn-outline-primary">Ma trận Phân quyền</a>
+            <a asp-controller="AuditLogs" asp-action="Index" class="btn btn-sm btn-outline-primary">Truy vết Nhật ký &amp; Xuất Excel</a>
+            <a asp-controller="SystemAdmin" asp-action="Index" class="btn btn-sm btn-outline-primary">Sao lưu, Ngày lễ &amp; Mẫu in</a>
+            <a asp-controller="Help" asp-action="Tickets" class="btn btn-sm btn-outline-primary">Xử lý Hỗ trợ kỹ thuật</a>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card shadow-sm p-3 h-100 border-start border-4 border-info">
-            <div class="text-muted small fw-semibold">ĐƠN TỪ &amp; HỒ SƠ NGHỈ VIỆC</div>
-            <div class="fs-3 fw-bold text-info">@((int)(ViewBag.PendingLeaves ?? 0) + (int)(ViewBag.PendingResignations ?? 0))</div>
-            <div class="small text-secondary">Đơn phép/OT: <strong>@ViewBag.PendingLeaves</strong> | Nghỉ việc: <strong>@ViewBag.PendingResignations</strong></div>
+}
+else if (mode == "Employee")
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">NGÀY CÔNG THÁNG HIỆN TẠI</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.MyWorkUnitsThisMonth</div>
+                <div class="small text-secondary">Công tích lũy tháng @DateTime.Today.Month/@DateTime.Today.Year</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">QUỸ PHÉP NĂM CÒN LẠI</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.MyRemainingLeave ngày</div>
+                <div class="small text-secondary">Phép nghỉ bù OT: <strong>@ViewBag.MyCompensatoryLeave ngày</strong></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">ĐƠN TỪ ĐANG CHỜ DUYỆT</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.MyPendingRequestsCount</div>
+                <div class="small text-secondary">Theo dõi tiến độ phê duyệt trực tuyến</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">CHẤM CÔNG &amp; TỰ PHỤC VỤ</div>
+                <div class="mt-2 d-flex flex-wrap gap-1">
+                    <a asp-controller="SelfService" asp-action="MyAttendance" class="btn btn-sm btn-primary">Bảng công</a>
+                    <a asp-controller="SelfService" asp-action="MyRequests" class="btn btn-sm btn-outline-primary">Gửi đơn từ</a>
+                    <a asp-controller="SelfService" asp-action="MyPayslips" class="btn btn-sm btn-outline-primary">Phiếu lương</a>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card shadow-sm p-3 h-100 border-start border-4 border-success">
-            <div class="text-muted small fw-semibold">KỲ BẢNG LƯƠNG GẦN NHẤT</div>
-            @if (latestPayroll != null)
-            {
-                <div class="fs-5 fw-bold text-success">Kỳ @latestPayroll.PeriodMonth/@latestPayroll.PeriodYear</div>
-                <div class="small text-secondary">Trạng thái: <strong>@latestPayroll.PayrollStatus</strong> (Cấp @latestPayroll.ApprovalLevel/3)</div>
-            }
-            else
-            {
-                <div class="fs-6 fw-semibold text-secondary mt-1">Kỳ 11/2026 sẵn sàng tính lương</div>
-                <div class="small text-muted">Bảng công 11/2026 đã khóa sổ</div>
-            }
+}
+else if (mode == "DeptManager")
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">QUÂN SỐ PHÒNG BAN QUẢN LÝ</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.DeptHeadcount</div>
+                <div class="small text-secondary">Nhân sự thuộc phạm vi đơn vị phụ trách</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">ĐƠN TỪ BỘ PHẬN CHỜ DUYỆT</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.DeptPendingRequests</div>
+                <div class="small text-secondary">Nghỉ phép, giải trình công, đăng ký OT</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">PHIẾU ĐÁNH GIÁ KPI BỘ PHẬN</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.DeptPendingKpi</div>
+                <div class="small text-secondary">Phiếu KPI chờ chấm điểm / chốt hạng</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">ĐIỀU HÀNH BỘ PHẬN</div>
+                <div class="mt-2 d-flex flex-wrap gap-1">
+                    <a asp-controller="Shifts" asp-action="Index" class="btn btn-sm btn-primary">Phân ca</a>
+                    <a asp-controller="LeaveRequests" asp-action="Index" class="btn btn-sm btn-outline-primary">Duyệt đơn</a>
+                    <a asp-controller="RecruitmentRequests" asp-action="Index" class="btn btn-sm btn-outline-primary">Tuyển dụng</a>
+                </div>
+            </div>
         </div>
     </div>
-</div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">QUÂN SỐ / ĐỊNH BIÊN DUYỆT</div>
+                <div class="fs-3 fw-bold text-primary">@ViewBag.TotalActiveEmployees / @ViewBag.TotalApprovedQuota</div>
+                <div class="small text-secondary">Thử việc: <strong>@ViewBag.ProbationCount</strong> | Tờ trình định biên: <strong>@ViewBag.PendingQuotaProposals</strong></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">HỒ SƠ CHỜ PHÊ DUYỆT</div>
+                <div class="fs-3 fw-bold text-primary">@((int)(ViewBag.PendingContracts ?? 0) + (int)(ViewBag.PendingRecruitments ?? 0) + (int)(ViewBag.PendingDecisions ?? 0))</div>
+                <div class="small text-secondary">HĐLĐ: <strong>@ViewBag.PendingContracts</strong> | YCTD: <strong>@ViewBag.PendingRecruitments</strong> | QĐ: <strong>@ViewBag.PendingDecisions</strong></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">CẢNH BÁO THUẾ &amp; BẢO HIỂM</div>
+                <div class="fs-3 fw-bold text-primary">@((int)(ViewBag.MissingTaxCodeCount ?? 0) + (int)(ViewBag.ExpiringBhytCount ?? 0))</div>
+                <div class="small text-secondary">Thiếu MST: <strong>@ViewBag.MissingTaxCodeCount</strong> | Thẻ BHYT sắp hết hạn: <strong>@ViewBag.ExpiringBhytCount</strong></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="text-secondary small fw-semibold">KỲ BẢNG LƯƠNG &amp; ĐƠN TỪ</div>
+                @if (latestPayroll != null)
+                {
+                    <div class="fs-5 fw-bold text-primary">Kỳ @latestPayroll.PeriodMonth/@latestPayroll.PeriodYear</div>
+                    <div class="small text-secondary">Trạng thái: <strong>@latestPayroll.PayrollStatus</strong> (Cấp @latestPayroll.ApprovalLevel/3)</div>
+                }
+                else
+                {
+                    <div class="fs-6 fw-bold text-primary mt-1">Kỳ 11/2026 sẵn sàng tính lương</div>
+                    <div class="small text-secondary">Đơn chờ duyệt: <strong>@ViewBag.PendingLeaves</strong> | Nghỉ việc: <strong>@ViewBag.PendingResignations</strong></div>
+                }
+            </div>
+        </div>
+    </div>
+}
 
 <div class="row g-3">
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
-            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-                <span>Cảnh báo Hợp đồng sắp hết hạn</span>
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                <span>Cảnh báo Hợp đồng lao động sắp hết hạn</span>
                 @if (User.HasClaim("Permission", $"{HrmsModules.Profile}.View"))
                 {
-                    <a asp-controller="Contracts" asp-action="Index" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
+                    <a asp-controller="Contracts" asp-action="Index" class="btn btn-sm btn-outline-primary">Quản lý &amp; Gia hạn</a>
                 }
             </div>
             <div class="card-body p-0">
@@ -72,14 +196,14 @@
                         <tr>
                             <th>Số HĐ</th>
                             <th>Nhân viên</th>
-                            <th>Loại</th>
-                            <th>Ngày hết hạn</th>
+                            <th>Loại hợp đồng</th>
+                            <th>Ngày kết thúc</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (expiring.Count == 0)
                         {
-                            <tr><td colspan="4" class="text-center text-muted py-3">Không có hợp đồng nào sắp hết hạn.</td></tr>
+                            <tr><td colspan="4" class="text-center text-secondary py-3">Không có hợp đồng nào sắp hết hạn.</td></tr>
                         }
                         else
                         {
@@ -88,8 +212,8 @@
                                 <tr>
                                     <td class="fw-semibold">@c.ContractNumber</td>
                                     <td>@c.Employee?.FullName</td>
-                                    <td><span class="badge bg-warning-subtle text-dark border">@c.ContractType</span></td>
-                                    <td class="text-danger fw-semibold">@c.EndDate?.ToString("dd/MM/yyyy")</td>
+                                    <td><span class="badge badge-blue-soft">@c.ContractType</span></td>
+                                    <td class="text-primary fw-bold">@c.EndDate?.ToString("dd/MM/yyyy")</td>
                                 </tr>
                             }
                         }
@@ -101,14 +225,14 @@
 
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
-            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-                <span>Thông báo điện tử gần đây</span>
-                <a asp-action="Notifications" class="btn btn-sm btn-outline-secondary">Hộp thư</a>
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                <span>Thông báo nội bộ gần đây</span>
+                <a asp-action="Notifications" class="btn btn-sm btn-outline-primary">Xem toàn bộ hộp thư</a>
             </div>
             <div class="list-group list-group-flush">
                 @if (notifications.Count == 0)
                 {
-                    <div class="p-3 text-muted text-center">Chưa có thông báo mới.</div>
+                    <div class="p-3 text-secondary text-center">Chưa có thông báo mới.</div>
                 }
                 else
                 {
@@ -116,8 +240,8 @@
                     {
                         <div class="list-group-item">
                             <div class="d-flex justify-content-between small">
-                                <strong class="text-dark">@n.Subject</strong>
-                                <span class="text-muted">@n.CreatedAt.ToString("dd/MM HH:mm")</span>
+                                <strong class="text-primary">@n.Subject</strong>
+                                <span class="text-secondary">@n.CreatedAt.ToString("dd/MM HH:mm")</span>
                             </div>
                             <div class="small text-secondary">@n.Message</div>
                         </div>

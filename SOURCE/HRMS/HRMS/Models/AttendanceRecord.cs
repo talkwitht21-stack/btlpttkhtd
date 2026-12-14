@@ -5,7 +5,6 @@ namespace HRMS.Models
 {
     /// <summary>
     /// Bản ghi phân ca và chấm công vào/ra hằng ngày của nhân sự.
-    /// Tổ hợp (EmployeeId, WorkDate) là duy nhất để tự động lọc quẹt trùng từ máy chấm công.
     /// </summary>
     [Table("AttendanceRecords")]
     public class AttendanceRecord
@@ -40,17 +39,31 @@ namespace HRMS.Models
         [Display(Name = "Giờ tăng ca (OT)")]
         public decimal OvertimeHours { get; set; }
 
-        /// <summary>
-        /// Loại ngày áp dụng hệ số tăng ca BLLĐ 2019: Normal (150%), Weekend (200%), Holiday (300%).
-        /// </summary>
+        [Column(TypeName = "decimal(5,2)")]
+        [Display(Name = "Giờ làm ca đêm")]
+        public decimal NightHours { get; set; }
+
         [Required]
         [StringLength(20)]
         [Display(Name = "Loại ngày")]
-        public string DayType { get; set; } = "Normal";
+        public string DayType { get; set; } = "Normal"; // Normal, Weekend, Holiday
 
         [Column(TypeName = "decimal(4,2)")]
         [Display(Name = "Công quy đổi")]
         public decimal WorkUnit { get; set; } = 1.0m;
+
+        [Required]
+        [StringLength(30)]
+        [Display(Name = "Nguồn chấm công")]
+        public string AttendanceSource { get; set; } = "Biometric"; // Assigned, Biometric, WebGps, ApprovedLeave, ManualAdjust
+
+        [StringLength(80)]
+        [Display(Name = "Tọa độ GPS")]
+        public string? GpsCoordinates { get; set; }
+
+        [StringLength(50)]
+        [Display(Name = "Địa chỉ IP thiết bị")]
+        public string? PunchIpAddress { get; set; }
 
         [StringLength(300)]
         [Display(Name = "Ghi chú / Lý do điều chỉnh")]

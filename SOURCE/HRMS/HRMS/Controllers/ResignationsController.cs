@@ -10,23 +10,34 @@ using Microsoft.EntityFrameworkCore;
 namespace HRMS.Controllers
 {
     /// <summary>
-    /// Xử lý quy trình nghỉ việc (Offboarding): kiểm tra thời hạn báo trước, phê duyệt đa cấp,
-    /// danh mục bàn giao, tất toán công nợ/trợ cấp thôi việc và tự động báo giảm bảo hiểm, khóa tài khoản.
+    /// Xử lý quy trình nghỉ việc (Offboarding): nộp đơn đính kèm tệp hoặc doanh nghiệp chủ động khởi tạo chấm dứt HĐLĐ,
+    /// kiểm tra thời hạn báo trước, phê duyệt đa cấp, xác nhận bàn giao theo đơn vị phụ trách, tất toán công nợ/trợ cấp thôi việc,
+    /// báo giảm BHXH, hẹn khóa tài khoản và in Biên bản bàn giao + Phiếu tất toán nghỉ việc.
     /// </summary>
     [HasPermission(HrmsModules.Profile, "View")]
     public class ResignationsController : Controller
     {
         private readonly AppDbContext _db;
+        private readonly AppJsonStore _store;
         private readonly ScopeService _scope;
         private readonly AuditService _audit;
         private readonly NotificationService _notify;
+        private readonly IWebHostEnvironment _env;
 
-        public ResignationsController(AppDbContext db, ScopeService scope, AuditService audit, NotificationService notify)
+        public ResignationsController(
+            AppDbContext db,
+            AppJsonStore store,
+            ScopeService scope,
+            AuditService audit,
+            NotificationService notify,
+            IWebHostEnvironment env)
         {
             _db = db;
+            _store = store;
             _scope = scope;
             _audit = audit;
             _notify = notify;
+            _env = env;
         }
 
         [HttpGet]
@@ -66,12 +77,15 @@ namespace HRMS.Controllers
             return View(list);
         }
 
-        /// <summary>
-        /// Nộp đơn xin nghỉ việc (kiểm tra điều kiện kỷ luật/đình chỉ, thời hạn báo trước và trường hợp xin nghỉ gấp).
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Submit(int? targetEmployeeId, DateTime lastWorkingDate, string reason, bool compensationConsent = false)
+        public async Task<IActionResult> Submit(
+            int? targetEmployeeId,
+            DateTime lastWorkingDate,
+            string reason,
+            bool compensationConsent = false,
+            bool isEmployerInitiated = false,
+            IFormFile? attachmentFile = null)
         {
             int empId = (_scope.IsHrRole && targetEmployeeId.HasValue)
                 ? targetEmployeeId.Value
@@ -88,11 +102,10 @@ namespace HRMS.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Không tiếp nhận đơn nếu nhân viên đang bị tạm đình chỉ công tác hoặc đang xử lý kỷ luật chưa kết luận
-            bool underDiscipline = emp.WorkStatus == "Suspended" ||
+            bool underDiscipline = !isEmployerInitiated && (emp.WorkStatus == "Suspended" ||
                 emp.RewardDisciplines.Any(r =>
                     (r.DecisionType == "Suspension" && r.DecisionStatus == "Approved") ||
-                    ((r.DecisionType == "Discipline" || r.DecisionType == "Suspension") && r.DecisionStatus.StartsWith("Pending")));
+                    ((r.DecisionType == "Discipline" || r.DecisionType == "Suspension") && r.DecisionStatus.StartsWith("Pending"))));
 
             if (underDiscipline)
             {
@@ -102,7 +115,7 @@ namespace HRMS.Controllers
 
             if (string.IsNullOrWhiteSpace(reason))
             {
-                TempData["Error"] = "Vui lòng nhập lý do xin nghỉ việc.";
+                TempData["Error"] = "Vui lòng nhập lý do chấm dứt hợp đồng / xin nghỉ việc.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -111,7 +124,6 @@ namespace HRMS.Controllers
                 .OrderByDescending(c => c.StartDate)
                 .FirstOrDefault();
 
-            // Thời hạn báo trước theo Điều 35 Bộ luật Lao động 2019 (45 / 30 / 3 ngày)
             int requiredNotice = 3;
             if (activeContract != null)
             {
@@ -129,22 +141,40 @@ namespace HRMS.Controllers
             }
 
             int actualNotice = (int)(lastWorkingDate.Date - DateTime.Today).TotalDays;
-            bool isUrgent = actualNotice < requiredNotice;
+            bool isUrgent = !isEmployerInitiated && actualNotice < requiredNotice;
 
-            // Xin nghỉ gấp không đủ thời gian báo trước yêu cầu xác nhận điều khoản bồi thường
             if (isUrgent && !compensationConsent)
             {
-                TempData["Error"] = $"Hợp đồng của bạn yêu cầu báo trước tối thiểu {requiredNotice} ngày (hiện tại báo trước {actualNotice} ngày). Nếu xin nghỉ gấp, vui lòng tích chọn 'Tôi đồng ý với điều khoản bồi thường vi phạm thời hạn báo trước'.";
+                TempData["Error"] = $"Hợp đồng yêu cầu báo trước tối thiểu {requiredNotice} ngày (hiện tại báo trước {actualNotice} ngày). Nếu xin nghỉ gấp, vui lòng tích chọn 'Tôi đồng ý với điều khoản bồi thường vi phạm thời hạn báo trước'.";
                 return RedirectToAction(nameof(Index));
+            }
+
+            string? savedAttachment = null;
+            if (attachmentFile != null && attachmentFile.Length > 0)
+            {
+                string ext = Path.GetExtension(attachmentFile.FileName).ToLowerInvariant();
+                string[] allowed = { ".pdf", ".jpg", ".jpeg", ".png" };
+                if (attachmentFile.Length <= 5 * 1024 * 1024 && allowed.Contains(ext))
+                {
+                    string dir = Path.Combine(_env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot"), "uploads", "resignations");
+                    Directory.CreateDirectory(dir);
+                    string fname = $"{Guid.NewGuid():N}{ext}";
+                    using var stream = new FileStream(Path.Combine(dir, fname), FileMode.Create);
+                    await attachmentFile.CopyToAsync(stream);
+                    savedAttachment = $"/uploads/resignations/{fname}";
+                }
             }
 
             var offboarding = new OffboardingDto
             {
+                IsEmployerInitiated = _scope.IsHrRole && isEmployerInitiated,
                 RequiredNoticeDays = requiredNotice,
                 ActualNoticeDays = actualNotice,
                 IsUrgentResignation = isUrgent,
                 CompensationConsent = compensationConsent,
-                UrgentReason = isUrgent ? reason.Trim() : null
+                UrgentReason = isUrgent ? reason.Trim() : null,
+                ManagerApproved = _scope.IsHrRole && isEmployerInitiated,
+                ManagerApprovedAt = (_scope.IsHrRole && isEmployerInitiated) ? DateTime.Now : null
             };
 
             var req = new LeaveRequest
@@ -155,19 +185,20 @@ namespace HRMS.Controllers
                 ToDate = lastWorkingDate.Date,
                 TotalDays = Math.Max(0, actualNotice),
                 Reason = reason.Trim(),
+                AttachmentPath = savedAttachment,
                 OffboardingJson = JsonSerializer.Serialize(offboarding),
                 CreatedAt = DateTime.Now,
-                RequestStatus = "Pending" // Chờ Trưởng bộ phận duyệt
+                RequestStatus = (_scope.IsHrRole && isEmployerInitiated) ? "PendingHrDirector" : "Pending"
             };
 
             _db.LeaveRequests.Add(req);
             await _db.SaveChangesAsync();
 
             await _audit.LogAsync("RESIGNATION_SUBMIT", "LeaveRequests", req.LeaveRequestId.ToString(), null,
-                $"Emp={emp.EmployeeCode}; LastDay={lastWorkingDate:yyyy-MM-dd}; Urgent={isUrgent}");
-            await _notify.SendAsync("truongphong",
-                $"Đơn xin nghỉ việc mới từ {emp.FullName}" + (isUrgent ? " [Nghỉ gấp]" : ""),
-                $"Ngày làm việc cuối mong muốn: {lastWorkingDate:dd/MM/yyyy}. Lý do: {reason}");
+                $"Emp={emp.EmployeeCode}; LastDay={lastWorkingDate:yyyy-MM-dd}; Urgent={isUrgent}; EmployerInitiated={offboarding.IsEmployerInitiated}");
+            await _notify.SendAsync(req.RequestStatus == "PendingHrDirector" ? "gdnhansu" : "truongphong",
+                $"Hồ sơ nghỉ việc mới: {emp.FullName}" + (isUrgent ? " [Nghỉ gấp]" : ""),
+                $"Ngày làm việc cuối: {lastWorkingDate:dd/MM/yyyy}. Lý do: {reason}");
 
             TempData["Success"] = "Gửi đơn xin nghỉ việc thành công";
             return RedirectToAction(nameof(Details), new { id = req.LeaveRequestId });
@@ -188,7 +219,6 @@ namespace HRMS.Controllers
                 ? new OffboardingDto()
                 : (JsonSerializer.Deserialize<OffboardingDto>(req.OffboardingJson) ?? new OffboardingDto());
 
-            // Nếu đã bàn giao xong nhưng chưa tính sẵn dự thảo tất toán thì tính tự động theo quy định
             if ((req.RequestStatus == "HandoverDone" || req.RequestStatus == "Completed") && !dto.SettlementApproved && dto.Average6MonthSalary == 0)
             {
                 await PopulateSettlementPreviewAsync(req.Employee!, req.ToDate, dto);
@@ -198,16 +228,14 @@ namespace HRMS.Controllers
             ViewBag.IsManager = _scope.IsDeptManager || _scope.IsHrDirector;
             ViewBag.IsHrDirector = _scope.IsHrDirector;
             ViewBag.IsHr = _scope.IsHrRole;
-            ViewBag.IsCb = _scope.IsCbRole;
+            ViewBag.IsCb = _scope.IsCbRole || _scope.IsAccountant;
+            ViewBag.IsSysAdmin = _scope.IsSysAdmin;
             ViewBag.CanWithdraw = _scope.CurrentEmployeeId == req.EmployeeId &&
                                   (req.RequestStatus == "Pending" || req.RequestStatus == "PendingHrDirector");
 
             return View(req);
         }
 
-        /// <summary>
-        /// Trưởng bộ phận phê duyệt cấp 1 và chuyển sang Chờ Giám đốc Nhân sự duyệt.
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ManagerApprove(int id)
@@ -230,9 +258,6 @@ namespace HRMS.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        /// <summary>
-        /// Giám đốc Nhân sự phê duyệt -> Chuyển sang Đang bàn giao và khởi tạo danh mục bàn giao.
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         [HasPermission(HrmsModules.Profile, "Approve")]
@@ -264,9 +289,6 @@ namespace HRMS.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        /// <summary>
-        /// Từ chối đơn xin nghỉ việc (lý do bắt buộc tối thiểu 10 ký tự).
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Reject(int id, string? rejectReason)
@@ -291,9 +313,6 @@ namespace HRMS.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        /// <summary>
-        /// Nhân viên rút lại đơn xin nghỉ việc khi chưa được Giám đốc Nhân sự phê duyệt cuối cùng.
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Withdraw(int id)
@@ -309,9 +328,6 @@ namespace HRMS.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        /// <summary>
-        /// Cập nhật trạng thái từng hạng mục bàn giao công việc và tài sản.
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateChecklist(int id, List<string>? completedCodes)
@@ -334,13 +350,31 @@ namespace HRMS.Controllers
 
             req.OffboardingJson = JsonSerializer.Serialize(dto);
             await _db.SaveChangesAsync();
-            TempData["Success"] = "Đã lưu tiến độ danh mục bàn giao.";
+            TempData["Success"] = "Đã lưu tiến độ danh mục bàn giao theo bộ phận xác nhận.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        /// <summary>
-        /// Bộ phận Nhân sự xác nhận hoàn tất toàn bộ bàn giao (chặn nếu còn tài sản hoặc công nợ chưa thu hồi).
-        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmHandoverItem(int id, string code)
+        {
+            var req = await _db.LeaveRequests.FindAsync(id);
+            if (req == null) return RedirectToAction(nameof(Index));
+
+            var dto = JsonSerializer.Deserialize<OffboardingDto>(req.OffboardingJson ?? "{}") ?? new OffboardingDto();
+            var item = dto.Checklist.FirstOrDefault(c => c.Code == code);
+            if (item != null && !item.IsCompleted)
+            {
+                item.IsCompleted = true;
+                item.ConfirmedBy = _scope.CurrentUsername;
+                item.ConfirmedAt = DateTime.Now;
+                req.OffboardingJson = JsonSerializer.Serialize(dto);
+                await _db.SaveChangesAsync();
+                TempData["Success"] = $"Đã ký xác nhận hoàn tất hạng mục bàn giao {code}.";
+            }
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ConfirmHandoverComplete(int id)
@@ -367,9 +401,6 @@ namespace HRMS.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        /// <summary>
-        /// Bộ phận Tiền lương phê duyệt tất toán lương, phép tồn và trợ cấp thôi việc -> Chấm dứt HĐLĐ, Báo giảm BHXH và đặt lịch khóa tài khoản lúc 24:00.
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> FinalizeSettlement(int id, decimal debtDeduction = 0m)
@@ -400,8 +431,8 @@ namespace HRMS.Controllers
                 req.OffboardingJson = JsonSerializer.Serialize(dto);
                 req.RequestStatus = "Completed";
 
-                // Cập nhật trạng thái nhân sự & HĐLĐ
                 req.Employee.WorkStatus = "Resigned";
+                req.Employee.ResignationDate = req.ToDate;
                 foreach (var c in req.Employee.LaborContracts.Where(x => x.ContractStatus == "Active" || x.ContractStatus == "ExpiringSoon"))
                 {
                     c.ContractStatus = "Terminated";
@@ -409,7 +440,6 @@ namespace HRMS.Controllers
                     c.IsExpiringSoon = false;
                 }
 
-                // Sinh Quyết định chấm dứt HĐLĐ
                 _db.RewardDisciplines.Add(new RewardDiscipline
                 {
                     DecisionNumber = dto.DecisionNumber,
@@ -419,11 +449,11 @@ namespace HRMS.Controllers
                     Amount = dto.TotalNetSettlement,
                     EffectiveDate = req.ToDate,
                     IsTaxable = false,
+                    IsAppliedToProfile = true,
                     Reason = $"Chấm dứt HĐLĐ và tất toán quyền lợi nghỉ việc (Trợ cấp thôi việc: {dto.SeveranceAllowance:N0} VND)",
                     DecisionStatus = "Approved"
                 });
 
-                // Tự động lập biến động Báo giảm BHXH khi nghỉ việc
                 if (req.Employee.InsuranceProfile != null)
                 {
                     int m = req.ToDate.Month;
@@ -449,10 +479,9 @@ namespace HRMS.Controllers
                     }
                 }
 
-                // Đặt lịch tự động vô hiệu hóa tài khoản đăng nhập vào 24:00 ngày làm việc cuối cùng
                 if (req.Employee.UserAccount != null)
                 {
-                    DateTime lockMoment = req.ToDate.Date.AddDays(1); // 24:00 của ngày làm việc cuối
+                    DateTime lockMoment = req.ToDate.Date.AddDays(1);
                     req.Employee.UserAccount.ScheduledLockAt = lockMoment;
                     if (lockMoment <= DateTime.Now)
                     {
@@ -497,6 +526,7 @@ namespace HRMS.Controllers
             if (req == null) return RedirectToAction(nameof(Index));
 
             ViewBag.Offboarding = JsonSerializer.Deserialize<OffboardingDto>(req.OffboardingJson ?? "{}") ?? new OffboardingDto();
+            ViewBag.Template = _store.Read().PrintTemplates.FirstOrDefault(t => t.TemplateCode == "HANDOVER") ?? new PrintTemplateItem();
             return View(req);
         }
 
@@ -517,10 +547,9 @@ namespace HRMS.Controllers
             dto.FinalMonthWorkDays = workDays;
             dto.SalaryPayable = Math.Round((baseSal / 26m) * workDays, 0, MidpointRounding.AwayFromZero);
 
-            // Phép năm chưa nghỉ
             int monthsInYear = lastWorkDate.Month;
             int seniorityBonus = Math.Max(0, (int)((lastWorkDate - emp.HireDate).TotalDays / 365.25) / 5);
-            decimal accruedLeave = monthsInYear + seniorityBonus + emp.CarryOverLeaveDays;
+            decimal accruedLeave = monthsInYear + seniorityBonus + emp.CarryOverLeaveDays + emp.CompensatoryLeaveDays;
             decimal usedLeave = await _db.LeaveRequests
                 .Where(l => l.EmployeeId == emp.EmployeeId && l.RequestType == "AnnualLeave" && l.RequestStatus == "Approved" && l.FromDate.Year == lastWorkDate.Year)
                 .SumAsync(l => (decimal?)l.TotalDays) ?? 0m;
@@ -528,11 +557,9 @@ namespace HRMS.Controllers
             dto.UnusedLeaveDays = Math.Max(0m, accruedLeave - usedLeave);
             dto.UnusedLeavePayable = Math.Round((baseSal / 26m) * dto.UnusedLeaveDays, 0, MidpointRounding.AwayFromZero);
 
-            // Trợ cấp thôi việc cho nhân viên làm việc thường xuyên từ đủ 12 tháng trở lên
             double totalMonthsWorked = (lastWorkDate - emp.HireDate).TotalDays / 30.4375;
             if (totalMonthsWorked >= 12.0)
             {
-                // Làm tròn theo Điều 46 BLLĐ (từ 1-6 tháng = 0.5 năm, trên 6 tháng = 1 năm)
                 int fullYears = (int)(totalMonthsWorked / 12);
                 double remMonths = totalMonthsWorked - (fullYears * 12);
                 decimal calcYears = fullYears + (remMonths > 6 ? 1.0m : (remMonths >= 1 ? 0.5m : 0m));

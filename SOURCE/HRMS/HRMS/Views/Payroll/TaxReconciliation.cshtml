@@ -1,0 +1,153 @@
+@model PayrollPeriod?
+@{
+    ViewData["Title"] = "Bảng kê & Đối soát Thuế TNCN";
+    int month = ViewBag.Month;
+    int year = ViewBag.Year;
+    string? methodFilter = ViewBag.Method as string;
+    var missingTax = ViewBag.MissingTaxEmployees as List<Employee> ?? new();
+    var brackets = ViewBag.TaxBrackets as List<TaxBracketConfigItem> ?? new();
+
+    var details = Model?.PayrollDetails
+        .Where(d => string.IsNullOrEmpty(methodFilter) || d.TaxCalculationDetail?.TaxMethod == methodFilter)
+        .OrderBy(d => d.Employee?.EmployeeCode)
+        .ToList() ?? new List<PayrollDetail>();
+
+    decimal sumProg5 = Model?.PayrollDetails.Where(d => d.TaxCalculationDetail?.TaxMethod == "Progressive5").Sum(d => d.PersonalIncomeTaxAmount) ?? 0m;
+    decimal sumFlat10 = Model?.PayrollDetails.Where(d => d.TaxCalculationDetail?.TaxMethod == "Flat10").Sum(d => d.PersonalIncomeTaxAmount) ?? 0m;
+    decimal sumNonRes20 = Model?.PayrollDetails.Where(d => d.TaxCalculationDetail?.TaxMethod == "NonResident20").Sum(d => d.PersonalIncomeTaxAmount) ?? 0m;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Bảng kê &amp; Đối soát Thuế Thu nhập Cá nhân — Kỳ @month.ToString("D2")/@year</h4>
+        <div class="small text-secondary">Đối soát 3 phương pháp tính thuế (Lũy tiến 5 bậc / Khấu trừ 10% / Không cư trú 20%) • Kiểm tra nhân sự thiếu Mã số thuế</div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model != null)
+        {
+            <a asp-action="ExportPitExcel" asp-route-month="@month" asp-route-year="@year" class="btn btn-sm btn-primary">
+                Xuất Tờ khai Đối soát Thuế Excel
+            </a>
+        }
+        <a asp-action="Index" asp-route-month="@month" asp-route-year="@year" class="btn btn-sm btn-outline-primary">
+            Quay lại Bảng lương
+        </a>
+    </div>
+</div>
+
+@if (missingTax.Count > 0)
+{
+    <div class="alert alert-warning py-2 small mb-3">
+        <strong>Cảnh báo nhân sự chưa cập nhật Mã số thuế cá nhân (@missingTax.Count người):</strong>
+        @string.Join(", ", missingTax.Select(e => $"{e.EmployeeCode} - {e.FullName}"))
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="kpi-tile">
+            <div class="small text-secondary fw-semibold">BIỂU LŨY TIẾN 5 BẬC (CƯ TRÚ HĐ ≥ 3T)</div>
+            <div class="fs-4 fw-bold text-primary">@sumProg5.ToString("N0") VND</div>
+            <div class="small text-secondary">Giảm trừ bản thân 15,5tr + NPT 6,2tr/người</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-tile">
+            <div class="small text-secondary fw-semibold">KHẤU TRỪ TẠI NGUỒN 10% (THỬ VIỆC / &lt; 3T)</div>
+            <div class="fs-4 fw-bold text-primary">@sumFlat10.ToString("N0") VND</div>
+            <div class="small text-secondary">Áp dụng khi thu nhập từ 2.000.000 VND trở lên</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-tile">
+            <div class="small text-secondary fw-semibold">THUẾ TOÀN PHẦN 20% (KHÔNG CƯ TRÚ)</div>
+            <div class="fs-4 fw-bold text-primary">@sumNonRes20.ToString("N0") VND</div>
+            <div class="small text-secondary">Tổng thuế toàn kỳ: <strong>@((sumProg5 + sumFlat10 + sumNonRes20).ToString("N0")) VND</strong></div>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="card shadow-sm p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small">Tháng</label>
+            <input type="number" name="month" value="@month" min="1" max="12" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Năm</label>
+            <input type="number" name="year" value="@year" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Phương pháp tính thuế</label>
+            <select name="method" class="form-select form-select-sm">
+                <option value="">-- Tất cả phương pháp --</option>
+                <option value="Progressive5" selected="@(methodFilter == "Progressive5")">Biểu lũy tiến 5 bậc (Progressive5)</option>
+                <option value="Flat10" selected="@(methodFilter == "Flat10")">Khấu trừ 10% tại nguồn (Flat10)</option>
+                <option value="NonResident20" selected="@(methodFilter == "NonResident20")">Không cư trú 20% (NonResident20)</option>
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Đối soát kỳ</button>
+            <a asp-controller="SalaryFormulas" asp-action="Index" class="btn btn-sm btn-outline-primary">Cấu hình Biểu thuế 5 bậc</a>
+        </div>
+    </div>
+</form>
+
+@if (Model == null)
+{
+    <div class="card shadow-sm p-4 text-center text-secondary">
+        Kỳ @month.ToString("D2")/@year chưa chạy tính lương. Vui lòng chạy tính lương trước để sinh bảng đối soát thuế TNCN.
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Mã NV / Họ tên</th>
+                        <th>Mã số thuế</th>
+                        <th>Phương pháp</th>
+                        <th class="text-end">Tổng Gross</th>
+                        <th class="text-end">Miễn thuế</th>
+                        <th class="text-end">TN Chịu thuế</th>
+                        <th class="text-end">Giảm trừ BT + NPT + BH</th>
+                        <th class="text-end">TN Tính thuế</th>
+                        <th class="text-end">Thuế TNCN</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in details)
+                    {
+                        var t = d.TaxCalculationDetail;
+                        decimal totalDed = (t?.PersonalDeduction ?? 0m) + (t?.DependentDeduction ?? 0m) + (t?.InsuranceDeduction ?? 0m);
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-primary">@d.Employee?.EmployeeCode - @d.Employee?.FullName</div>
+                                <div class="small text-secondary">@d.Employee?.Department?.DepartmentName</div>
+                            </td>
+                            <td>
+                                @if (string.IsNullOrEmpty(d.Employee?.TaxCode))
+                                {
+                                    <span class="badge badge-blue-outline">Chưa có MST</span>
+                                }
+                                else
+                                {
+                                    <code>@d.Employee.TaxCode</code>
+                                }
+                            </td>
+                            <td><span class="badge badge-blue-soft">@(t?.TaxMethod ?? "Progressive5")</span></td>
+                            <td class="text-end">@d.GrossSalary.ToString("N0")</td>
+                            <td class="text-end">@((t?.ExemptIncome ?? 0m).ToString("N0"))</td>
+                            <td class="text-end fw-semibold">@((t?.TaxableIncome ?? 0m).ToString("N0"))</td>
+                            <td class="text-end">@totalDed.ToString("N0") (@(t?.DependentCount ?? 0) NPT)</td>
+                            <td class="text-end fw-semibold">@((t?.AssessableIncome ?? 0m).ToString("N0"))</td>
+                            <td class="text-end fw-bold text-primary">@d.PersonalIncomeTaxAmount.ToString("N0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

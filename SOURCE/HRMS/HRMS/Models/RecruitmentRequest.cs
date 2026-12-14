@@ -26,6 +26,9 @@ namespace HRMS.Models
         [Display(Name = "Người phê duyệt")]
         public int? ApprovedByEmployeeId { get; set; }
 
+        [Display(Name = "Nhân sự cần tuyển thay thế")]
+        public int? ReplacementEmployeeId { get; set; }
+
         [Required]
         [StringLength(30)]
         [Display(Name = "Loại tuyển dụng")]
@@ -84,9 +87,6 @@ namespace HRMS.Models
         [Display(Name = "Lý do từ chối")]
         public string? RejectReason { get; set; }
 
-        /// <summary>
-        /// Danh sách hồ sơ ứng viên, lịch phỏng vấn, điểm đánh giá và thư mời nhận việc gắn với phiếu YCTD (JSON).
-        /// </summary>
         public string? CandidatesJson { get; set; }
 
         [Display(Name = "Ngày lập")]

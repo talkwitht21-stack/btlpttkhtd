@@ -5,12 +5,23 @@
     bool canApprove = ViewBag.CanApprove == true;
 }
 
-<h4 class="fw-bold mb-3">Quản lý Người phụ thuộc Giảm trừ Gia cảnh</h4>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Quản lý Người phụ thuộc Giảm trừ Gia cảnh</h4>
+        <div class="small text-secondary">Mức giảm trừ chuẩn: 6.200.000 VND/người/tháng • Hỗ trợ nhân viên tự khai báo đính kèm chứng từ</div>
+    </div>
+    <div class="d-flex gap-1">
+        <a asp-action="Index" class="btn btn-sm @(string.IsNullOrEmpty(ViewBag.Status) ? "btn-primary" : "btn-outline-primary")">Tất cả</a>
+        <a asp-action="Index" asp-route-status="Pending" class="btn btn-sm @(ViewBag.Status == "Pending" ? "btn-primary" : "btn-outline-primary")">Chờ thẩm định</a>
+        <a asp-action="Index" asp-route-status="Approved" class="btn btn-sm @(ViewBag.Status == "Approved" ? "btn-primary" : "btn-outline-primary")">Đang giảm trừ</a>
+        <a asp-action="Index" asp-route-status="Rejected" class="btn btn-sm @(ViewBag.Status == "Rejected" ? "btn-primary" : "btn-outline-primary")">Từ chối</a>
+    </div>
+</div>
 
 <div class="card shadow-sm mb-3">
-    <div class="card-header bg-white fw-bold">Đăng ký Người phụ thuộc mới (Mức giảm trừ: 6.200.000 VND/tháng)</div>
+    <div class="card-header fw-bold">Khai báo / Đăng ký Người phụ thuộc mới</div>
     <div class="card-body">
-        <form asp-action="Create" method="post" class="row g-2 align-items-end">
+        <form asp-action="Create" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
             <div class="col-md-3">
                 <label class="form-label small fw-semibold">Nhân viên</label>
                 <select name="EmployeeId" class="form-select form-select-sm">
@@ -21,27 +32,39 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small fw-semibold">Họ tên NPT</label>
+                <label class="form-label small fw-semibold">Họ tên NPT *</label>
                 <input type="text" name="FullName" class="form-control form-control-sm" required />
             </div>
             <div class="col-md-2">
-                <label class="form-label small fw-semibold">Số CCCD / Mã định danh</label>
+                <label class="form-label small fw-semibold">Ngày sinh</label>
+                <input type="date" name="DateOfBirth" value="2020-01-01" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">CCCD / Mã định danh *</label>
                 <input type="text" name="NationalIdNumber" class="form-control form-control-sm" required />
             </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
                 <label class="form-label small fw-semibold">Quan hệ</label>
                 <select name="Relationship" class="form-select form-select-sm">
-                    <option value="Con">Con</option>
-                    <option value="Cha/Mẹ">Cha / Mẹ</option>
-                    <option value="Vợ/Chồng">Vợ / Chồng</option>
+                    <option value="Con">Con dưới 18 tuổi / Đang học ĐH</option>
+                    <option value="Cha/Mẹ">Cha / Mẹ hết tuổi lao động</option>
+                    <option value="Vợ/Chồng">Vợ / Chồng không có thu nhập</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Hiệu lực từ</label>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Giảm trừ từ ngày</label>
                 <input type="date" name="EffectiveFrom" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
             </div>
-            <div class="col-md-1">
-                <button type="submit" class="btn btn-primary btn-sm w-100">Lưu</button>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Đến ngày (nếu có)</label>
+                <input type="date" name="EffectiveTo" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tệp giấy khai sinh / Chứng từ (.pdf/.jpg/.png)</label>
+                <input type="file" name="documentFile" accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Gửi hồ sơ NPT</button>
             </div>
         </form>
     </div>
@@ -53,14 +76,14 @@
             <thead>
                 <tr>
                     <th>Nhân viên</th>
-                    <th>Họ tên Người phụ thuộc</th>
+                    <th>Người phụ thuộc</th>
                     <th>Mã định danh</th>
-                    <th>Quan hệ</th>
+                    <th>Quan hệ &amp; Chứng từ</th>
                     <th>Thời gian giảm trừ</th>
                     <th>Trạng thái</th>
                     @if (canApprove)
                     {
-                        <th class="text-end">Phê duyệt</th>
+                        <th class="text-end">Thẩm định &amp; Thời hạn</th>
                     }
                 </tr>
             </thead>
@@ -69,23 +92,58 @@
                 {
                     <tr>
                         <td class="fw-semibold">@d.Employee?.EmployeeCode - @d.Employee?.FullName</td>
-                        <td>@d.FullName</td>
+                        <td>
+                            <div class="fw-semibold text-primary">@d.FullName</div>
+                            @if (d.DateOfBirth.HasValue)
+                            {
+                                <div class="small text-secondary">NS: @d.DateOfBirth.Value.ToString("dd/MM/yyyy")</div>
+                            }
+                        </td>
                         <td><code>@d.NationalIdNumber</code></td>
-                        <td>@d.Relationship</td>
+                        <td class="small">
+                            <div>@d.Relationship</div>
+                            @if (!string.IsNullOrEmpty(d.DocumentPath))
+                            {
+                                <a href="@d.DocumentPath" target="_blank">Xem chứng từ</a>
+                            }
+                        </td>
                         <td class="small">@d.EffectiveFrom.ToString("dd/MM/yyyy") → @(d.EffectiveTo?.ToString("dd/MM/yyyy") ?? "Đang áp dụng")</td>
                         <td>
-                            <span class="badge @(d.IsApproved ? "bg-success" : "bg-warning text-dark")">
-                                @(d.IsApproved ? "Đã duyệt giảm trừ" : "Chờ HR thẩm định")
-                            </span>
+                            @if (d.IsApproved)
+                            {
+                                <span class="badge badge-blue-solid">Đã duyệt giảm trừ</span>
+                            }
+                            else if (d.ApprovalStatus == "Rejected")
+                            {
+                                <span class="badge badge-blue-outline">Từ chối</span>
+                                <div class="small text-primary">@d.RejectReason</div>
+                            }
+                            else
+                            {
+                                <span class="badge badge-blue-soft">Chờ thẩm định</span>
+                            }
                         </td>
                         @if (canApprove)
                         {
-                            <td class="text-end">
-                                <form asp-action="ToggleApprove" asp-route-id="@d.DependentId" method="post">
-                                    <button type="submit" class="btn btn-sm btn-outline-primary">
-                                        @(d.IsApproved ? "Hủy duyệt" : "Duyệt giảm trừ")
-                                    </button>
-                                </form>
+                            <td class="text-end text-nowrap">
+                                <div class="d-inline-flex gap-1 align-items-center">
+                                    <form asp-action="ToggleApprove" asp-route-id="@d.DependentId" method="post">
+                                        <button type="submit" class="btn btn-sm @(d.IsApproved ? "btn-outline-primary" : "btn-primary")">
+                                            @(d.IsApproved ? "Tạm dừng" : "Duyệt")
+                                        </button>
+                                    </form>
+                                    @if (!d.IsApproved && d.ApprovalStatus != "Rejected")
+                                    {
+                                        <form asp-action="Reject" asp-route-id="@d.DependentId" method="post" class="d-inline-flex gap-1">
+                                            <input type="text" name="rejectReason" placeholder="Lý do..." class="form-control form-control-sm" style="width:105px;" />
+                                            <button type="submit" class="btn btn-sm btn-warning">Từ chối</button>
+                                        </form>
+                                    }
+                                    <form asp-action="UpdateEffectiveTo" asp-route-id="@d.DependentId" method="post" class="d-inline-flex gap-1">
+                                        <input type="date" name="effectiveTo" value="@d.EffectiveTo?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:130px;" />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Chốt hạn</button>
+                                    </form>
+                                </div>
                             </td>
                         }
                     </tr>

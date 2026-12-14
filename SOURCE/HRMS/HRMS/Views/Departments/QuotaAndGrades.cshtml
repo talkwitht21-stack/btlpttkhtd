@@ -1,0 +1,212 @@
+@model List<Position>
+@{
+    ViewData["Title"] = "Quản lý Định biên & Ngạch bậc lương";
+    var grades = ViewBag.SalaryGrades as List<SalaryGradeItem> ?? new();
+    var proposals = ViewBag.QuotaProposals as List<QuotaAdjustmentProposalItem> ?? new();
+    bool isHrDirector = ViewBag.IsHrDirector == true;
+    bool isBoard = ViewBag.IsBoard == true;
+    bool canEditGrades = ViewBag.CanEditGrades == true;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Quản lý Định biên Nhân sự &amp; Thang Ngạch Bậc Lương (Ngạch A – F)</h4>
+        <div class="small text-secondary">Cân đối định biên toàn công ty • Hệ thống thang lương 6 ngạch 5 bậc • Quy trình phê duyệt điều chỉnh định biên</div>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-primary">Sơ đồ Cây cơ cấu tổ chức</a>
+</div>
+
+<!-- Khối 1: Bảng cân đối định biên toàn công ty -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">1. Bảng Cân đối Định biên Nhân sự Toàn công ty</div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Đơn vị / Phòng ban</th>
+                    <th>Mã CD</th>
+                    <th>Vị trí chức danh</th>
+                    <th>Ngạch chuẩn</th>
+                    <th class="text-center">Định biên duyệt</th>
+                    <th class="text-center">Hiện có</th>
+                    <th class="text-center">Đang tuyển</th>
+                    <th class="text-center">Còn trống</th>
+                    <th>Dải lương chức danh</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    int current = p.Employees.Count(e => e.WorkStatus != "Resigned");
+                    int recruiting = p.RecruitmentRequests
+                        .Where(r => r.RequestStatus == "Approved" || r.RequestStatus == "PendingHrDirector" || r.RequestStatus == "PendingBoard")
+                        .Sum(r => r.Quantity);
+                    int vacant = Math.Max(0, p.HeadcountLimit - current);
+                    <tr>
+                        <td class="small fw-semibold">@p.Department?.DepartmentName</td>
+                        <td><code>@p.PositionCode</code></td>
+                        <td class="fw-semibold text-primary">@p.PositionTitle</td>
+                        <td><span class="badge badge-blue-soft">@p.DefaultSalaryGrade</span></td>
+                        <td class="text-center fw-bold">@p.HeadcountLimit</td>
+                        <td class="text-center">@current</td>
+                        <td class="text-center">@recruiting</td>
+                        <td class="text-center">
+                            @if (vacant > 0)
+                            {
+                                <span class="badge badge-blue-solid">Còn @vacant chỉ tiêu</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-blue-outline">Đã kín định biên</span>
+                            }
+                        </td>
+                        <td class="small">@p.SalaryRange</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Khối 2: Tờ trình điều chỉnh định biên -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <form asp-action="SubmitQuotaProposal" method="post" class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold text-primary mb-3">2. Lập Tờ trình Điều chỉnh Định biên</h6>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">Chọn vị trí chức danh</label>
+                <select name="positionId" class="form-select form-select-sm">
+                    @foreach (var p in Model)
+                    {
+                        <option value="@p.PositionId">@p.Department?.DepartmentCode - @p.PositionTitle (Hiện tại: @p.HeadcountLimit)</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">Định biên đề xuất mới</label>
+                <input type="number" name="proposedLimit" value="5" min="1" class="form-control form-control-sm" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Lý do &amp; Căn cứ kế hoạch nhân lực</label>
+                <textarea name="reason" rows="3" class="form-control form-control-sm" placeholder="Nêu rõ nhu cầu mở rộng sản xuất kinh doanh / dự án mới..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm mt-auto">Gửi tờ trình phê duyệt định biên</button>
+        </form>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold">Danh sách Tờ trình Điều chỉnh Định biên (GĐ Nhân sự thẩm định → Ban Giám đốc phê duyệt)</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mã tờ trình</th>
+                            <th>Đơn vị / Chức danh</th>
+                            <th>Thay đổi</th>
+                            <th>Lý do</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thẩm định / Duyệt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (proposals.Count == 0)
+                        {
+                            <tr><td colspan="6" class="text-center text-secondary py-3">Chưa có tờ trình điều chỉnh định biên nào.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var q in proposals)
+                            {
+                                <tr>
+                                    <td class="fw-bold text-primary">@q.ProposalCode</td>
+                                    <td class="small">
+                                        <div class="fw-semibold">@q.PositionTitle</div>
+                                        <div class="text-secondary">@q.DepartmentName</div>
+                                    </td>
+                                    <td class="fw-bold">@q.CurrentLimit → @q.ProposedLimit</td>
+                                    <td class="small">@q.Reason</td>
+                                    <td><span class="badge @(q.Status == "Approved" ? "badge-blue-solid" : q.Status == "Rejected" ? "badge-blue-outline" : "badge-blue-soft")">@q.Status</span></td>
+                                    <td class="text-end text-nowrap">
+                                        @if ((q.Status == "PendingHrDirector" && (isHrDirector || isBoard)) || (q.Status == "PendingBoard" && isBoard))
+                                        {
+                                            <form asp-action="ApproveQuotaProposal" method="post" class="d-inline">
+                                                <input type="hidden" name="proposalId" value="@q.Id" />
+                                                <button type="submit" class="btn btn-sm btn-primary">
+                                                    @(q.Status == "PendingHrDirector" && !isBoard ? "Thẩm định trình BGĐ" : "Phê duyệt định biên")
+                                                </button>
+                                            </form>
+                                            <form asp-action="RejectQuotaProposal" method="post" class="d-inline ms-1">
+                                                <input type="hidden" name="proposalId" value="@q.Id" />
+                                                <button type="submit" class="btn btn-sm btn-warning">Từ chối</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Khối 3: Hệ thống thang Ngạch - Bậc lương A -> F -->
+<div class="card shadow-sm">
+    <div class="card-header fw-bold">3. Hệ thống Thang Ngạch – Bậc Lương Chuẩn Doanh nghiệp (Ngạch A → Ngạch F)</div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã ngạch</th>
+                    <th>Tên ngạch &amp; Nhóm áp dụng</th>
+                    <th class="text-end">Bậc 1 (VND)</th>
+                    <th class="text-end">Bậc 2 (VND)</th>
+                    <th class="text-end">Bậc 3 (VND)</th>
+                    <th class="text-end">Bậc 4 (VND)</th>
+                    <th class="text-end">Bậc 5 (VND)</th>
+                    @if (canEditGrades)
+                    {
+                        <th class="text-end">Cập nhật</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var g in grades)
+                {
+                    <tr>
+                        <form asp-action="SaveSalaryGrade" method="post">
+                            <input type="hidden" name="id" value="@g.Id" />
+                            <input type="hidden" name="gradeCode" value="@g.GradeCode" />
+                            <input type="hidden" name="gradeName" value="@g.GradeName" />
+                            <input type="hidden" name="applicableGroup" value="@g.ApplicableGroup" />
+                            <td class="fw-bold text-primary">@g.GradeCode</td>
+                            <td class="small">
+                                <div class="fw-semibold">@g.GradeName</div>
+                                <div class="text-secondary">@g.ApplicableGroup</div>
+                            </td>
+                            @if (canEditGrades)
+                            {
+                                <td><input type="number" name="step1Salary" value="@g.Step1Salary" class="form-control form-control-sm text-end" /></td>
+                                <td><input type="number" name="step2Salary" value="@g.Step2Salary" class="form-control form-control-sm text-end" /></td>
+                                <td><input type="number" name="step3Salary" value="@g.Step3Salary" class="form-control form-control-sm text-end" /></td>
+                                <td><input type="number" name="step4Salary" value="@g.Step4Salary" class="form-control form-control-sm text-end" /></td>
+                                <td><input type="number" name="step5Salary" value="@g.Step5Salary" class="form-control form-control-sm text-end" /></td>
+                                <td class="text-end"><button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button></td>
+                            }
+                            else
+                            {
+                                <td class="text-end">@g.Step1Salary.ToString("N0")</td>
+                                <td class="text-end">@g.Step2Salary.ToString("N0")</td>
+                                <td class="text-end">@g.Step3Salary.ToString("N0")</td>
+                                <td class="text-end">@g.Step4Salary.ToString("N0")</td>
+                                <td class="text-end">@g.Step5Salary.ToString("N0")</td>
+                            }
+                        </form>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

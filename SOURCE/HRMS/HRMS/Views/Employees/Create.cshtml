@@ -3,26 +3,27 @@
     ViewData["Title"] = "Thêm mới hồ sơ nhân viên";
     var departments = ViewBag.Departments as List<Department> ?? new();
     var positions = ViewBag.Positions as List<Position> ?? new();
+    var grades = ViewBag.SalaryGrades as List<SalaryGradeItem> ?? new();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0">Thêm mới Hồ sơ Nhân viên</h4>
-    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Quay lại danh sách</a>
+    <h4 class="fw-bold mb-0">Thêm mới Hồ sơ Nhân viên 360°</h4>
+    <a asp-action="Index" class="btn btn-sm btn-outline-primary">Quay lại danh sách</a>
 </div>
 
 <form asp-action="Create" method="post" enctype="multipart/form-data" class="card shadow-sm p-4">
-    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">1. Thông tin cơ bản &amp; Định danh cá nhân</h6>
+    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">1. Thông tin cơ bản, Học vấn &amp; Định danh cá nhân</h6>
     <div class="row g-3 mb-4">
         <div class="col-md-3">
             <label class="form-label small fw-semibold">Mã nhân viên (Tự sinh)</label>
             <input type="text" value="@ViewBag.GeneratedCode" class="form-control form-control-sm bg-light" readonly />
         </div>
         <div class="col-md-5">
-            <label class="form-label small fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+            <label class="form-label small fw-semibold">Họ và tên *</label>
             <input asp-for="FullName" class="form-control form-control-sm" required />
         </div>
         <div class="col-md-2">
-            <label class="form-label small fw-semibold">Ngày sinh (≥ 18 tuổi) <span class="text-danger">*</span></label>
+            <label class="form-label small fw-semibold">Ngày sinh (≥ 18 tuổi) *</label>
             <input asp-for="DateOfBirth" type="date" class="form-control form-control-sm" required />
         </div>
         <div class="col-md-2">
@@ -35,22 +36,36 @@
         </div>
 
         <div class="col-md-4">
-            <label class="form-label small fw-semibold">Số CCCD (12 chữ số - Mã hóa AES-256) <span class="text-danger">*</span></label>
+            <label class="form-label small fw-semibold">Số CCCD (12 chữ số - Mã hóa AES-256) *</label>
             <input type="text" name="plainNationalId" value="@ViewBag.PlainNationalId" maxlength="12" class="form-control form-control-sm" placeholder="001099012345" required />
         </div>
         <div class="col-md-4">
-            <label class="form-label small fw-semibold">Số điện thoại <span class="text-danger">*</span></label>
+            <label class="form-label small fw-semibold">Số điện thoại *</label>
             <input asp-for="PhoneNumber" class="form-control form-control-sm" required />
         </div>
         <div class="col-md-4">
-            <label class="form-label small fw-semibold">Email công việc <span class="text-danger">*</span></label>
+            <label class="form-label small fw-semibold">Email công việc *</label>
             <input asp-for="WorkEmail" type="email" class="form-control form-control-sm" required />
         </div>
-        <div class="col-md-8">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Trình độ học vấn</label>
+            <select asp-for="EducationDegree" class="form-select form-select-sm">
+                <option value="Đại học">Đại học</option>
+                <option value="Thạc sĩ">Thạc sĩ</option>
+                <option value="Tiến sĩ">Tiến sĩ</option>
+                <option value="Cao đẳng">Cao đẳng</option>
+                <option value="Trung cấp">Trung cấp</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Chuyên ngành đào tạo</label>
+            <input asp-for="MajorName" class="form-control form-control-sm" placeholder="Công nghệ thông tin..." />
+        </div>
+        <div class="col-md-4">
             <label class="form-label small fw-semibold">Địa chỉ cư trú</label>
             <input asp-for="Address" class="form-control form-control-sm" />
         </div>
-        <div class="col-md-4">
+        <div class="col-md-2">
             <label class="form-label small fw-semibold">Tình trạng hôn nhân</label>
             <select asp-for="MaritalStatus" class="form-select form-select-sm">
                 <option value="Single">Độc thân</option>
@@ -59,10 +74,10 @@
         </div>
     </div>
 
-    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">2. Thông tin công việc</h6>
+    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">2. Thông tin công việc &amp; Xếp ngạch bậc lương</h6>
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <label class="form-label small fw-semibold">Phòng ban <span class="text-danger">*</span></label>
+            <label class="form-label small fw-semibold">Phòng ban *</label>
             <select asp-for="DepartmentId" class="form-select form-select-sm">
                 @foreach (var d in departments)
                 {
@@ -71,7 +86,7 @@
             </select>
         </div>
         <div class="col-md-4">
-            <label class="form-label small fw-semibold">Chức danh <span class="text-danger">*</span></label>
+            <label class="form-label small fw-semibold">Chức danh *</label>
             <select asp-for="PositionId" class="form-select form-select-sm">
                 @foreach (var p in positions)
                 {
@@ -79,8 +94,21 @@
                 }
             </select>
         </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Ngạch lương</label>
+            <select asp-for="SalaryGradeCode" class="form-select form-select-sm">
+                @foreach (var g in grades)
+                {
+                    <option value="@g.GradeCode">@g.GradeCode</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Bậc lương (1–5)</label>
+            <input asp-for="SalaryStepNumber" type="number" min="1" max="5" class="form-control form-control-sm" />
+        </div>
         <div class="col-md-4">
-            <label class="form-label small fw-semibold">Ngày vào làm <span class="text-danger">*</span></label>
+            <label class="form-label small fw-semibold">Ngày vào làm *</label>
             <input asp-for="HireDate" type="date" class="form-control form-control-sm" required />
         </div>
     </div>

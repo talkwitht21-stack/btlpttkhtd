@@ -1,80 +1,144 @@
 @model Employee
 @{
     ViewData["Title"] = $"Hồ sơ 360° - {Model.FullName}";
+    var workHistory = ViewBag.WorkHistory as List<EmployeeWorkHistoryItem> ?? new();
+    var certificates = ViewBag.Certificates as List<CertificateItem> ?? new();
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
-        <h4 class="fw-bold mb-0">@Model.EmployeeCode — @Model.FullName</h4>
-        <div class="text-muted small">@Model.Department?.DepartmentName • @Model.Position?.PositionTitle • Trạng thái: <strong>@Model.WorkStatus</strong></div>
+        <h4 class="fw-bold mb-0 text-primary">@Model.EmployeeCode — @Model.FullName</h4>
+        <div class="text-secondary small">
+            @Model.Department?.DepartmentName • @Model.Position?.PositionTitle •
+            <span class="badge badge-blue-soft">@Model.SalaryGradeCode - Bậc @Model.SalaryStepNumber</span> •
+            Trạng thái: <strong>@Model.WorkStatus</strong>
+        </div>
     </div>
     <div class="d-flex gap-2">
         @if (User.HasClaim("Permission", $"{HrmsModules.Profile}.Edit"))
         {
-            <a asp-action="Edit" asp-route-id="@Model.EmployeeId" class="btn btn-sm btn-primary">Chỉnh sửa</a>
+            <a asp-action="Edit" asp-route-id="@Model.EmployeeId" class="btn btn-sm btn-primary">Chỉnh sửa hồ sơ</a>
         }
         @if (User.HasClaim("Permission", $"{HrmsModules.Profile}.Delete"))
         {
             <form asp-action="Delete" asp-route-id="@Model.EmployeeId" method="post" onsubmit="return confirm('Kiểm tra xóa hồ sơ nhân viên này?');">
-                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa hồ sơ</button>
+                <button type="submit" class="btn btn-sm btn-warning">Xóa hồ sơ</button>
             </form>
         }
-        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Danh sách</a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-primary">Danh sách</a>
     </div>
 </div>
 
 <div class="row g-3 mb-3">
     <div class="col-md-6">
         <div class="card shadow-sm p-3 h-100">
-            <h6 class="fw-bold border-bottom pb-2">Thông tin Cá nhân &amp; Pháp lý</h6>
+            <h6 class="fw-bold border-bottom pb-2 text-primary">1. Thông tin Cá nhân, Học vấn &amp; Pháp lý</h6>
             <div class="row small g-2">
-                <div class="col-5 text-muted">Ngày sinh / Giới tính:</div>
+                <div class="col-5 text-secondary">Ngày sinh / Giới tính:</div>
                 <div class="col-7 fw-semibold">@Model.DateOfBirth.ToString("dd/MM/yyyy") (@Model.Gender)</div>
-                <div class="col-5 text-muted">Số CCCD (AES-256):</div>
+                <div class="col-5 text-secondary">Số CCCD (AES-256):</div>
                 <div class="col-7"><code>@ViewBag.MaskedCccd</code></div>
-                <div class="col-5 text-muted">Điện thoại / Email:</div>
+                <div class="col-5 text-secondary">Trình độ / Chuyên ngành:</div>
+                <div class="col-7 fw-semibold">@Model.EducationDegree @(string.IsNullOrEmpty(Model.MajorName) ? "" : $"— {Model.MajorName}")</div>
+                <div class="col-5 text-secondary">Điện thoại / Email:</div>
                 <div class="col-7">@Model.PhoneNumber • @Model.WorkEmail</div>
-                <div class="col-5 text-muted">Địa chỉ:</div>
+                <div class="col-5 text-secondary">Địa chỉ liên hệ:</div>
                 <div class="col-7">@(Model.Address ?? "—")</div>
-                <div class="col-5 text-muted">Ngày vào làm:</div>
+                <div class="col-5 text-secondary">Ngày vào làm:</div>
                 <div class="col-7 fw-semibold">@Model.HireDate.ToString("dd/MM/yyyy")</div>
                 @if (!string.IsNullOrEmpty(Model.DocumentPath))
                 {
-                    <div class="col-5 text-muted">Hồ sơ đính kèm:</div>
-                    <div class="col-7"><a href="@Model.DocumentPath" target="_blank">Xem tệp đính kèm</a></div>
+                    <div class="col-5 text-secondary">Hồ sơ scan gốc:</div>
+                    <div class="col-7"><a href="@Model.DocumentPath" target="_blank" class="fw-semibold">Xem tệp đính kèm</a></div>
                 }
             </div>
         </div>
     </div>
     <div class="col-md-6">
         <div class="card shadow-sm p-3 h-100">
-            <h6 class="fw-bold border-bottom pb-2">Thông tin Thuế, Ngân hàng &amp; Bảo hiểm</h6>
+            <h6 class="fw-bold border-bottom pb-2 text-primary">2. Ngạch bậc lương, Thuế, Ngân hàng &amp; Bảo hiểm</h6>
             <div class="row small g-2">
-                <div class="col-5 text-muted">Mã số thuế TNCN:</div>
-                <div class="col-7 fw-semibold">@(Model.TaxCode ?? "Chưa cấp")</div>
-                <div class="col-5 text-muted">Tài khoản nhận lương:</div>
+                <div class="col-5 text-secondary">Ngạch – Bậc lương hiện hưởng:</div>
+                <div class="col-7 fw-bold text-primary">@Model.SalaryGradeCode — Bậc @Model.SalaryStepNumber</div>
+                <div class="col-5 text-secondary">Mã số thuế TNCN:</div>
+                <div class="col-7 fw-semibold">@(Model.TaxCode ?? "Chưa cấp") @(Model.IsNonResident ? "(Không cư trú)" : "")</div>
+                <div class="col-5 text-secondary">Tài khoản nhận lương:</div>
                 <div class="col-7"><code>@ViewBag.MaskedBank</code> (@(Model.BankName ?? "—"))</div>
-                <div class="col-5 text-muted">Mã số sổ BHXH:</div>
-                <div class="col-7">@(Model.InsuranceProfile?.SocialInsuranceNumber ?? "Chưa tham gia")</div>
-                <div class="col-5 text-muted">Người phụ thuộc đã duyệt:</div>
-                <div class="col-7 fw-bold text-success">@Model.Dependents.Count(d => d.IsApproved) người</div>
-                <div class="col-5 text-muted">Đồng ý xử lý DLCN (NĐ 13):</div>
-                <div class="col-7">@(Model.DataProcessingConsent ? "Đã xác nhận" : "Chưa xác nhận")</div>
+                <div class="col-5 text-secondary">Mã số sổ BHXH / Thẻ BHYT:</div>
+                <div class="col-7">@(Model.InsuranceProfile?.SocialInsuranceNumber ?? "Chưa tham gia") @(Model.InsuranceProfile?.CardExpiryDate.HasValue == true ? $"(Hạn BHYT: {Model.InsuranceProfile.CardExpiryDate.Value:dd/MM/yyyy})" : "")</div>
+                <div class="col-5 text-secondary">Người phụ thuộc đã duyệt:</div>
+                <div class="col-7 fw-bold text-primary">@Model.Dependents.Count(d => d.IsApproved) người</div>
+                <div class="col-5 text-secondary">Phép tồn Q1 / Phép nghỉ bù OT:</div>
+                <div class="col-7">@Model.CarryOverLeaveDays ngày / @Model.CompensatoryLeaveDays ngày</div>
+                <div class="col-5 text-secondary">Đồng ý xử lý dữ liệu cá nhân:</div>
+                <div class="col-7">@(Model.DataProcessingConsent ? "Đã xác nhận theo Nghị định 13/2023" : "Chưa xác nhận")</div>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Quá trình công tác & Lịch sử biến động hiệu lực -->
 <div class="card shadow-sm mb-3">
-    <div class="card-header bg-white fw-bold">Lịch sử Hợp đồng lao động &amp; Phụ lục (@Model.LaborContracts.Count)</div>
+    <div class="card-header fw-bold">3. Quá trình Công tác &amp; Lịch sử Biến động Hiệu lực (Phòng ban / Chức danh / Ngạch bậc / Quyết định)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Ngày hiệu lực</th>
+                    <th>Sự kiện biến động</th>
+                    <th>Đơn vị / Chức danh</th>
+                    <th>Ngạch bậc / Mức lương</th>
+                    <th>Số tham chiếu</th>
+                    <th>Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (workHistory.Count == 0 && Model.RewardDisciplines.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-secondary py-3">Đang công tác ổn định từ ngày tiếp nhận @Model.HireDate.ToString("dd/MM/yyyy").</td></tr>
+                }
+                else
+                {
+                    foreach (var h in workHistory)
+                    {
+                        <tr>
+                            <td class="fw-semibold small">@h.EffectiveDate.ToString("dd/MM/yyyy")</td>
+                            <td><span class="badge badge-blue-soft">@h.EventType</span></td>
+                            <td class="small">@h.DepartmentName — @h.PositionTitle</td>
+                            <td class="small fw-semibold">@h.SalaryGradeStep @(h.OfficialSalary > 0 && ViewBag.CanViewSensitive == true ? $"({h.OfficialSalary:N0} VND)" : "")</td>
+                            <td><code>@h.ReferenceCode</code></td>
+                            <td class="small text-secondary">@h.Note</td>
+                        </tr>
+                    }
+                    foreach (var r in Model.RewardDisciplines)
+                    {
+                        <tr>
+                            <td class="fw-semibold small">@r.EffectiveDate.ToString("dd/MM/yyyy")</td>
+                            <td><span class="badge badge-blue-solid">Quyết định @r.DecisionType</span></td>
+                            <td class="small">@Model.Department?.DepartmentName</td>
+                            <td class="small fw-semibold">@(r.NewSalary.HasValue && ViewBag.CanViewSensitive == true ? $"{r.NewSalary.GetValueOrDefault():N0} VND" : $"{r.Amount:N0} VND")</td>
+                            <td><code>@r.DecisionNumber</code></td>
+                            <td class="small text-secondary">@r.Reason</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Lịch sử Hợp đồng -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-bold">4. Lịch sử Hợp đồng Lao động &amp; Phụ lục (@Model.LaborContracts.Count)</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
             <thead>
                 <tr>
                     <th>Số HĐ</th>
                     <th>Loại</th>
-                    <th>Thời hạn</th>
+                    <th>Thời hạn hiệu lực</th>
                     <th>Lương chính thức</th>
+                    <th>Bản scan</th>
                     <th>Trạng thái</th>
                 </tr>
             </thead>
@@ -82,14 +146,99 @@
                 @foreach (var c in Model.LaborContracts)
                 {
                     <tr>
-                        <td class="fw-semibold">@c.ContractNumber</td>
+                        <td class="fw-semibold text-primary">@c.ContractNumber</td>
                         <td>@c.ContractType</td>
                         <td>@c.StartDate.ToString("dd/MM/yyyy") → @(c.EndDate?.ToString("dd/MM/yyyy") ?? "Không thời hạn")</td>
                         <td>@(ViewBag.CanViewSensitive == true ? c.OfficialSalary.ToString("N0") + " VND" : "********")</td>
-                        <td><span class="badge bg-secondary">@c.ContractStatus</span></td>
+                        <td class="small">
+                            @if (!string.IsNullOrEmpty(c.ScanFilePath))
+                            {
+                                <a href="@c.ScanFilePath" target="_blank">Tệp scan</a>
+                            }
+                            else
+                            {
+                                <span class="text-secondary">—</span>
+                            }
+                        </td>
+                        <td><span class="badge badge-blue-soft">@c.ContractStatus</span></td>
                     </tr>
                 }
             </tbody>
         </table>
+    </div>
+</div>
+
+<!-- Chứng chỉ đào tạo & Người phụ thuộc -->
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold">5. Văn bằng &amp; Chứng chỉ Đào tạo (@certificates.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tên chứng chỉ</th>
+                            <th>Đơn vị cấp</th>
+                            <th>Ngày cấp</th>
+                            <th>Xác thực</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (certificates.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-secondary py-3">Chưa ghi nhận chứng chỉ đào tạo.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var cert in certificates)
+                            {
+                                <tr>
+                                    <td class="fw-semibold small">@cert.CertificateName</td>
+                                    <td class="small">@cert.IssuedBy</td>
+                                    <td class="small">@cert.IssuedDate.ToString("dd/MM/yyyy")</td>
+                                    <td><span class="badge @(cert.VerificationStatus == "Verified" ? "badge-blue-solid" : "badge-blue-soft")">@cert.VerificationStatus</span></td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold">6. Người phụ thuộc Giảm trừ Gia cảnh (@Model.Dependents.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Họ tên NPT</th>
+                            <th>Quan hệ</th>
+                            <th>Thời hạn giảm trừ</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Dependents.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-secondary py-3">Chưa đăng ký người phụ thuộc.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var dep in Model.Dependents)
+                            {
+                                <tr>
+                                    <td class="fw-semibold small">@dep.FullName</td>
+                                    <td class="small">@dep.Relationship</td>
+                                    <td class="small">@dep.EffectiveFrom.ToString("dd/MM/yyyy") → @(dep.EffectiveTo?.ToString("dd/MM/yyyy") ?? "Nay")</td>
+                                    <td><span class="badge @(dep.IsApproved ? "badge-blue-solid" : "badge-blue-soft")">@(dep.IsApproved ? "Đã duyệt" : dep.ApprovalStatus)</span></td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </div>

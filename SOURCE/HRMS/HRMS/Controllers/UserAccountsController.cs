@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HRMS.Controllers
 {
     /// <summary>
-    /// Quản lý tài khoản người dùng (tạo mới, khóa/mở khóa, đặt lại mật khẩu).
+    /// Quản lý tài khoản người dùng (tìm kiếm, lọc theo phòng ban/vai trò/trạng thái, tạo mới, khóa/mở khóa, đặt lại mật khẩu).
     /// </summary>
     [HasPermission(HrmsModules.System, "View")]
     public class UserAccountsController : Controller
@@ -17,27 +17,59 @@ namespace HRMS.Controllers
         private readonly AppDbContext _db;
         private readonly PermissionStampService _stamp;
         private readonly AuditService _audit;
+        private readonly NotificationService _notify;
 
-        public UserAccountsController(AppDbContext db, PermissionStampService stamp, AuditService audit)
+        public UserAccountsController(AppDbContext db, PermissionStampService stamp, AuditService audit, NotificationService notify)
         {
             _db = db;
             _stamp = stamp;
             _audit = audit;
+            _notify = notify;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? search, int? departmentId, int? roleId, string? status)
         {
-            var accounts = await _db.UserAccounts
-                .Include(u => u.Employee)
+            var query = _db.UserAccounts
+                .Include(u => u.Employee).ThenInclude(e => e!.Department)
                 .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
-                .OrderBy(u => u.AccountId)
-                .ToListAsync();
+                .AsQueryable();
 
-            var usedEmpIds = accounts.Where(a => a.EmployeeId.HasValue).Select(a => a.EmployeeId!.Value).ToHashSet();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                string kw = search.Trim();
+                query = query.Where(u =>
+                    u.Username.Contains(kw) ||
+                    (u.Employee != null && (u.Employee.FullName.Contains(kw) || u.Employee.EmployeeCode.Contains(kw))));
+            }
+
+            if (departmentId.HasValue)
+            {
+                query = query.Where(u => u.Employee != null && u.Employee.DepartmentId == departmentId.Value);
+            }
+
+            if (roleId.HasValue)
+            {
+                query = query.Where(u => u.UserRoles.Any(ur => ur.RoleId == roleId.Value));
+            }
+
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                query = query.Where(u => u.AccountStatus == status);
+            }
+
+            var accounts = await query.OrderBy(u => u.AccountId).ToListAsync();
+
+            var usedEmpIds = await _db.UserAccounts.Where(a => a.EmployeeId.HasValue).Select(a => a.EmployeeId!.Value).ToListAsync();
             ViewBag.UnlinkedEmployees = await _db.Employees
                 .Where(e => !usedEmpIds.Contains(e.EmployeeId) && e.WorkStatus != "Resigned")
+                .OrderBy(e => e.EmployeeCode)
                 .ToListAsync();
             ViewBag.Roles = await _db.Roles.OrderBy(r => r.RoleId).ToListAsync();
+            ViewBag.Departments = await _db.Departments.Where(d => d.DepartmentStatus == "Active").OrderBy(d => d.DepartmentName).ToListAsync();
+            ViewBag.Search = search;
+            ViewBag.DepartmentId = departmentId;
+            ViewBag.RoleId = roleId;
+            ViewBag.Status = status;
 
             return View(accounts);
         }
@@ -73,8 +105,9 @@ namespace HRMS.Controllers
             _db.UserRoles.Add(new UserRole { AccountId = acc.AccountId, RoleId = roleId });
             await _db.SaveChangesAsync();
 
+            await _notify.SendAsync(acc.Username, "Thông báo cấp mới tài khoản hệ thống HRMS", $"Tài khoản đăng nhập {acc.Username} đã được kích hoạt trên hệ thống Quản lý Nhân sự.");
             await _audit.LogAsync("USER_CREATE", "UserAccounts", acc.Username, null, $"Khởi tạo tài khoản liên kết EmployeeId={employeeId}");
-            TempData["Success"] = $"Đã tạo tài khoản {acc.Username} thành công.";
+            TempData["Success"] = $"Đã tạo tài khoản {acc.Username} và gửi thông báo kích hoạt thành công.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -98,6 +131,7 @@ namespace HRMS.Controllers
             await _db.SaveChangesAsync();
 
             _stamp.BumpStamp();
+            await _notify.SendAsync(acc.Username, "Cập nhật trạng thái tài khoản", $"Tài khoản {acc.Username} đã chuyển sang trạng thái: {acc.AccountStatus}.");
             await _audit.LogAsync("USER_TOGGLE_STATUS", "UserAccounts", acc.Username, oldStatus, acc.AccountStatus);
             TempData["Success"] = $"Đã chuyển trạng thái tài khoản {acc.Username} sang {acc.AccountStatus}.";
             return RedirectToAction(nameof(Index));
@@ -122,8 +156,9 @@ namespace HRMS.Controllers
             if (acc.AccountStatus == "Locked") acc.AccountStatus = "Active";
             await _db.SaveChangesAsync();
 
+            await _notify.SendAsync(acc.Username, "Thông báo đặt lại mật khẩu đăng nhập", $"Quản trị viên đã đặt lại mật khẩu và mở khóa cho tài khoản {acc.Username}.");
             await _audit.LogAsync("ADMIN_RESET_PASSWORD", "UserAccounts", acc.Username, null, "Quản trị viên đặt lại mật khẩu");
-            TempData["Success"] = $"Đã đặt lại mật khẩu cho {acc.Username}.";
+            TempData["Success"] = $"Đã đặt lại mật khẩu cho {acc.Username} và gửi thông báo.";
             return RedirectToAction(nameof(Index));
         }
     }

@@ -29,6 +29,10 @@ namespace HRMS.Models
         [Display(Name = "Định biên tối đa")]
         public int HeadcountLimit { get; set; } = 5;
 
+        [StringLength(20)]
+        [Display(Name = "Ngạch lương chuẩn")]
+        public string DefaultSalaryGrade { get; set; } = "Ngạch D";
+
         [Column(TypeName = "decimal(18,2)")]
         [Display(Name = "Lương tối thiểu chức danh")]
         public decimal MinSalary { get; set; } = 5310000m;
@@ -42,10 +46,6 @@ namespace HRMS.Models
         [Display(Name = "Dải lương chức danh")]
         public string SalaryRange { get; set; } = "";
 
-        /// <summary>
-        /// Nhóm trình độ để kiểm tra thời gian thử việc tối đa theo Điều 25 Bộ luật Lao động 2019:
-        /// Manager (180 ngày), CollegeOrAbove (60 ngày), Intermediate (30 ngày), Other (6 ngày).
-        /// </summary>
         [Required]
         [StringLength(30)]
         [Display(Name = "Nhóm trình độ chuẩn")]

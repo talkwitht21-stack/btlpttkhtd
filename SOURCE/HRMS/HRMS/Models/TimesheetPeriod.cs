@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace HRMS.Models
 {
     /// <summary>
-    /// Kỳ bảng công tháng và trạng thái khóa sổ công làm điều kiện tiên quyết cho tính lương.
+    /// Kỳ bảng công tháng và quy trình trình duyệt - khóa sổ công 2 bước.
     /// </summary>
     [Table("TimesheetPeriods")]
     public class TimesheetPeriod
@@ -23,6 +23,17 @@ namespace HRMS.Models
         [Column(TypeName = "decimal(4,1)")]
         [Display(Name = "Ngày công chuẩn tháng")]
         public decimal StandardWorkDays { get; set; } = 26.0m;
+
+        [Required]
+        [StringLength(25)]
+        [Display(Name = "Trạng thái chốt công")]
+        public string ClosingStatus { get; set; } = "Open"; // Open, SubmittedByCb, Locked
+
+        [Display(Name = "Chuyên viên tổng hợp trình khóa")]
+        public int? SubmittedByEmployeeId { get; set; }
+
+        [Display(Name = "Thời điểm trình khóa")]
+        public DateTime? SubmittedAt { get; set; }
 
         [Display(Name = "Đã khóa sổ bảng công")]
         public bool IsLocked { get; set; }

@@ -3,6 +3,8 @@
     ViewData["Title"] = "Tính lương, Thuế TNCN & Khóa sổ 3 cấp";
     var depts = ViewBag.Departments as List<Department> ?? new();
     var ts = ViewBag.Timesheet as TimesheetPeriod;
+    var prevPeriod = ViewBag.PreviousPeriod as PayrollPeriod;
+    int queuedCount = ViewBag.QueuedPayslipsCount ?? 0;
     int month = ViewBag.Month;
     int year = ViewBag.Year;
     bool isCb = ViewBag.IsCb == true;
@@ -12,27 +14,43 @@
     string rvBase64 = Model?.RowVersion != null ? Convert.ToBase64String(Model.RowVersion) : "";
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
-        <h4 class="fw-bold mb-0">Tính toán Tiền lương, Thuế TNCN &amp; Khóa sổ 03 cấp</h4>
-        <div class="text-muted small">
+        <h4 class="fw-bold mb-0">Tính toán Tiền lương, Lương KPI, Thuế TNCN &amp; Khóa sổ 03 Cấp</h4>
+        <div class="text-secondary small">
             Kỳ thanh toán: <strong>Tháng @month.ToString("D2")/@year</strong> • Bảng công:
-            <span class="badge @(ts?.IsLocked == true ? "bg-success" : "bg-danger")">@(ts?.IsLocked == true ? "Đã khóa sổ" : "Chưa khóa sổ")</span>
+            <span class="badge @(ts?.IsLocked == true ? "badge-blue-solid" : "badge-blue-outline")">@(ts?.IsLocked == true ? "Đã khóa sổ" : "Chưa khóa sổ")</span>
         </div>
     </div>
-    @if (Model != null && Model.PayrollStatus == "Locked")
-    {
-        <a asp-action="ExportBankOrder" asp-route-payrollPeriodId="@Model.PayrollPeriodId" class="btn btn-sm btn-success fw-semibold">
-            Xuất Excel Lệnh chi Ngân hàng
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="TaxReconciliation" asp-route-month="@month" asp-route-year="@year" class="btn btn-sm btn-outline-primary">
+            Bảng kê &amp; Đối soát Thuế TNCN
         </a>
-    }
+        @if (queuedCount > 0)
+        {
+            <form asp-action="ResendQueuedPayslips" method="post" class="d-inline">
+                <input type="hidden" name="month" value="@month" />
+                <input type="hidden" name="year" value="@year" />
+                <button type="submit" class="btn btn-sm btn-outline-primary">Gửi lại @queuedCount phiếu lương chờ</button>
+            </form>
+        }
+        @if (Model != null && Model.PayrollStatus == "Locked")
+        {
+            <a asp-action="ExportBankOrder" asp-route-payrollPeriodId="@Model.PayrollPeriodId" class="btn btn-sm btn-primary fw-semibold">
+                Xuất Excel Lệnh chi (.xlsx)
+            </a>
+            <a asp-action="ExportBankCsv" asp-route-payrollPeriodId="@Model.PayrollPeriodId" class="btn btn-sm btn-outline-primary fw-semibold">
+                Xuất Lô Ngân hàng (.csv)
+            </a>
+        }
+    </div>
 </div>
 
 <div class="row g-3 mb-3">
     <div class="col-lg-5">
         <form method="get" class="card shadow-sm p-3 h-100">
-            <h6 class="fw-bold">1. Chọn Kỳ Bảng lương</h6>
-            <div class="row g-2 align-items-end">
+            <h6 class="fw-bold text-primary">1. Chọn Kỳ Bảng lương</h6>
+            <div class="row g-2 align-items-end mt-auto">
                 <div class="col-4">
                     <label class="form-label small">Tháng</label>
                     <input type="number" name="month" value="@month" min="1" max="12" class="form-control form-control-sm" />
@@ -52,10 +70,10 @@
     {
         <div class="col-lg-7">
             <form asp-action="Calculate" method="post" class="card shadow-sm p-3 h-100">
-                <h6 class="fw-bold">2. Tính toán Bảng lương &amp; Khấu trừ Thuế TNCN Tự động</h6>
+                <h6 class="fw-bold text-primary">2. Tính toán Bảng lương (Tách chặng giữa tháng, Lương KPI, Ca đêm, BHXH &amp; Thuế TNCN)</h6>
                 <input type="hidden" name="month" value="@month" />
                 <input type="hidden" name="year" value="@year" />
-                <div class="row g-2 align-items-end">
+                <div class="row g-2 align-items-end mt-auto">
                     <div class="col-md-7">
                         <label class="form-label small">Phạm vi phòng ban áp dụng</label>
                         <select name="departmentId" class="form-select form-select-sm">
@@ -79,31 +97,33 @@
 
 @if (Model == null)
 {
-    <div class="card shadow-sm p-4 text-center text-muted">
-        Chưa có dữ liệu bảng lương cho kỳ <strong>@month.ToString("D2")/@year</strong>. Hãy nhấn nút <strong>"Chạy tính lương"</strong> ở trên (Kỳ 11/2026 đã khóa công &amp; chốt BHXH sẵn sàng chạy thử ngay).
+    <div class="card shadow-sm p-4 text-center text-secondary">
+        Chưa có dữ liệu bảng lương cho kỳ <strong>@month.ToString("D2")/@year</strong>. Hãy nhấn nút <strong>"Chạy tính lương"</strong> ở trên (Kỳ 11/2026 đã khóa công &amp; chốt BHXH sẵn sàng chạy ngay).
     </div>
 }
 else
 {
-    <!-- Thanh tiến độ Phê duyệt & Khóa sổ 3 cấp -->
-    <div class="card shadow-sm p-3 mb-3 border-start border-4 border-primary">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    decimal curBhxh = Model.PayrollDetails.Sum(x => x.InsuranceDeduction);
+    decimal curPit = Model.PayrollDetails.Sum(x => x.PersonalIncomeTaxAmount);
+    int prevCount = prevPeriod?.PayrollDetails.Count ?? 0;
+    decimal prevGross = prevPeriod?.TotalGrossAmount ?? 0m;
+    decimal prevNet = prevPeriod?.TotalNetAmount ?? 0m;
+
+    <!-- Khung Phân tích Đối soát Biến động Quỹ lương & Phê duyệt 3 cấp -->
+    <div class="card shadow-sm p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 border-bottom mb-2">
             <div>
                 <div class="fw-bold">
-                    Trạng thái Bảng lương: <span class="badge bg-primary">@Model.PayrollStatus</span>
-                    (Tiến độ duyệt: <strong>Cấp @Model.ApprovalLevel / 3</strong>)
+                    Trạng thái Bảng lương: <span class="badge badge-blue-solid">@Model.PayrollStatus</span>
+                    (Tiến độ phê duyệt tuần tự: <strong>Cấp @Model.ApprovalLevel / 3</strong> — KTT → GĐNS → BGĐ)
                     @if (Model.IsBankExported)
                     {
-                        <span class="badge bg-success ms-1">Đã xuất lệnh chi Ngân hàng</span>
+                        <span class="badge badge-blue-soft ms-1">Đã xuất lệnh chi Ngân hàng</span>
                     }
-                </div>
-                <div class="small text-secondary mt-1">
-                    Tổng quỹ Gross: <strong class="text-dark">@Model.TotalGrossAmount.ToString("N0") VND</strong> •
-                    Tổng thực lĩnh Net: <strong class="text-success">@Model.TotalNetAmount.ToString("N0") VND</strong>
                 </div>
                 @if (!string.IsNullOrEmpty(Model.RejectReason))
                 {
-                    <div class="small text-danger mt-1">Phản hồi yêu cầu điều chỉnh: @Model.RejectReason</div>
+                    <div class="small text-primary fw-semibold mt-1">Phản hồi yêu cầu điều chỉnh: @Model.RejectReason</div>
                 }
             </div>
 
@@ -112,8 +132,8 @@ else
                 {
                     <form asp-action="SubmitForApproval" method="post">
                         <input type="hidden" name="payrollPeriodId" value="@Model.PayrollPeriodId" />
-                        <button type="submit" class="btn btn-sm btn-success fw-semibold">
-                            Trình duyệt bảng lương
+                        <button type="submit" class="btn btn-sm btn-primary fw-semibold">
+                            Trình duyệt bảng lương (Cấp 1 KTT)
                         </button>
                     </form>
                 }
@@ -125,14 +145,14 @@ else
                     <form asp-action="ApproveStep" method="post">
                         <input type="hidden" name="payrollPeriodId" value="@Model.PayrollPeriodId" />
                         <input type="hidden" name="rowVersionBase64" value="@rvBase64" />
-                        <button type="submit" class="btn btn-sm btn-success fw-semibold">
+                        <button type="submit" class="btn btn-sm btn-primary fw-semibold">
                             Phê duyệt Cấp @(Model.ApprovalLevel + 1)/3 @(Model.ApprovalLevel == 2 ? "& Khóa sổ" : "")
                         </button>
                     </form>
                     <form asp-action="RejectPayroll" method="post" class="d-flex gap-1">
                         <input type="hidden" name="payrollPeriodId" value="@Model.PayrollPeriodId" />
                         <input type="text" name="rejectReason" placeholder="Lý do trả về..." class="form-control form-control-sm" style="width:150px;" required />
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                        <button type="submit" class="btn btn-sm btn-warning">Từ chối</button>
                     </form>
                 }
 
@@ -143,40 +163,74 @@ else
                         <form asp-action="RequestEmergencyUnlock" method="post" class="d-flex gap-1">
                             <input type="hidden" name="payrollPeriodId" value="@Model.PayrollPeriodId" />
                             <input type="text" name="unlockReason" placeholder="Lý do xin mở khóa..." class="form-control form-control-sm" style="width:170px;" required />
-                            <button type="submit" class="btn btn-sm btn-outline-warning text-dark">Xin mở khóa khẩn cấp</button>
+                            <button type="submit" class="btn btn-sm btn-warning">Xin mở khóa khẩn cấp</button>
                         </form>
                     }
                     else if (!string.IsNullOrEmpty(Model.UnlockReason))
                     {
-                        <span class="badge bg-warning text-dark p-2">
+                        <span class="badge badge-blue-outline p-2">
                             Yêu cầu mở khóa: "@Model.UnlockReason" (GĐNS: @(Model.UnlockApprovedByHr ? "OK" : "Chờ"), BGĐ: @(Model.UnlockApprovedByBoard ? "OK" : "Chờ"))
                         </span>
                         @if ((isHrDir && !Model.UnlockApprovedByHr) || (isBoard && !Model.UnlockApprovedByBoard))
                         {
                             <form asp-action="ApproveEmergencyUnlock" method="post">
                                 <input type="hidden" name="payrollPeriodId" value="@Model.PayrollPeriodId" />
-                                <button type="submit" class="btn btn-sm btn-warning">Đồng thuận mở khóa</button>
+                                <button type="submit" class="btn btn-sm btn-primary">Đồng thuận mở khóa</button>
                             </form>
                         }
                     }
                 }
             </div>
         </div>
+
+        <!-- Bảng so sánh biến động quỹ lương so với kỳ trước -->
+        <div class="row g-2 small">
+            <div class="col-md-3">
+                <div class="p-2 rounded bg-light border">
+                    <div class="text-secondary">Tổng Quỹ lương Gross</div>
+                    <div class="fw-bold text-primary fs-6">@Model.TotalGrossAmount.ToString("N0") VND</div>
+                    <div class="text-secondary">@(prevPeriod != null ? $"So với kỳ trước: {(Model.TotalGrossAmount - prevGross):+0,0;-0,0;0} VND" : $"Quân số tính lương: {Model.PayrollDetails.Count} NV")</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-2 rounded bg-light border">
+                    <div class="text-secondary">Tổng Thực lĩnh Net</div>
+                    <div class="fw-bold text-primary fs-6">@Model.TotalNetAmount.ToString("N0") VND</div>
+                    <div class="text-secondary">@(prevPeriod != null ? $"Chênh lệch Net: {(Model.TotalNetAmount - prevNet):+0,0;-0,0;0} VND (Δ {Model.PayrollDetails.Count - prevCount} NV)" : "Đã khấu trừ BHXH, Thuế & Tạm ứng")</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-2 rounded bg-light border">
+                    <div class="text-secondary">Tổng BHXH NLĐ Khấu trừ (10,5%)</div>
+                    <div class="fw-bold text-primary fs-6">@curBhxh.ToString("N0") VND</div>
+                    <div class="text-secondary">Trần đóng 50.600.000 VND/tháng</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-2 rounded bg-light border">
+                    <div class="text-secondary">Tổng Thuế TNCN Khấu trừ</div>
+                    <div class="fw-bold text-primary fs-6">@curPit.ToString("N0") VND</div>
+                    <div class="text-secondary"><a asp-action="TaxReconciliation" asp-route-month="@month" asp-route-year="@year">Xem đối soát chi tiết 5 bậc</a></div>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <!-- Bảng chi tiết lương từng nhân sự + Form tính lại cục bộ -->
-    <form asp-action="RecalculateSelected" method="post" class="card shadow-sm">
-        <input type="hidden" name="month" value="@month" />
-        <input type="hidden" name="year" value="@year" />
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <span class="fw-bold">Bảng Chi tiết Tiền lương, BHXH &amp; Thuế TNCN (@Model.PayrollDetails.Count nhân sự)</span>
+    <!-- Bảng chi tiết lương từng nhân sự -->
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-bold">Bảng Chi tiết Tiền lương, Lương KPI, BHXH &amp; Thuế TNCN (@Model.PayrollDetails.Count nhân sự)</span>
             @if (Model.PayrollStatus == "Draft" && (isCb || isHrDir))
             {
-                <button type="submit" class="btn btn-sm btn-outline-primary">
-                    Tính lại cho nhân sự đã chọn
+                <button type="submit" form="frmRecalcSelected" class="btn btn-sm btn-outline-primary">
+                    Tính lại cục bộ cho nhân sự đã chọn
                 </button>
             }
         </div>
+        <form id="frmRecalcSelected" asp-action="RecalculateSelected" method="post">
+            <input type="hidden" name="month" value="@month" />
+            <input type="hidden" name="year" value="@year" />
+        </form>
         <div class="table-responsive">
             <table class="table table-hover table-sm align-middle mb-0">
                 <thead>
@@ -185,11 +239,12 @@ else
                         <th>Mã NV / Họ tên</th>
                         <th class="text-center">Công</th>
                         <th class="text-end">Lương TG</th>
-                        <th class="text-end">Tăng ca</th>
+                        <th class="text-end">OT + Ca đêm</th>
+                        <th class="text-end">Lương KPI</th>
                         <th class="text-end">PC + Thưởng</th>
                         <th class="text-end">Tổng Gross</th>
-                        <th class="text-end">BHXH (10,5%)</th>
-                        <th class="text-end">Thuế TNCN</th>
+                        <th class="text-end">BHXH + Thuế</th>
+                        <th class="text-end">Tạm ứng/Trừ</th>
                         <th class="text-end">Thực lĩnh Net</th>
                         <th class="text-end">Phiếu</th>
                     </tr>
@@ -197,32 +252,41 @@ else
                 <tbody>
                     @foreach (var d in Model.PayrollDetails.OrderBy(x => x.Employee?.EmployeeCode))
                     {
-                        <tr class="@(d.IsNegativeFlag ? "table-danger" : "")">
+                        <tr class="@(d.IsNegativeFlag ? "table-primary" : "")">
                             <td>
-                                <input type="checkbox" name="selectedEmployeeIds" value="@d.EmployeeId" class="form-check-input" disabled="@(Model.PayrollStatus != "Draft")" />
+                                <input type="checkbox" form="frmRecalcSelected" name="selectedEmployeeIds" value="@d.EmployeeId" class="form-check-input" disabled="@(Model.PayrollStatus != "Draft")" />
                             </td>
                             <td>
-                                <div class="fw-semibold">@d.Employee?.EmployeeCode - @d.Employee?.FullName</div>
+                                <div class="fw-semibold text-primary">@d.Employee?.EmployeeCode - @d.Employee?.FullName</div>
                                 @if (!string.IsNullOrEmpty(d.ExplanationNote))
                                 {
-                                    <div class="small text-primary">@d.ExplanationNote</div>
+                                    <div class="small text-secondary">@d.ExplanationNote</div>
+                                }
+                                @if (Model.PayrollStatus == "Draft" && (d.IsNegativeFlag || isCb || isAcc))
+                                {
+                                    <form asp-action="SaveExplanationNote" method="post" class="d-flex gap-1 mt-1">
+                                        <input type="hidden" name="detailId" value="@d.PayrollDetailId" />
+                                        <input type="text" name="explanationNote" value="@d.ExplanationNote" placeholder="Ghi chú / giải trình..." class="form-control form-control-sm" style="max-width:190px;font-size:0.74rem;" />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2">Lưu</button>
+                                    </form>
                                 }
                             </td>
                             <td class="text-center">@d.ActualWorkDays</td>
                             <td class="text-end">@d.TimeSalary.ToString("N0")</td>
-                            <td class="text-end">@d.OvertimePay.ToString("N0")</td>
+                            <td class="text-end">@((d.OvertimePay + d.NightShiftAllowance).ToString("N0"))</td>
+                            <td class="text-end">@d.KpiPerformancePay.ToString("N0")</td>
                             <td class="text-end">@((d.AllowanceTotal + d.BonusTotal).ToString("N0"))</td>
                             <td class="text-end fw-semibold">@d.GrossSalary.ToString("N0")</td>
-                            <td class="text-end text-danger">-@d.InsuranceDeduction.ToString("N0")</td>
-                            <td class="text-end text-danger">-@d.PersonalIncomeTaxAmount.ToString("N0")</td>
-                            <td class="text-end fw-bold text-success">@d.NetSalary.ToString("N0")</td>
+                            <td class="text-end">-@((d.InsuranceDeduction + d.PersonalIncomeTaxAmount).ToString("N0"))</td>
+                            <td class="text-end">-@((d.AdvanceDeduction + d.OtherDeduction + d.UnionFee).ToString("N0"))</td>
+                            <td class="text-end fw-bold text-primary">@d.NetSalary.ToString("N0")</td>
                             <td class="text-end">
-                                <a asp-action="Payslip" asp-route-detailId="@d.PayrollDetailId" class="btn btn-sm btn-outline-secondary">Phiếu lương</a>
+                                <a asp-action="Payslip" asp-route-detailId="@d.PayrollDetailId" class="btn btn-sm btn-outline-primary">Phiếu lương</a>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
-    </form>
+    </div>
 }

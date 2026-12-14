@@ -11,9 +11,9 @@ namespace HRMS.Services
 {
     /// <summary>
     /// Động cơ xử lý nghiệp vụ cốt lõi Phân hệ Tiền lương &amp; Thuế TNCN:
-    /// - Phân tích cú pháp &amp; kiểm thử công thức lương động
-    /// - Tính toán tiền lương toàn kỳ &amp; cục bộ trong 1 Transaction ACID, tự tách lương giữa tháng
-    /// - Tính thuế TNCN 5 bậc lũy tiến / 10% / 20% theo Luật Thuế TNCN 109/2025/QH15
+    /// - Phân tích cú pháp &amp; kiểm thử công thức lương động trên bộ dữ liệu giả lập tùy chỉnh
+    /// - Tính toán tiền lương toàn kỳ &amp; cục bộ trong 1 Transaction ACID (tách lương giữa tháng, lương hiệu quả KPI, phụ cấp ca đêm, phụ cấp/tạm ứng biến động)
+    /// - Tính thuế TNCN theo biểu thuế lũy tiến 5 bậc cấu hình động / 10% / 20% theo Luật Thuế TNCN 109/2025/QH15
     /// </summary>
     public class PayrollEngineService
     {
@@ -24,8 +24,9 @@ namespace HRMS.Services
 
         public static readonly string[] AllowedVariables =
         {
-            "LUONG_THOI_GIAN", "LUONG_TANG_CA", "PHU_CAP", "THUONG",
-            "LUONG_CB", "CONG_CHUAN", "CONG_THUC_TE",
+            "LUONG_THOI_GIAN", "LUONG_TANG_CA", "PHU_CAP_CA_DEM", "LUONG_HIEU_QUA",
+            "PHU_CAP", "THUONG", "KHAU_TRU_TAM_UNG",
+            "LUONG_CB", "LUONG_NGACH_BAC", "CONG_CHUAN", "CONG_THUC_TE",
             "GIO_OT_THUONG", "GIO_OT_NGHI", "GIO_OT_LE"
         };
 
@@ -37,12 +38,12 @@ namespace HRMS.Services
             _audit = audit;
         }
 
-        public static decimal RoundVnd(decimal value)
-            => Math.Round(value, 0, MidpointRounding.AwayFromZero);
+        public static decimal RoundVnd(decimal value, int unit = 1)
+        {
+            if (unit <= 1) return Math.Round(value, 0, MidpointRounding.AwayFromZero);
+            return Math.Round(value / unit, 0, MidpointRounding.AwayFromZero) * unit;
+        }
 
-        /// <summary>
-        /// Kiểm tra cú pháp biểu thức, phát hiện tham chiếu vòng và chạy thử giả lập công thức lương.
-        /// </summary>
         public (bool IsValid, string? ErrorMessage, decimal SimulatedGross) ValidateAndEvaluateFormula(
             string? expression,
             string? selfCode,
@@ -55,14 +56,12 @@ namespace HRMS.Services
 
             string upper = expression.ToUpperInvariant().Trim();
 
-            // Kiểm tra tham chiếu vòng
             if (upper.Contains("GROSS") || upper.Contains("NET") ||
                 (!string.IsNullOrWhiteSpace(selfCode) && upper.Contains(selfCode.Trim().ToUpperInvariant())))
             {
                 return (false, "Phát hiện lỗi tham chiếu vòng (Circular Reference) trong công thức lương.", 0m);
             }
 
-            // Trích xuất toàn bộ biến và đối chiếu danh sách hợp lệ
             var tokens = Regex.Matches(upper, @"[A-Z_][A-Z0-9_]*").Select(m => m.Value).Distinct().ToList();
             var unknown = tokens.Where(t => !AllowedVariables.Contains(t)).ToList();
             if (unknown.Count > 0)
@@ -78,6 +77,7 @@ namespace HRMS.Services
             vars ??= new Dictionary<string, decimal>
             {
                 ["LUONG_CB"] = 20000000m,
+                ["LUONG_NGACH_BAC"] = 20000000m,
                 ["CONG_CHUAN"] = 26m,
                 ["CONG_THUC_TE"] = 26m,
                 ["LUONG_THOI_GIAN"] = 20000000m,
@@ -85,8 +85,11 @@ namespace HRMS.Services
                 ["GIO_OT_NGHI"] = 0m,
                 ["GIO_OT_LE"] = 0m,
                 ["LUONG_TANG_CA"] = 576923m,
+                ["PHU_CAP_CA_DEM"] = 0m,
+                ["LUONG_HIEU_QUA"] = 2000000m,
                 ["PHU_CAP"] = 1500000m,
-                ["THUONG"] = 2000000m
+                ["THUONG"] = 2000000m,
+                ["KHAU_TRU_TAM_UNG"] = 0m
             };
 
             string numericExpr = upper;
@@ -109,9 +112,6 @@ namespace HRMS.Services
             }
         }
 
-        /// <summary>
-        /// Chạy tính lương toàn kỳ hoặc tính lại cục bộ trong một giao dịch ACID.
-        /// </summary>
         public async Task<(bool Ok, string Message, bool RedirectToFormula)> CalculatePayrollAsync(
             int month,
             int year,
@@ -120,8 +120,8 @@ namespace HRMS.Services
         {
             var storeData = _store.Read();
             var prm = storeData.Parameters;
+            int roundUnit = storeData.RoundingConfig.MoneyRoundingUnit;
 
-            // Kiểm tra kỳ lương chưa khóa sổ, bảng công đã khóa và danh sách biến động BHXH đã chốt
             var tsPeriod = await _db.TimesheetPeriods.FirstOrDefaultAsync(t => t.PeriodMonth == month && t.PeriodYear == year);
             var existingPayroll = await _db.PayrollPeriods
                 .Include(p => p.PayrollDetails).ThenInclude(d => d.TaxCalculationDetail)
@@ -150,6 +150,7 @@ namespace HRMS.Services
                 .Include(e => e.LaborContracts)
                 .Include(e => e.Dependents)
                 .Include(e => e.InsuranceProfile)
+                .Include(e => e.PerformanceReviews)
                 .Where(e => e.HireDate <= periodEnd && (e.WorkStatus != "Resigned"));
 
             if (departmentId.HasValue)
@@ -166,7 +167,6 @@ namespace HRMS.Services
                 .Where(f => f.FormulaStatus == "Active" && f.EffectiveFrom <= periodEnd && (!f.EffectiveTo.HasValue || f.EffectiveTo.Value >= periodStart))
                 .ToListAsync();
 
-            // Kiểm tra mọi nhân sự đều có công thức lương hiệu lực
             var missingFormulaCodes = new List<string>();
             var empFormulaMap = new Dictionary<int, SalaryFormula>();
             foreach (var emp in employees)
@@ -191,6 +191,7 @@ namespace HRMS.Services
             }
 
             var attendances = await _db.AttendanceRecords
+                .Include(a => a.Shift)
                 .Where(a => a.TimesheetPeriodId == tsPeriod.TimesheetPeriodId)
                 .ToListAsync();
 
@@ -209,7 +210,10 @@ namespace HRMS.Services
                             l.FromDate <= periodEnd && l.ToDate >= periodStart)
                 .ToListAsync();
 
-            // Toàn bộ batch tính lương chạy trong 01 Transaction cơ sở dữ liệu thống nhất (ACID)
+            var monthlyInputs = storeData.MonthlyPayrollInputs
+                .Where(m => m.PeriodMonth == month && m.PeriodYear == year)
+                .ToList();
+
             using var tx = await _db.Database.BeginTransactionAsync();
             try
             {
@@ -252,9 +256,11 @@ namespace HRMS.Services
                     var empAtts = attendances.Where(a => a.EmployeeId == emp.EmployeeId).ToList();
                     decimal actualDays = empAtts.Sum(a => a.WorkUnit);
 
-                    // Tự động tách 2 giai đoạn công thực tế nếu có quyết định điều chỉnh lương giữa tháng
+                    // 1. Tách 2 giai đoạn công thực tế nếu có quyết định điều chỉnh lương giữa tháng
                     var midMonthAdj = decisionsInMonth
-                        .Where(d => d.EmployeeId == emp.EmployeeId && d.DecisionType == "SalaryAdjustment" && d.NewSalary.HasValue && d.EffectiveDate > periodStart)
+                        .Where(d => d.EmployeeId == emp.EmployeeId &&
+                                    (d.DecisionType == "SalaryAdjustment" || d.DecisionType == "GradePromotion") &&
+                                    d.NewSalary.HasValue && d.EffectiveDate > periodStart)
                         .OrderByDescending(d => d.EffectiveDate)
                         .FirstOrDefault();
 
@@ -275,7 +281,7 @@ namespace HRMS.Services
                         timeSalary = RoundVnd((baseSalary / standardDays) * actualDays);
                     }
 
-                    // Lương tăng ca theo hệ số BLLĐ 2019: 150% Thường, 200% Nghỉ tuần, 300% Lễ tết
+                    // 2. Lương tăng ca & Phụ cấp ca đêm
                     decimal hourlyRate = (baseSalary / standardDays) / 8m;
                     decimal otNormalHrs = empAtts.Where(a => a.DayType == "Normal").Sum(a => a.OvertimeHours);
                     decimal otWeekendHrs = empAtts.Where(a => a.DayType == "Weekend").Sum(a => a.OvertimeHours);
@@ -286,18 +292,42 @@ namespace HRMS.Services
                         otWeekendHrs * prm.OtWeekendMultiplier +
                         otHolidayHrs * prm.OtHolidayMultiplier));
 
-                    // Phụ cấp theo ngày công thực tế + Thưởng / Phúc lợi / Khấu trừ kỷ luật trong kỳ
-                    decimal allowanceTotal = actualDays > 0 ? RoundVnd(fixedAllowance * Math.Min(1m, actualDays / standardDays)) : 0m;
-                    var empDecs = decisionsInMonth.Where(d => d.EmployeeId == emp.EmployeeId).ToList();
-                    decimal bonusTotal = empDecs.Where(d => d.DecisionType == "Reward" || d.DecisionType == "Welfare").Sum(d => d.Amount);
-                    decimal nonTaxableWelfare = empDecs.Where(d => d.DecisionType == "Welfare" && !d.IsTaxable).Sum(d => d.Amount);
-                    decimal disciplineDeduct = empDecs.Where(d => d.DecisionType == "Discipline").Sum(d => d.Amount);
+                    decimal nightShiftPay = 0m;
+                    foreach (var na in empAtts.Where(a => a.NightHours > 0))
+                    {
+                        decimal extraRate = Math.Max(0.30m, (na.Shift?.NightAllowanceMultiplier ?? 1.30m) - 1.00m);
+                        nightShiftPay += hourlyRate * extraRate * na.NightHours;
+                    }
+                    nightShiftPay = RoundVnd(nightShiftPay);
 
-                    // Áp dụng biểu thức công thức lương động
+                    // 3. Lương hiệu quả liên thông từ điểm xếp loại KPI đã chốt gần nhất
+                    var finalizedKpi = emp.PerformanceReviews
+                        .Where(r => r.ReviewStatus == "Finalized")
+                        .OrderByDescending(r => r.ReviewId)
+                        .FirstOrDefault();
+                    decimal kpiMultiplier = finalizedKpi?.PerformanceMultiplier ?? 0m;
+                    decimal kpiPay = (!isProbation && actualDays > 0 && kpiMultiplier > 0)
+                        ? RoundVnd(prm.KpiTargetBasePay * kpiMultiplier * Math.Min(1m, actualDays / standardDays))
+                        : 0m;
+
+                    // 4. Phụ cấp cố định + Phụ cấp biến động / Thưởng kỳ / Tạm ứng / Kỷ luật
+                    var varInput = monthlyInputs.FirstOrDefault(m => m.EmployeeId == emp.EmployeeId);
+                    decimal varAllowance = varInput?.VariableAllowance ?? 0m;
+                    decimal varBonus = varInput?.PeriodBonus ?? 0m;
+                    decimal advanceDeduct = varInput?.AdvanceAmount ?? 0m;
+                    decimal respDeduct = varInput?.ResponsibilityDeduction ?? 0m;
+
+                    decimal allowanceTotal = (actualDays > 0 ? RoundVnd(fixedAllowance * Math.Min(1m, actualDays / standardDays)) : 0m) + varAllowance;
+                    var empDecs = decisionsInMonth.Where(d => d.EmployeeId == emp.EmployeeId).ToList();
+                    decimal bonusTotal = empDecs.Where(d => d.DecisionType == "Reward" || d.DecisionType == "Welfare").Sum(d => d.Amount) + varBonus;
+                    decimal nonTaxableWelfare = empDecs.Where(d => d.DecisionType == "Welfare" && !d.IsTaxable).Sum(d => d.Amount);
+                    decimal disciplineDeduct = empDecs.Where(d => d.DecisionType == "Discipline").Sum(d => d.Amount) + respDeduct;
+
                     var formula = empFormulaMap[emp.EmployeeId];
                     var vars = new Dictionary<string, decimal>
                     {
                         ["LUONG_CB"] = baseSalary,
+                        ["LUONG_NGACH_BAC"] = baseSalary,
                         ["CONG_CHUAN"] = standardDays,
                         ["CONG_THUC_TE"] = actualDays,
                         ["LUONG_THOI_GIAN"] = timeSalary,
@@ -305,13 +335,27 @@ namespace HRMS.Services
                         ["GIO_OT_NGHI"] = otWeekendHrs,
                         ["GIO_OT_LE"] = otHolidayHrs,
                         ["LUONG_TANG_CA"] = otPay,
+                        ["PHU_CAP_CA_DEM"] = nightShiftPay,
+                        ["LUONG_HIEU_QUA"] = kpiPay,
                         ["PHU_CAP"] = allowanceTotal,
-                        ["THUONG"] = bonusTotal
+                        ["THUONG"] = bonusTotal,
+                        ["KHAU_TRU_TAM_UNG"] = advanceDeduct
                     };
-                    var eval = ValidateAndEvaluateFormula(formula.ExpressionText, null, vars);
-                    decimal grossSalary = eval.IsValid ? eval.SimulatedGross : RoundVnd(timeSalary + otPay + allowanceTotal + bonusTotal);
 
-                    // Trích đóng BHXH-BHYT-BHTN phần NLĐ (10,5%): Thử việc = 0; Nghỉ >= 14 ngày / Tạm dừng = 0
+                    // Nếu biểu thức công thức cũ chưa khai báo PHU_CAP_CA_DEM / LUONG_HIEU_QUA thì cộng bổ sung tự động để đảm bảo đủ quyền lợi
+                    string exprUpper = formula.ExpressionText.ToUpperInvariant();
+                    var eval = ValidateAndEvaluateFormula(formula.ExpressionText, null, vars);
+                    decimal grossSalary = eval.IsValid
+                        ? eval.SimulatedGross
+                        : RoundVnd(timeSalary + otPay + nightShiftPay + kpiPay + allowanceTotal + bonusTotal);
+
+                    if (eval.IsValid)
+                    {
+                        if (!exprUpper.Contains("PHU_CAP_CA_DEM")) grossSalary += nightShiftPay;
+                        if (!exprUpper.Contains("LUONG_HIEU_QUA")) grossSalary += kpiPay;
+                    }
+
+                    // 5. Trích đóng BHXH-BHYT-BHTN phần NLĐ (10,5%)
                     InsuranceAdjustment? empInsAdj = emp.InsuranceProfile != null
                         ? insAdjustments.FirstOrDefault(a => a.InsuranceProfileId == emp.InsuranceProfile.InsuranceProfileId)
                         : null;
@@ -323,33 +367,32 @@ namespace HRMS.Services
                                               (empInsAdj != null && (empInsAdj.ChangeType == "Suspend" || empInsAdj.ChangeType == "Decrease"));
 
                     decimal insBase = empInsAdj?.InsuranceSalaryBase ?? Math.Min(contract?.InsuranceSalary ?? baseSalary, prm.BhxhMaxCeiling);
-                    insBase = Math.Min(insBase, prm.BhxhMaxCeiling); // Trần 50.600.000 VND
+                    insBase = Math.Min(insBase, prm.BhxhMaxCeiling);
                     decimal insuranceDeduct = suspendedInsurance ? 0m : RoundVnd(insBase * (prm.EmployeeInsuranceRate / 100m));
                     decimal unionFee = isProbation || actualDays == 0 ? 0m : RoundVnd(Math.Min(insBase * (prm.UnionFeeEmployeeRate / 100m), 234000m));
 
-                    // Tính thuế thu nhập cá nhân
-                    // Phần chênh lệch tăng ca vượt mức lương giờ thường được miễn thuế theo BLLĐ & Luật Thuế TNCN
+                    // 6. Thuế TNCN theo biểu thuế cấu hình động
                     decimal otExempt = RoundVnd(hourlyRate * (
                         otNormalHrs * Math.Max(0m, prm.OtNormalMultiplier - 1m) +
                         otWeekendHrs * Math.Max(0m, prm.OtWeekendMultiplier - 1m) +
                         otHolidayHrs * Math.Max(0m, prm.OtHolidayMultiplier - 1m)));
 
-                    decimal exemptIncome = otExempt + nonTaxableWelfare;
+                    decimal exemptIncome = otExempt + nonTaxableWelfare + nightShiftPay;
                     decimal taxableIncome = Math.Max(0m, grossSalary - exemptIncome);
 
                     int approvedDepCount = emp.Dependents.Count(d =>
                         d.IsApproved && d.EffectiveFrom <= periodEnd && (!d.EffectiveTo.HasValue || d.EffectiveTo.Value >= periodStart));
 
-                    var taxResult = CalculatePitDetail(emp, isProbation, taxableIncome, exemptIncome, insuranceDeduct, approvedDepCount, prm);
+                    var taxResult = CalculatePitDetail(emp, isProbation, taxableIncome, exemptIncome, insuranceDeduct, approvedDepCount, prm, storeData.TaxBrackets);
                     if (string.IsNullOrWhiteSpace(emp.TaxCode))
                     {
                         note = (note == null ? "" : note + " | ") + "Lưu ý: Nhân sự chưa cập nhật Mã số thuế cá nhân";
                     }
 
-                    // Net = Gross - BHXH - Thuế TNCN - Kinh phí CĐ - Khấu trừ khác
-                    decimal netSalary = RoundVnd(grossSalary - insuranceDeduct - taxResult.TaxPayable - unionFee - disciplineDeduct);
+                    decimal netSalary = RoundVnd(grossSalary - insuranceDeduct - taxResult.TaxPayable - unionFee - disciplineDeduct - advanceDeduct, roundUnit);
 
                     var existingDetail = payrollPeriod.PayrollDetails.FirstOrDefault(d => d.EmployeeId == emp.EmployeeId);
+                    string? preservedExplanation = existingDetail?.ExplanationNote;
                     if (existingDetail != null)
                     {
                         if (existingDetail.TaxCalculationDetail != null)
@@ -369,8 +412,11 @@ namespace HRMS.Services
                         ActualWorkDays = actualDays,
                         TimeSalary = timeSalary,
                         OvertimePay = otPay,
+                        NightShiftAllowance = nightShiftPay,
+                        KpiPerformancePay = kpiPay,
                         AllowanceTotal = allowanceTotal,
                         BonusTotal = bonusTotal,
+                        AdvanceDeduction = advanceDeduct,
                         OtherDeduction = disciplineDeduct,
                         GrossSalary = grossSalary,
                         InsuranceDeduction = insuranceDeduct,
@@ -379,7 +425,7 @@ namespace HRMS.Services
                         NetSalary = netSalary,
                         EncryptedFinancialPayload = _enc.Encrypt($"Emp={emp.EmployeeCode};Gross={grossSalary};Net={netSalary};PIT={taxResult.TaxPayable}"),
                         IsNegativeFlag = netSalary <= 0,
-                        ExplanationNote = note
+                        ExplanationNote = note ?? preservedExplanation
                     };
 
                     _db.PayrollDetails.Add(detail);
@@ -390,7 +436,6 @@ namespace HRMS.Services
                     await _db.SaveChangesAsync();
                 }
 
-                // Cập nhật lại tổng quỹ lương toàn kỳ
                 var allDetails = await _db.PayrollDetails.Where(d => d.PayrollPeriodId == payrollPeriod.PayrollPeriodId).ToListAsync();
                 payrollPeriod.TotalGrossAmount = allDetails.Sum(d => d.GrossSalary);
                 payrollPeriod.TotalNetAmount = allDetails.Sum(d => d.NetSalary);
@@ -404,16 +449,12 @@ namespace HRMS.Services
             }
             catch
             {
-                // Hoàn tác toàn bộ giao dịch nếu có lỗi
                 await tx.RollbackAsync();
                 await _audit.LogAsync("PAYROLL_CALC_ERROR", "PayrollPeriods", $"{month:D2}/{year}", null, "Rollback phiên tính lương do lỗi hệ thống");
                 return (false, "Tính lương thất bại do lỗi hệ thống, vui lòng thực hiện lại", false);
             }
         }
 
-        /// <summary>
-        /// Phân loại cư trú / loại hợp đồng và tính thuế TNCN 5 bậc lũy tiến.
-        /// </summary>
         public TaxCalculationDetail CalculatePitDetail(
             Employee emp,
             bool isShortOrProbationContract,
@@ -421,9 +462,9 @@ namespace HRMS.Services
             decimal exemptIncome,
             decimal insuranceDeduct,
             int dependentCount,
-            PayrollParametersDto prm)
+            PayrollParametersDto prm,
+            List<TaxBracketConfigItem>? dynamicBrackets = null)
         {
-            // Cá nhân không cư trú -> Thuế toàn phần 20%
             if (emp.IsNonResident)
             {
                 decimal tax20 = RoundVnd(taxableIncome * 0.20m);
@@ -442,7 +483,6 @@ namespace HRMS.Services
                 };
             }
 
-            // Hợp đồng thử việc hoặc dưới 3 tháng -> Khấu trừ 10% nếu tổng thu nhập >= 2.000.000 VND
             if (isShortOrProbationContract)
             {
                 decimal tax10 = taxableIncome >= 2000000m ? RoundVnd(taxableIncome * 0.10m) : 0m;
@@ -461,32 +501,31 @@ namespace HRMS.Services
                 };
             }
 
-            // Nhánh chuẩn: Cư trú HĐLĐ >= 3 tháng -> Giảm trừ bản thân 15,5tr + NPT 6,2tr/người + BHXH, biểu lũy tiến 05 bậc (Luật 109/2025/QH15)
             decimal personalDed = prm.PersonalTaxDeduction;
             decimal depDed = dependentCount * prm.DependentTaxDeduction;
             decimal assessable = Math.Max(0m, taxableIncome - personalDed - depDed - insuranceDeduct);
 
-            var brackets = new (decimal Limit, decimal Rate, string Label)[]
-            {
-                (10000000m, 0.05m, "Bậc 1 (Đến 10 triệu - 5%)"),
-                (30000000m, 0.10m, "Bậc 2 (Trên 10 đến 30 triệu - 10%)"),
-                (60000000m, 0.20m, "Bậc 3 (Trên 30 đến 60 triệu - 20%)"),
-                (100000000m, 0.30m, "Bậc 4 (Trên 60 đến 100 triệu - 30%)"),
-                (decimal.MaxValue, 0.35m, "Bậc 5 (Trên 100 triệu - 35%)")
-            };
+            var sortedCfg = (dynamicBrackets != null && dynamicBrackets.Count >= 5)
+                ? dynamicBrackets.OrderBy(b => b.BracketNumber).ToList()
+                : AppJsonStore.CreateDefaultSeed().TaxBrackets;
 
             decimal totalTax = 0m;
-            decimal prevLimit = 0m;
             var breakdown = new List<string>();
 
-            foreach (var b in brackets)
+            foreach (var b in sortedCfg)
             {
-                if (assessable <= prevLimit) break;
-                decimal slice = Math.Min(assessable, b.Limit) - prevLimit;
-                decimal sliceTax = RoundVnd(slice * b.Rate);
+                decimal lower = b.LowerBound;
+                decimal upper = b.UpperBound ?? decimal.MaxValue;
+                decimal rate = b.TaxRatePercent / 100m;
+                if (assessable <= lower) break;
+
+                decimal slice = Math.Min(assessable, upper) - lower;
+                decimal sliceTax = RoundVnd(slice * rate);
                 totalTax += sliceTax;
-                breakdown.Add($"{b.Label}: {slice:N0} × {b.Rate * 100:0}% = {sliceTax:N0} VND");
-                prevLimit = b.Limit;
+                string rangeText = b.UpperBound.HasValue
+                    ? $"Bậc {b.BracketNumber} ({lower / 1000000m:0.#} - {b.UpperBound.Value / 1000000m:0.#} triệu - {b.TaxRatePercent:0.#}%)"
+                    : $"Bậc {b.BracketNumber} (Trên {lower / 1000000m:0.#} triệu - {b.TaxRatePercent:0.#}%)";
+                breakdown.Add($"{rangeText}: {slice:N0} × {b.TaxRatePercent:0.#}% = {sliceTax:N0} VND");
             }
 
             return new TaxCalculationDetail

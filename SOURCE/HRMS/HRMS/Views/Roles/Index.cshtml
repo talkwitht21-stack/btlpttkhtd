@@ -5,15 +5,16 @@
     var allPerms = ViewBag.AllPermissions as List<Permission> ?? new();
     var selectedIds = ViewBag.SelectedPermIds as HashSet<int> ?? new();
     var accounts = ViewBag.Accounts as List<UserAccount> ?? new();
+    var departments = ViewBag.Departments as List<Department> ?? new();
     string activeTab = ViewBag.ActiveTab ?? "matrix";
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
     <div>
         <h4 class="fw-bold mb-0">Phân quyền truy cập hệ thống</h4>
-        <div class="text-muted small">Phân quyền theo vai trò kết hợp phạm vi dữ liệu và đồng bộ quyền phiên làm việc tức thời</div>
+        <div class="text-secondary small">Quản trị ma trận vai trò, phạm vi dữ liệu và gán quyền phiên làm việc tức thời</div>
     </div>
-    <ul class="nav nav-pills">
+    <ul class="nav nav-tabs border-0">
         <li class="nav-item">
             <a class="nav-link @(activeTab == "matrix" ? "active" : "")" asp-action="Index" asp-route-tab="matrix">
                 1. Ma trận Vai trò &amp; Phạm vi
@@ -30,10 +31,9 @@
 @if (activeTab == "matrix")
 {
     <div class="row g-3">
-        <!-- Cột trái: Danh sách nhóm vai trò -->
         <div class="col-lg-4">
             <div class="card shadow-sm">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <div class="card-header d-flex justify-content-between align-items-center">
                     <span class="fw-bold">Danh sách Nhóm vai trò</span>
                     <a asp-action="Index" asp-route-roleId="0" class="btn btn-sm btn-primary">
                         Tạo vai trò mới
@@ -43,39 +43,47 @@
                     @foreach (var r in roles)
                     {
                         bool isSelected = Model.RoleId == r.RoleId;
-                        <div class="list-group-item d-flex justify-content-between align-items-start @(isSelected ? "bg-primary-subtle" : "")">
-                            <a asp-action="Index" asp-route-roleId="@r.RoleId" class="text-decoration-none text-dark flex-grow-1">
+                        <div class="list-group-item d-flex justify-content-between align-items-start @(isSelected ? "bg-light" : "")">
+                            <a asp-action="Index" asp-route-roleId="@r.RoleId" class="text-decoration-none text-primary flex-grow-1">
                                 <div class="fw-semibold">@r.RoleName</div>
-                                <div class="small text-muted">
-                                    Phạm vi: <strong>@r.DataScope</strong> • @r.RolePermissions.Count quyền
+                                <div class="small text-secondary">
+                                    Phạm vi: <strong>@r.DataScope</strong> • @r.RolePermissions.Count quyền • @r.UserRoles.Count TK
                                 </div>
                             </a>
-                            <a asp-action="Index" asp-route-cloneFromId="@r.RoleId" class="btn btn-sm btn-outline-secondary ms-2" title="Nhân bản vai trò">
-                                Nhân bản
-                            </a>
+                            <div class="d-flex gap-1 ms-2">
+                                <a asp-action="Index" asp-route-cloneFromId="@r.RoleId" class="btn btn-sm btn-outline-primary">
+                                    Nhân bản
+                                </a>
+                                @if (r.RoleId > 8 && r.UserRoles.Count == 0)
+                                {
+                                    <form asp-action="DeleteRole" method="post">
+                                        <input type="hidden" name="roleId" value="@r.RoleId" />
+                                        <button type="submit" class="btn btn-sm btn-warning">Xóa</button>
+                                    </form>
+                                }
+                            </div>
                         </div>
                     }
                 </div>
             </div>
         </div>
 
-        <!-- Cột phải: Cấu hình chi tiết & Ma trận quyền -->
         <div class="col-lg-8">
             <form asp-action="SaveRole" method="post" class="card shadow-sm">
                 <input type="hidden" name="roleId" value="@Model.RoleId" />
-                <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                <div class="card-header fw-bold d-flex justify-content-between align-items-center">
                     <span>
                         @(Model.RoleId == 0 ? (ViewBag.IsClone == true ? "Nhân bản vai trò mẫu" : "Tạo vai trò mới") : $"Cấu hình vai trò: {Model.RoleName}")
                     </span>
                     <button type="submit" class="btn btn-primary btn-sm">
-                        Lưu cấu hình
+                        Lưu cấu hình phân quyền
                     </button>
                 </div>
                 <div class="card-body">
                     <div class="row g-2 mb-3">
                         <div class="col-md-5">
-                            <label class="form-label small fw-semibold">Tên vai trò <span class="text-danger">*</span></label>
-                            <input type="text" name="roleName" value="@Model.RoleName" class="form-control form-control-sm" placeholder="Nhập tên vai trò..." />
+                            <label class="form-label small fw-semibold">Tên vai trò</label>
+                            <input type="text" name="roleName" value="@Model.RoleName" class="form-control form-control-sm" placeholder="Nhập tên vai trò..." required />
                         </div>
                         <div class="col-md-3">
                             <label class="form-label small fw-semibold">Phạm vi dữ liệu</label>
@@ -133,16 +141,34 @@
 }
 else
 {
-    <!-- Tab 2a: Gán vai trò cho tài khoản người dùng -->
     <div class="card shadow-sm">
-        <div class="card-header bg-white">
+        <div class="card-header">
             <form method="get" asp-action="Index" class="row g-2 align-items-center">
                 <input type="hidden" name="tab" value="users" />
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <input type="text" name="userSearch" value="@ViewBag.UserSearch" class="form-control form-control-sm" placeholder="Tìm theo username hoặc họ tên..." />
                 </div>
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-sm btn-primary">Tìm tài khoản</button>
+                <div class="col-md-3">
+                    <select name="filterDeptId" class="form-select form-select-sm">
+                        <option value="">-- Tất cả đơn vị --</option>
+                        @foreach (var d in departments)
+                        {
+                            <option value="@d.DepartmentId" selected="@(ViewBag.FilterDeptId != null && (int)ViewBag.FilterDeptId == d.DepartmentId)">@d.DepartmentName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="filterRoleId" class="form-select form-select-sm">
+                        <option value="">-- Tất cả vai trò --</option>
+                        @foreach (var r in roles)
+                        {
+                            <option value="@r.RoleId" selected="@(ViewBag.FilterRoleId != null && (int)ViewBag.FilterRoleId == r.RoleId)">@r.RoleName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-primary">Lọc tài khoản</button>
+                    <a asp-action="Index" asp-route-tab="users" class="btn btn-sm btn-outline-primary">Đặt lại</a>
                 </div>
             </form>
         </div>
@@ -151,7 +177,7 @@ else
                 <thead>
                     <tr>
                         <th>Tài khoản</th>
-                        <th>Nhân sự liên kết</th>
+                        <th>Nhân sự &amp; Đơn vị</th>
                         <th>Chọn các vai trò gán cho tài khoản</th>
                         <th class="text-end">Thao tác</th>
                     </tr>
@@ -161,15 +187,18 @@ else
                     {
                         var assignedRoleIds = acc.UserRoles.Select(ur => ur.RoleId).ToHashSet();
                         <tr>
-                            <td class="fw-bold">@acc.Username</td>
-                            <td>@(acc.Employee?.FullName ?? "Tài khoản Quản trị độc lập")</td>
+                            <td class="fw-bold text-primary">@acc.Username</td>
+                            <td>
+                                <div>@(acc.Employee?.FullName ?? "Tài khoản Quản trị độc lập")</div>
+                                <div class="small text-secondary">@acc.Employee?.Department?.DepartmentName</div>
+                            </td>
                             <td colspan="2">
                                 <form asp-action="AssignUserRoles" method="post" class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                                     <input type="hidden" name="accountId" value="@acc.AccountId" />
                                     <div class="d-flex flex-wrap gap-2">
                                         @foreach (var r in roles)
                                         {
-                                            <label class="badge bg-light text-dark border fw-normal p-2">
+                                            <label class="badge badge-blue-soft fw-normal p-2">
                                                 <input type="checkbox" name="roleIds" value="@r.RoleId" checked="@(assignedRoleIds.Contains(r.RoleId))" class="form-check-input me-1" />
                                                 @r.RoleName
                                             </label>

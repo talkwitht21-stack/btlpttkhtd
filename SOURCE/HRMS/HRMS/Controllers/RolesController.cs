@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HRMS.Controllers
 {
     /// <summary>
-    /// Phân quyền truy cập hệ thống theo vai trò và phạm vi dữ liệu (tạo/sửa/nhân bản vai trò và gán cho tài khoản).
+    /// Phân quyền truy cập hệ thống theo vai trò và phạm vi dữ liệu (tạo/sửa/xóa/nhân bản vai trò và gán cho tài khoản).
     /// </summary>
     [HasPermission(HrmsModules.System, "View")]
     public class RolesController : Controller
@@ -26,10 +26,11 @@ namespace HRMS.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(int? roleId, int? cloneFromId, string tab = "matrix", string? userSearch = null)
+        public async Task<IActionResult> Index(int? roleId, int? cloneFromId, string tab = "matrix", string? userSearch = null, int? filterDeptId = null, int? filterRoleId = null)
         {
             var roles = await _db.Roles
                 .Include(r => r.RolePermissions)
+                .Include(r => r.UserRoles)
                 .OrderBy(r => r.RoleId)
                 .ToListAsync();
 
@@ -40,7 +41,6 @@ namespace HRMS.Controllers
 
             if (cloneFromId.HasValue)
             {
-                // Nhân bản cấu hình vai trò có sẵn
                 var src = roles.FirstOrDefault(r => r.RoleId == cloneFromId.Value);
                 editRole = new Role
                 {
@@ -67,7 +67,7 @@ namespace HRMS.Controllers
             }
 
             var accountsQuery = _db.UserAccounts
-                .Include(u => u.Employee)
+                .Include(u => u.Employee).ThenInclude(e => e!.Department)
                 .Include(u => u.UserRoles)
                 .AsQueryable();
 
@@ -79,19 +79,29 @@ namespace HRMS.Controllers
                     (u.Employee != null && u.Employee.FullName.Contains(kw)));
             }
 
+            if (filterDeptId.HasValue)
+            {
+                accountsQuery = accountsQuery.Where(u => u.Employee != null && u.Employee.DepartmentId == filterDeptId.Value);
+            }
+
+            if (filterRoleId.HasValue)
+            {
+                accountsQuery = accountsQuery.Where(u => u.UserRoles.Any(ur => ur.RoleId == filterRoleId.Value));
+            }
+
             ViewBag.Roles = roles;
             ViewBag.AllPermissions = allPermissions;
             ViewBag.SelectedPermIds = selectedPermIds;
             ViewBag.ActiveTab = tab;
             ViewBag.UserSearch = userSearch;
+            ViewBag.FilterDeptId = filterDeptId;
+            ViewBag.FilterRoleId = filterRoleId;
+            ViewBag.Departments = await _db.Departments.Where(d => d.DepartmentStatus == "Active").OrderBy(d => d.DepartmentName).ToListAsync();
             ViewBag.Accounts = await accountsQuery.OrderBy(u => u.AccountId).ToListAsync();
 
             return View(editRole);
         }
 
-        /// <summary>
-        /// Lưu cấu hình vai trò mới hoặc cập nhật ma trận quyền của vai trò hiện có.
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         [HasPermission(HrmsModules.System, "Edit")]
@@ -100,18 +110,16 @@ namespace HRMS.Controllers
             permissionIds ??= new List<int>();
             string cleanName = (roleName ?? "").Trim();
 
-            // Tên vai trò không được để trống hoặc trùng lặp
             bool isDuplicate = await _db.Roles.AnyAsync(r => r.RoleId != roleId && r.RoleName == cleanName);
             if (string.IsNullOrWhiteSpace(cleanName) || isDuplicate)
             {
-                TempData["Error"] = "Tên vai trò không hợp lệ hoặc đã tồn tại trong hệ thống";
+                TempData["Error"] = "Tên vai trò không hợp lệ hoặc đã tồn tại trong hệ thống.";
                 return RedirectToAction(nameof(Index), new { roleId });
             }
 
-            // Phải chọn ít nhất một quyền trong ma trận phân quyền
             if (permissionIds.Count == 0)
             {
-                TempData["Error"] = "Vui lòng chọn ít nhất một quyền chức năng cho vai trò này";
+                TempData["Error"] = "Vui lòng chọn ít nhất một quyền chức năng cho vai trò này.";
                 return RedirectToAction(nameof(Index), new { roleId });
             }
 
@@ -120,7 +128,6 @@ namespace HRMS.Controllers
                 dataScope = "Self";
             }
 
-            // Bảo vệ quyền quản trị hệ thống của nhóm quản trị viên duy nhất đang hoạt động
             var sysAdminPermIds = await _db.Permissions
                 .Where(p => p.ModuleCode == HrmsModules.System &&
                             (p.ActionType == "View" || p.ActionType == "Create" || p.ActionType == "Edit" || p.ActionType == "Delete"))
@@ -138,7 +145,7 @@ namespace HRMS.Controllers
                     int otherActiveAdminCount = await CountActiveSystemAdminsExcludingRoleAsync(roleId);
                     if (otherActiveAdminCount == 0)
                     {
-                        TempData["Error"] = "Không thể thu hồi quyền quản trị của tài khoản Quản trị viên hệ thống duy nhất";
+                        TempData["Error"] = "Không thể thu hồi quyền quản trị của tài khoản Quản trị viên hệ thống duy nhất.";
                         return RedirectToAction(nameof(Index), new { roleId });
                     }
                 }
@@ -194,27 +201,46 @@ namespace HRMS.Controllers
                     .ToListAsync();
                 string newSnapshot = $"Name={role.RoleName}; Scope={role.DataScope}; Perms=[{string.Join(",", newPerms)}]";
 
-                await _audit.LogAsync("RBAC_UPDATE_ROLE", "Roles", role.RoleId.ToString(), oldSnapshot, newSnapshot);
+                await _audit.LogAsync("ROLE_UPDATE_PERMISSIONS", "Roles", role.RoleId.ToString(), oldSnapshot, newSnapshot);
                 await tx.CommitAsync();
 
-                // Làm mới bộ nhớ đệm phân quyền để áp dụng tức thời cho các phiên đang mở
                 _stamp.BumpStamp();
 
-                TempData["Success"] = "Cập nhật phân quyền thành công";
+                TempData["Success"] = "Cập nhật phân quyền thành công.";
                 return RedirectToAction(nameof(Index), new { roleId = role.RoleId });
             }
             catch
             {
-                // Hoàn tác giao dịch khi có lỗi hệ thống
                 await tx.RollbackAsync();
-                TempData["Error"] = "Lưu phân quyền thất bại do lỗi hệ thống, vui lòng thử lại";
+                TempData["Error"] = "Lưu phân quyền thất bại do lỗi hệ thống, vui lòng thử lại.";
                 return RedirectToAction(nameof(Index), new { roleId });
             }
         }
 
-        /// <summary>
-        /// Gán một hoặc nhiều vai trò cho tài khoản người dùng (đảm bảo luôn giữ ít nhất 1 Quản trị viên hoạt động).
-        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [HasPermission(HrmsModules.System, "Delete")]
+        public async Task<IActionResult> DeleteRole(int roleId)
+        {
+            var role = await _db.Roles.Include(r => r.UserRoles).FirstOrDefaultAsync(r => r.RoleId == roleId);
+            if (role == null) return RedirectToAction(nameof(Index));
+
+            if (role.UserRoles.Count > 0 || role.RoleId <= 8)
+            {
+                TempData["Error"] = "Không thể xóa vai trò mặc định của hệ thống hoặc vai trò đang có người dùng được gán.";
+                return RedirectToAction(nameof(Index), new { roleId });
+            }
+
+            string deletedName = role.RoleName;
+            _db.Roles.Remove(role);
+            await _db.SaveChangesAsync();
+            _stamp.BumpStamp();
+
+            await _audit.LogAsync("ROLE_DELETE", "Roles", roleId.ToString(), deletedName, null);
+            TempData["Success"] = $"Đã xóa vai trò '{deletedName}'.";
+            return RedirectToAction(nameof(Index));
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         [HasPermission(HrmsModules.System, "Edit")]
@@ -238,7 +264,6 @@ namespace HRMS.Controllers
                 return RedirectToAction(nameof(Index), new { tab = "users" });
             }
 
-            // Kiểm tra sau khi thay đổi vẫn còn ít nhất 1 tài khoản đang hoạt động giữ quyền Quản trị phân quyền
             var fullAdminRoleIds = await GetFullSystemAdminRoleIdsAsync();
             bool accountWasFullAdmin = account.UserRoles.Any(ur => fullAdminRoleIds.Contains(ur.RoleId));
             bool targetWillHaveSysAdmin = roleIds.Any(rid => fullAdminRoleIds.Contains(rid));
@@ -248,7 +273,7 @@ namespace HRMS.Controllers
                 int otherAdmins = await CountActiveSystemAdminsExcludingAccountAsync(accountId);
                 if (otherAdmins == 0)
                 {
-                    TempData["Error"] = "Không thể thu hồi quyền quản trị của tài khoản Quản trị viên hệ thống duy nhất";
+                    TempData["Error"] = "Không thể thu hồi quyền quản trị của tài khoản Quản trị viên hệ thống duy nhất.";
                     return RedirectToAction(nameof(Index), new { tab = "users" });
                 }
             }
@@ -262,10 +287,10 @@ namespace HRMS.Controllers
             await _db.SaveChangesAsync();
 
             var newRoleNames = await _db.Roles.Where(r => roleIds.Contains(r.RoleId)).Select(r => r.RoleName).ToListAsync();
-            await _audit.LogAsync("RBAC_ASSIGN_USER_ROLES", "UserRoles", account.Username, oldRoles, string.Join(", ", newRoleNames));
+            await _audit.LogAsync("ROLE_ASSIGN_USER", "UserRoles", account.Username, oldRoles, string.Join(", ", newRoleNames));
 
             _stamp.BumpStamp();
-            TempData["Success"] = "Gán vai trò thành công";
+            TempData["Success"] = "Gán vai trò thành công.";
             return RedirectToAction(nameof(Index), new { tab = "users" });
         }
 

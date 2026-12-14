@@ -3,7 +3,13 @@
     ViewData["Title"] = "Danh sách tiếp nhận nhân sự mới";
 }
 
-<h4 class="fw-bold mb-3">Tiếp nhận Nhân sự mới - Onboarding</h4>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Tiếp nhận Nhân sự mới (Onboarding)</h4>
+        <div class="small text-secondary">Đối chiếu hồ sơ gốc • Danh mục kiểm tra hội nhập • Khởi tạo Hồ sơ 360°, HĐ thử việc, Sổ BHXH &amp; Tài khoản</div>
+    </div>
+    <a asp-controller="Candidates" asp-action="Index" class="btn btn-sm btn-outline-primary">Quay lại Kho ứng viên</a>
+</div>
 
 <div class="card shadow-sm">
     <div class="table-responsive">
@@ -15,6 +21,7 @@
                     <th>Vị trí / Phòng ban</th>
                     <th>Mức lương Offer</th>
                     <th>Ngày nhận việc</th>
+                    <th>Checklist Hội nhập</th>
                     <th>Trạng thái</th>
                     <th class="text-end">Thao tác tiếp nhận / Ngoại lệ</th>
                 </tr>
@@ -22,7 +29,7 @@
             <tbody>
                 @if (Model.Count == 0)
                 {
-                    <tr><td colspan="7" class="text-center text-muted py-4">Chưa có ứng viên nào trong danh sách chờ tiếp nhận.</td></tr>
+                    <tr><td colspan="8" class="text-center text-secondary py-4">Chưa có ứng viên nào trong danh sách chờ tiếp nhận.</td></tr>
                 }
                 else
                 {
@@ -30,23 +37,27 @@
                     {
                         var c = row.Candidate;
                         var r = row.Request;
+                        int doneTasks = c.OnboardingChecklist.Count(t => t.IsCompleted);
                         <tr>
-                            <td class="fw-bold">@c.CandidateId</td>
+                            <td class="fw-bold text-primary">@c.CandidateId</td>
                             <td>
                                 <div class="fw-semibold">@c.FullName</div>
-                                <div class="small text-muted">@c.Email • @c.Phone</div>
+                                <div class="small text-secondary">@c.Email • @c.Phone</div>
                             </td>
                             <td class="small">
-                                <div>@r.Position?.PositionTitle</div>
-                                <div class="text-muted">@r.Position?.Department?.DepartmentName</div>
+                                <div class="fw-semibold">@r.Position?.PositionTitle</div>
+                                <div class="text-secondary">@r.Position?.Department?.DepartmentName</div>
                             </td>
                             <td class="small">
                                 <div>CT: <strong>@c.OfferOfficialSalary.ToString("N0")</strong></div>
                                 <div>TV: @c.OfferProbationSalary.ToString("N0") (@c.ProbationDays ngày)</div>
                             </td>
                             <td class="small fw-semibold">@(c.ExpectedOnboardDate?.ToString("dd/MM/yyyy") ?? "Hôm nay")</td>
+                            <td class="small">
+                                <span class="badge badge-blue-soft">@doneTasks / @c.OnboardingChecklist.Count hạng mục</span>
+                            </td>
                             <td>
-                                <span class="badge @(c.Status == "Onboarded" ? "bg-success" : c.Status == "NoShow" ? "bg-danger" : "bg-warning text-dark")">
+                                <span class="badge @(c.Status == "Onboarded" ? "badge-blue-solid" : c.Status == "NoShow" ? "badge-blue-outline" : "badge-blue-soft")">
                                     @c.Status
                                 </span>
                             </td>
@@ -62,19 +73,19 @@
                                             <input type="hidden" name="candidateId" value="@c.CandidateId" />
                                             <input type="hidden" name="reason" value="Ứng viên xin lùi ngày nhận việc" />
                                             <input type="date" name="newDate" value="@((c.ExpectedOnboardDate ?? DateTime.Today).AddDays(7).ToString("yyyy-MM-dd"))" class="form-control form-control-sm" style="width:130px;" />
-                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Đổi ngày nhận việc trong vòng 30 ngày">Đổi ngày</button>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Đổi ngày</button>
                                         </form>
                                         <form asp-action="CancelOnboarding" method="post" onsubmit="return confirm('Ghi nhận ứng viên hủy nhận việc (No-show) và mở lại chỉ tiêu?');">
                                             <input type="hidden" name="requestId" value="@r.RecruitmentRequestId" />
                                             <input type="hidden" name="candidateId" value="@c.CandidateId" />
                                             <input type="hidden" name="reason" value="Ứng viên không đến nhận việc" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Hủy nhận việc</button>
+                                            <button type="submit" class="btn btn-sm btn-warning">Hủy nhận việc</button>
                                         </form>
                                     </div>
                                 }
                                 else if (c.OnboardedEmployeeId.HasValue)
                                 {
-                                    <a asp-controller="Employees" asp-action="Details" asp-route-id="@c.OnboardedEmployeeId.Value" class="btn btn-sm btn-outline-success">Xem hồ sơ NV</a>
+                                    <a asp-controller="Employees" asp-action="Details" asp-route-id="@c.OnboardedEmployeeId.Value" class="btn btn-sm btn-outline-primary">Xem hồ sơ 360°</a>
                                 }
                             </td>
                         </tr>

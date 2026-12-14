@@ -1,0 +1,52 @@
+@model CandidateItem
+@{
+    ViewData["Title"] = $"Thư mời nhận việc - {Model.FullName}";
+    var req = ViewBag.Request as RecruitmentRequest;
+    var tpl = ViewBag.Template as PrintTemplateItem ?? new PrintTemplateItem();
+}
+
+<div class="d-flex justify-content-between mb-3 no-print">
+    <a asp-action="Index" asp-route-requestId="@req?.RecruitmentRequestId" class="btn btn-sm btn-outline-primary">Quay lại Kho ứng viên</a>
+    <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">In / Lưu Thư mời PDF</button>
+</div>
+
+<div class="print-sheet shadow-sm">
+    <div class="text-center mb-4">
+        <div class="fw-bold">@tpl.CompanyHeader</div>
+        <div class="small text-secondary">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM — Độc lập - Tự do - Hạnh phúc</div>
+        <h4 class="fw-bold mt-3 text-primary">THƯ MỜI NHẬN VIỆC</h4>
+        <div class="small">Mã hồ sơ: <strong>@Model.CandidateId</strong> • Thuộc phiếu tuyển dụng: <strong>@req?.RequestCode</strong></div>
+    </div>
+
+    <p>Kính gửi Anh/Chị: <strong>@Model.FullName</strong> (Email: @Model.Email — Điện thoại: @Model.Phone)</p>
+    <p class="small"><em>@tpl.LegalBasisText</em></p>
+
+    <h6 class="fw-bold text-primary mt-3">1. VỊ TRÍ CÔNG VIỆC VÀ THỜI GIAN NHẬN VIỆC</h6>
+    <ul>
+        <li>Chức danh công việc: <strong>@req?.Position?.PositionTitle</strong></li>
+        <li>Đơn vị công tác: <strong>@req?.Position?.Department?.DepartmentName</strong></li>
+        <li>Ngày bắt đầu nhận việc dự kiến: <strong>@(Model.ExpectedOnboardDate?.ToString("dd/MM/yyyy") ?? DateTime.Today.ToString("dd/MM/yyyy"))</strong></li>
+        <li>Thời gian thử việc: <strong>@Model.ProbationDays ngày</strong></li>
+    </ul>
+
+    <h6 class="fw-bold text-primary mt-3">2. CHẾ ĐỘ ĐÃI NGỘ VÀ QUYỀN LỢI</h6>
+    <ul>
+        <li>Mức lương chính thức sau thử việc: <strong>@Model.OfferOfficialSalary.ToString("N0") VND/tháng</strong></li>
+        <li>Mức lương trong thời gian thử việc (≥ 85%): <strong>@Model.OfferProbationSalary.ToString("N0") VND/tháng</strong></li>
+        <li>Chế độ Bảo hiểm xã hội, Bảo hiểm y tế, Bảo hiểm thất nghiệp, thưởng KPI và phép năm thực hiện đầy đủ theo Bộ luật Lao động 2019 và Quy chế Công ty.</li>
+    </ul>
+
+    <h6 class="fw-bold text-primary mt-3">3. HỒ SƠ CẦN CHUẨN BỊ KHI ĐẾN NHẬN VIỆC</h6>
+    <p class="small">Bản sao công chứng Căn cước công dân (12 chữ số), Văn bằng chứng chỉ liên quan, Giấy khám sức khỏe, Mã số thuế cá nhân và Số sổ BHXH (nếu đã được cấp).</p>
+
+    <div class="row text-center mt-5 pt-3">
+        <div class="col-6">
+            <div class="fw-bold">@tpl.FooterLeftTitle</div>
+            <div class="mt-5 fw-semibold">@Model.FullName</div>
+        </div>
+        <div class="col-6">
+            <div class="fw-bold">@tpl.FooterRightTitle</div>
+            <div class="mt-5 fw-semibold">@(Model.OfferApprovedBy ?? "Phòng Hành chính - Nhân sự")</div>
+        </div>
+    </div>
+</div>

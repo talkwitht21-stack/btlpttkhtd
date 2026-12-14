@@ -9,7 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace HRMS.Controllers
 {
     /// <summary>
-    /// Thiết lập bộ tham số tính lương pháp lý và cấu hình công thức tính lương động theo phiên bản hiệu lực.
+    /// Thiết lập tham số pháp lý tính lương, cấu hình động Biểu thuế TNCN lũy tiến 5 bậc,
+    /// trình soạn thảo &amp; kiểm thử công thức lương trên bộ số giả lập tùy chỉnh,
+    /// và quản lý Phụ cấp biến động / Thưởng kỳ / Tạm ứng / Khấu trừ lương hàng tháng.
     /// </summary>
     [HasPermission(HrmsModules.Payroll, "View")]
     public class SalaryFormulasController : Controller
@@ -35,7 +37,7 @@ namespace HRMS.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(int? cloneId)
+        public async Task<IActionResult> Index(int? cloneId, int? varMonth, int? varYear)
         {
             var formulas = await _db.SalaryFormulas
                 .Include(f => f.ApprovedByEmployee)
@@ -47,8 +49,23 @@ namespace HRMS.Controllers
                 ViewBag.CloneSource = formulas.FirstOrDefault(f => f.FormulaId == cloneId.Value);
             }
 
-            ViewBag.Parameters = _store.Read().Parameters;
+            int m = varMonth ?? 11;
+            int y = varYear ?? 2026;
+            var storeData = _store.Read();
+            bool isVarPeriodLocked = await _db.PayrollPeriods.AnyAsync(p => p.PeriodMonth == m && p.PeriodYear == y && p.PayrollStatus == "Locked");
+
+            ViewBag.VarMonth = m;
+            ViewBag.VarYear = y;
+            ViewBag.IsVarPeriodLocked = isVarPeriodLocked;
+            ViewBag.MonthlyInputs = storeData.MonthlyPayrollInputs
+                .Where(x => x.PeriodMonth == m && x.PeriodYear == y)
+                .ToList();
+            ViewBag.Employees = await _db.Employees.Where(e => e.WorkStatus != "Resigned").OrderBy(e => e.EmployeeCode).ToListAsync();
+            ViewBag.Parameters = storeData.Parameters;
+            ViewBag.TaxBrackets = storeData.TaxBrackets.OrderBy(b => b.BracketNumber).ToList();
             ViewBag.CanApprove = _scope.IsHrDirector;
+            ViewBag.CanEditInputs = (_scope.IsCbRole || _scope.IsAccountant || _scope.IsHrDirector) && !isVarPeriodLocked;
+
             return View(formulas);
         }
 
@@ -70,18 +87,94 @@ namespace HRMS.Controllers
             });
 
             await _audit.LogAsync("SALARY_PARAM_UPDATE", "SystemParameters", "2026", null,
-                $"MinWage={input.RegionalMinWage:N0}; PersonalDed={input.PersonalTaxDeduction:N0}; BhxhCap={input.BhxhMaxCeiling:N0}");
-            TempData["Success"] = "Đã cập nhật bộ tham số pháp lý tính lương, thuế TNCN và bảo hiểm.";
+                $"MinWage={input.RegionalMinWage:N0}; PersonalDed={input.PersonalTaxDeduction:N0}; BhxhCap={input.BhxhMaxCeiling:N0}; KpiBase={input.KpiTargetBasePay:N0}");
+            TempData["Success"] = "Đã cập nhật bộ tham số pháp lý tính lương, lương hiệu quả KPI, thuế TNCN và bảo hiểm.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>
+        /// Lưu cấu hình động Biểu thuế TNCN lũy tiến 5 bậc (kiểm tra tính liên tục các ngưỡng thu nhập và thuế suất tăng dần).
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [HasPermission(HrmsModules.Payroll, "Edit")]
+        public async Task<IActionResult> SaveTaxBrackets(List<decimal> lowerBounds, List<decimal?> upperBounds, List<decimal> taxRates)
+        {
+            if (lowerBounds == null || taxRates == null || lowerBounds.Count < 5 || taxRates.Count < 5)
+            {
+                TempData["Error"] = "Biểu thuế lũy tiến phải gồm đủ 5 bậc thuế.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var newBrackets = new List<TaxBracketConfigItem>();
+            for (int i = 0; i < 5; i++)
+            {
+                decimal low = lowerBounds[i];
+                decimal? up = i < 4 ? upperBounds[i] : null;
+                decimal rate = taxRates[i];
+
+                if (rate <= 0 || rate > 80 || (up.HasValue && up.Value <= low))
+                {
+                    TempData["Error"] = $"Cấu hình Biểu thuế Bậc {i + 1} không hợp lệ (Ngưỡng trên phải lớn hơn ngưỡng dưới và thuế suất > 0%).";
+                    return RedirectToAction(nameof(Index));
+                }
+                if (i > 0 && newBrackets[i - 1].UpperBound != low)
+                {
+                    TempData["Error"] = $"Biểu thuế bị đứt quãng giữa Bậc {i} và Bậc {i + 1}: Ngưỡng dưới Bậc {i + 1} phải khớp ngưỡng trên Bậc {i}.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                newBrackets.Add(new TaxBracketConfigItem
+                {
+                    BracketNumber = i + 1,
+                    LowerBound = low,
+                    UpperBound = up,
+                    TaxRatePercent = rate
+                });
+            }
+
+            _store.Update(d => d.TaxBrackets = newBrackets);
+            await _audit.LogAsync("PIT_BRACKETS_UPDATE", "TaxBrackets", "Progressive5", null,
+                string.Join("; ", newBrackets.Select(b => $"B{b.BracketNumber}:{b.TaxRatePercent}%")));
+            TempData["Success"] = "Đã cập nhật cấu hình Biểu thuế TNCN lũy tiến 5 bậc thành công.";
             return RedirectToAction(nameof(Index));
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [HasPermission(HrmsModules.Payroll, "Create")]
-        public async Task<IActionResult> TestOrSubmitFormula(SalaryFormula input, string actionMode = "Test")
+        public async Task<IActionResult> TestOrSubmitFormula(
+            SalaryFormula input,
+            string actionMode = "Test",
+            decimal simBaseSalary = 20000000m,
+            decimal simActualDays = 26m,
+            decimal simOtPay = 576923m,
+            decimal simNightPay = 0m,
+            decimal simKpiPay = 2000000m,
+            decimal simAllowance = 1500000m,
+            decimal simBonus = 2000000m)
         {
             string code = (input.FormulaCode ?? "").Trim().ToUpper();
-            var check = _engine.ValidateAndEvaluateFormula(input.ExpressionText, code);
+            decimal simTimeSal = PayrollEngineService.RoundVnd((simBaseSalary / 26m) * simActualDays);
+            var customVars = new Dictionary<string, decimal>
+            {
+                ["LUONG_CB"] = simBaseSalary,
+                ["LUONG_NGACH_BAC"] = simBaseSalary,
+                ["CONG_CHUAN"] = 26m,
+                ["CONG_THUC_TE"] = simActualDays,
+                ["LUONG_THOI_GIAN"] = simTimeSal,
+                ["GIO_OT_THUONG"] = 4m,
+                ["GIO_OT_NGHI"] = 0m,
+                ["GIO_OT_LE"] = 0m,
+                ["LUONG_TANG_CA"] = simOtPay,
+                ["PHU_CAP_CA_DEM"] = simNightPay,
+                ["LUONG_HIEU_QUA"] = simKpiPay,
+                ["PHU_CAP"] = simAllowance,
+                ["THUONG"] = simBonus,
+                ["KHAU_TRU_TAM_UNG"] = 0m
+            };
+
+            var check = _engine.ValidateAndEvaluateFormula(input.ExpressionText, code, customVars);
 
             if (!check.IsValid)
             {
@@ -91,14 +184,23 @@ namespace HRMS.Controllers
 
             if (actionMode == "Test")
             {
-                TempData["Success"] = $"Kiểm thử công thức hợp lệ! Với bộ dữ liệu giả lập chuẩn (Lương CB 20tr, 26 công, 4h OT, PC 1.5tr, Thưởng 2tr) → Tổng thu nhập Gross = {check.SimulatedGross:N0} VND.";
+                TempData["Success"] = $"Kiểm thử cú pháp hợp lệ! Với bộ dữ liệu giả lập (Lương CB {simBaseSalary:N0}, {simActualDays} công, OT {simOtPay:N0}, Lương KPI {simKpiPay:N0}, PC {simAllowance:N0}, Thưởng {simBonus:N0}) → Tổng Gross giả lập = {check.SimulatedGross:N0} VND.";
                 return RedirectToAction(nameof(Index));
             }
 
-            // Kiểm tra trùng mã công thức
             if (string.IsNullOrWhiteSpace(code) || await _db.SalaryFormulas.AnyAsync(f => f.FormulaCode == code))
             {
                 TempData["Error"] = "Mã công thức bị để trống hoặc đã tồn tại trong hệ thống.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            bool pendingOverlap = await _db.SalaryFormulas.AnyAsync(f =>
+                f.TargetGroup == input.TargetGroup &&
+                f.FormulaStatus == "PendingApproval" &&
+                f.EffectiveFrom == input.EffectiveFrom);
+            if (pendingOverlap)
+            {
+                TempData["Error"] = "Đã có một công thức lương khác cùng nhóm đối tượng và trùng ngày hiệu lực đang chờ phê duyệt.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -122,7 +224,6 @@ namespace HRMS.Controllers
 
             if (approve)
             {
-                // Vô hiệu hóa phiên bản cũ cùng nhóm đối tượng áp dụng
                 var oldActives = await _db.SalaryFormulas
                     .Where(f => f.FormulaId != id && f.TargetGroup == formula.TargetGroup && f.FormulaStatus == "Active")
                     .ToListAsync();
@@ -149,6 +250,68 @@ namespace HRMS.Controllers
             }
 
             return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>
+        /// Cập nhật Phụ cấp biến động, Thưởng kỳ, Khoản tạm ứng &amp; Khấu trừ trách nhiệm theo kỳ lương.
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [HasPermission(HrmsModules.Payroll, "Edit")]
+        public async Task<IActionResult> SaveMonthlyInput(
+            int employeeId,
+            int periodMonth,
+            int periodYear,
+            decimal variableAllowance,
+            decimal periodBonus,
+            decimal advanceAmount,
+            decimal responsibilityDeduction,
+            string? note)
+        {
+            bool locked = await _db.PayrollPeriods.AnyAsync(p => p.PeriodMonth == periodMonth && p.PeriodYear == periodYear && p.PayrollStatus == "Locked");
+            if (locked)
+            {
+                TempData["Error"] = $"Kỳ lương {periodMonth:D2}/{periodYear} đã khóa sổ đóng băng, không thể cập nhật phụ cấp/tạm ứng.";
+                return RedirectToAction(nameof(Index), new { varMonth = periodMonth, varYear = periodYear });
+            }
+
+            _store.Update(d =>
+            {
+                var existing = d.MonthlyPayrollInputs.FirstOrDefault(x => x.EmployeeId == employeeId && x.PeriodMonth == periodMonth && x.PeriodYear == periodYear);
+                if (existing == null)
+                {
+                    int nextId = d.MonthlyPayrollInputs.Count == 0 ? 1 : d.MonthlyPayrollInputs.Max(x => x.Id) + 1;
+                    d.MonthlyPayrollInputs.Add(new MonthlyVariableInputItem
+                    {
+                        Id = nextId,
+                        EmployeeId = employeeId,
+                        PeriodMonth = periodMonth,
+                        PeriodYear = periodYear,
+                        VariableAllowance = Math.Max(0m, variableAllowance),
+                        PeriodBonus = Math.Max(0m, periodBonus),
+                        AdvanceAmount = Math.Max(0m, advanceAmount),
+                        ResponsibilityDeduction = Math.Max(0m, responsibilityDeduction),
+                        Note = note?.Trim(),
+                        UpdatedBy = _scope.CurrentUsername,
+                        UpdatedAt = DateTime.Now
+                    });
+                }
+                else
+                {
+                    existing.VariableAllowance = Math.Max(0m, variableAllowance);
+                    existing.PeriodBonus = Math.Max(0m, periodBonus);
+                    existing.AdvanceAmount = Math.Max(0m, advanceAmount);
+                    existing.ResponsibilityDeduction = Math.Max(0m, responsibilityDeduction);
+                    existing.Note = note?.Trim();
+                    existing.UpdatedBy = _scope.CurrentUsername;
+                    existing.UpdatedAt = DateTime.Now;
+                }
+            });
+
+            await _audit.LogAsync("MONTHLY_VARIABLE_SAVE", "MonthlyPayrollInputs", $"{employeeId}-{periodMonth:D2}/{periodYear}", null,
+                $"PC={variableAllowance:N0}; Thuong={periodBonus:N0}; TamUng={advanceAmount:N0}; KhauTru={responsibilityDeduction:N0}");
+            TempData["Success"] = $"Đã cập nhật phụ cấp biến động, thưởng kỳ và tạm ứng/khấu trừ tháng {periodMonth:D2}/{periodYear}.";
+            return RedirectToAction(nameof(Index), new { varMonth = periodMonth, varYear = periodYear });
         }
     }
 }

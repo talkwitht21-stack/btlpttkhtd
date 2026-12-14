@@ -1,48 +1,129 @@
 @model List<LeaveRequest>
 @{
-    ViewData["Title"] = "Đơn từ trực tuyến & Phê duyệt";
+    ViewData["Title"] = "Đơn từ trực tuyến & Ủy quyền phê duyệt";
     bool canApprove = ViewBag.CanApprove == true;
+    bool isManager = ViewBag.IsManager == true;
+    int? myEmpId = ViewBag.CurrentEmployeeId as int?;
+    var delegations = ViewBag.Delegations as List<ApprovalDelegationItem> ?? new();
+    var managerCandidates = ViewBag.ManagerCandidates as List<Employee> ?? new();
 }
 
-<h4 class="fw-bold mb-3">Tạo &amp; Phê duyệt Đơn từ Trực tuyến</h4>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Đơn từ Trực tuyến, Kiểm soát Trần OT &amp; Ủy quyền Phê duyệt</h4>
+        <div class="small text-secondary">Đầy đủ các loại đơn phép, giải trình công, công tác, tăng ca (kiểm tra trần tháng ≤ 40h, năm ≤ 200h &amp; quy đổi nghỉ bù) • Tự đồng bộ vào bảng công khi duyệt</div>
+    </div>
+</div>
 
-<div class="card shadow-sm mb-3">
-    <div class="card-header bg-white fw-bold">Gửi Đơn trực tuyến mới (Nghỉ phép năm / Không lương / Ốm đau / Thai sản / Tăng ca / Công tác)</div>
-    <div class="card-body">
-        <form asp-action="Create" method="post" class="row g-2 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Loại đơn</label>
-                <select name="requestType" class="form-select form-select-sm">
-                    <option value="AnnualLeave">Nghỉ phép năm (Hưởng lương)</option>
-                    <option value="PersonalPaid">Việc riêng hưởng lương</option>
-                    <option value="UnpaidLeave">Nghỉ không hưởng lương</option>
-                    <option value="SickLeave">Nghỉ ốm hưởng BHXH</option>
-                    <option value="MaternityLeave">Nghỉ chế độ Thai sản</option>
-                    <option value="Overtime">Đăng ký làm thêm giờ (OT)</option>
-                    <option value="BusinessTrip">Đi công tác</option>
-                    <option value="LateEarly">Giải trình đi muộn / về sớm</option>
-                </select>
+<div class="row g-3 mb-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold">1. Tạo Đơn Trực tuyến mới (Hỗ trợ đính kèm chứng từ minh chứng)</div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Loại đơn trực tuyến</label>
+                        <select name="requestType" class="form-select form-select-sm">
+                            <option value="AnnualLeave">1. Nghỉ phép năm (Hưởng lương)</option>
+                            <option value="PersonalPaid">2. Nghỉ việc riêng hưởng lương (Hiếu/Hỉ)</option>
+                            <option value="SickLeave">3. Nghỉ ốm hưởng chế độ BHXH</option>
+                            <option value="MaternityLeave">4. Nghỉ chế độ Thai sản BHXH</option>
+                            <option value="UnpaidLeave">5. Nghỉ không hưởng lương</option>
+                            <option value="LateEarly">6. Xin đi muộn / về sớm</option>
+                            <option value="AttendanceExplanation">7. Giải trình chấm công (Quên quẹt/Lỗi máy)</option>
+                            <option value="BusinessTrip">8. Đăng ký đi công tác</option>
+                            <option value="Overtime">9. Đăng ký làm thêm giờ (OT - tính theo Giờ)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Từ ngày</label>
+                        <input type="date" name="fromDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Đến ngày</label>
+                        <input type="date" name="toDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Số ngày / Giờ OT</label>
+                        <input type="number" step="0.5" name="totalDays" value="1" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Lý do chi tiết *</label>
+                        <input type="text" name="reason" class="form-control form-control-sm" placeholder="Nhập lý do chi tiết..." required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Tệp đính kèm (.pdf/.jpg/.png)</label>
+                        <input type="file" name="attachmentFile" accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Gửi đơn trực tuyến</button>
+                    </div>
+                    <div class="col-12 mt-1">
+                        <div class="form-check">
+                            <input type="checkbox" name="isCompensatoryOt" value="true" class="form-check-input" id="chkCompOt" />
+                            <label for="chkCompOt" class="form-check-label small text-secondary">
+                                Quy đổi giờ làm thêm (OT) sang <strong>Quỹ phép nghỉ bù</strong> thay vì thanh toán tiền lương tăng ca (chỉ áp dụng cho đơn Tăng ca)
+                            </label>
+                        </div>
+                    </div>
+                </form>
             </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Từ ngày</label>
-                <input type="date" name="fromDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold">2. Ủy quyền Phê duyệt khi Vắng mặt</div>
+            <div class="card-body">
+                @if (isManager)
+                {
+                    <form asp-action="SaveDelegation" method="post" class="row g-2 mb-2">
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Người nhận ủy quyền duyệt</label>
+                            <select name="toEmployeeId" class="form-select form-select-sm">
+                                @foreach (var m in managerCandidates.Where(x => x.EmployeeId != myEmpId))
+                                {
+                                    <option value="@m.EmployeeId">@m.EmployeeCode - @m.FullName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <input type="date" name="fromDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-6">
+                            <input type="date" name="toDate" value="@DateTime.Today.AddDays(5).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-8">
+                            <input type="text" name="reason" placeholder="Đi công tác..." class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-4">
+                            <button type="submit" class="btn btn-outline-primary btn-sm w-100">Ủy quyền</button>
+                        </div>
+                    </form>
+                }
+                <div class="small">
+                    @foreach (var d in delegations.Where(x => x.IsActive).Take(3))
+                    {
+                        <div class="p-2 bg-light rounded border mb-1 d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>@d.FromEmployeeName</strong> → <strong>@d.ToEmployeeName</strong>
+                                <div class="text-secondary">@d.FromDate.ToString("dd/MM") - @d.ToDate.ToString("dd/MM/yyyy")</div>
+                            </div>
+                            @if (isManager)
+                            {
+                                <form asp-action="RevokeDelegation" asp-route-id="@d.Id" method="post">
+                                    <button type="submit" class="btn btn-sm btn-warning">Thu hồi</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                    @if (!delegations.Any(x => x.IsActive))
+                    {
+                        <div class="text-secondary">Hiện không có ủy quyền phê duyệt nào đang mở.</div>
+                    }
+                </div>
             </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Đến ngày</label>
-                <input type="date" name="toDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
-            </div>
-            <div class="col-md-1">
-                <label class="form-label small fw-semibold">Số ngày</label>
-                <input type="number" step="0.5" name="totalDays" value="1" class="form-control form-control-sm" required />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Lý do chi tiết</label>
-                <input type="text" name="reason" class="form-control form-control-sm" placeholder="Nhập lý do..." required />
-            </div>
-            <div class="col-md-1">
-                <button type="submit" class="btn btn-primary btn-sm w-100">Gửi</button>
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 
@@ -55,46 +136,62 @@
                     <th>Nhân viên</th>
                     <th>Loại đơn</th>
                     <th>Thời gian</th>
-                    <th>Số ngày</th>
-                    <th>Lý do</th>
+                    <th>Số lượng</th>
+                    <th>Lý do &amp; Chứng từ</th>
                     <th>Trạng thái</th>
-                    @if (canApprove)
-                    {
-                        <th class="text-end">Phê duyệt</th>
-                    }
+                    <th class="text-end">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var l in Model)
                 {
                     <tr>
-                        <td>#@l.LeaveRequestId</td>
+                        <td class="fw-bold text-primary">#@l.LeaveRequestId</td>
                         <td class="fw-semibold">@l.Employee?.EmployeeCode - @l.Employee?.FullName</td>
-                        <td><span class="badge bg-light text-dark border">@l.RequestType</span></td>
-                        <td class="small">@l.FromDate.ToString("dd/MM/yyyy") → @l.ToDate.ToString("dd/MM/yyyy")</td>
-                        <td class="fw-bold">@l.TotalDays</td>
-                        <td class="small">@l.Reason</td>
                         <td>
-                            <span class="badge @(l.RequestStatus == "Approved" ? "bg-success" : l.RequestStatus == "Rejected" ? "bg-danger" : "bg-warning text-dark")">
-                                @l.RequestStatus
+                            <span class="badge badge-blue-soft">@l.RequestType</span>
+                            @if (l.IsCompensatoryOt)
+                            {
+                                <div class="small text-primary fw-semibold">Quy đổi nghỉ bù</div>
+                            }
+                        </td>
+                        <td class="small">@l.FromDate.ToString("dd/MM/yyyy") → @l.ToDate.ToString("dd/MM/yyyy")</td>
+                        <td class="fw-bold">@l.TotalDays @(l.RequestType == "Overtime" ? "giờ" : "ngày")</td>
+                        <td class="small">
+                            <div>@l.Reason</div>
+                            @if (!string.IsNullOrEmpty(l.AttachmentPath))
+                            {
+                                <a href="@l.AttachmentPath" target="_blank">Xem tệp đính kèm</a>
+                            }
+                            @if (l.DelegatedFromEmployeeId.HasValue)
+                            {
+                                <div class="text-secondary">Chuyển theo ủy quyền duyệt</div>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @(l.RequestStatus == "Approved" ? "badge-blue-solid" : l.RequestStatus == "Rejected" || l.RequestStatus == "Cancelled" ? "badge-blue-outline" : "badge-blue-soft")">
+                                @l.RequestStatus (Cấp @l.ApprovalStage)
                             </span>
                         </td>
-                        @if (canApprove)
-                        {
-                            <td class="text-end text-nowrap">
-                                @if (l.RequestStatus == "Pending" || (l.RequestStatus == "PendingHrDirector" && ViewBag.IsHrDirector == true))
-                                {
-                                    <form asp-action="Decide" asp-route-id="@l.LeaveRequestId" method="post" class="d-inline">
-                                        <input type="hidden" name="approve" value="true" />
-                                        <button type="submit" class="btn btn-sm btn-success">Duyệt</button>
-                                    </form>
-                                    <form asp-action="Decide" asp-route-id="@l.LeaveRequestId" method="post" class="d-inline">
-                                        <input type="hidden" name="approve" value="false" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
-                                    </form>
-                                }
-                            </td>
-                        }
+                        <td class="text-end text-nowrap">
+                            @if (l.RequestStatus == "Pending" && l.EmployeeId == myEmpId)
+                            {
+                                <form asp-action="CancelPending" asp-route-id="@l.LeaveRequestId" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Hủy đơn</button>
+                                </form>
+                            }
+                            @if (canApprove && (l.RequestStatus == "Pending" || (l.RequestStatus == "PendingHrDirector" && ViewBag.IsHrDirector == true)))
+                            {
+                                <form asp-action="Decide" asp-route-id="@l.LeaveRequestId" method="post" class="d-inline">
+                                    <input type="hidden" name="approve" value="true" />
+                                    <button type="submit" class="btn btn-sm btn-primary">Phê duyệt</button>
+                                </form>
+                                <form asp-action="Decide" asp-route-id="@l.LeaveRequestId" method="post" class="d-inline ms-1">
+                                    <input type="hidden" name="approve" value="false" />
+                                    <button type="submit" class="btn btn-sm btn-warning">Từ chối</button>
+                                </form>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>

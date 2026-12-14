@@ -3,50 +3,268 @@
     ViewData["Title"] = "Đào tạo & Chứng chỉ";
     var certs = ViewBag.Certificates as List<CertificateItem> ?? new();
     var emps = ViewBag.Employees as List<Employee> ?? new();
+    bool canCreateCourse = ViewBag.CanCreateCourse == true;
+    bool canApprove = ViewBag.CanApprove == true;
+    bool canEdit = ViewBag.CanEdit == true;
+    bool isHrRole = ViewBag.IsHrRole == true;
 }
-<h4 class="fw-bold mb-3">Kế hoạch Đào tạo &amp; Chứng chỉ</h4>
-<div class="row g-3">
-    <div class="col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-bold">Kế hoạch đào tạo</div>
-            <form asp-action="AddCourse" method="post" class="row g-1 p-2 border-bottom">
-                <div class="col-3"><input name="courseCode" class="form-control form-control-sm" placeholder="DT-2027-01" required /></div>
-                <div class="col-5"><input name="courseName" class="form-control form-control-sm" placeholder="Tên khóa" required /></div>
-                <div class="col-4"><input name="trainer" class="form-control form-control-sm" placeholder="Giảng viên" /></div>
-                <div class="col-4"><input type="date" name="startDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
-                <div class="col-4"><input type="date" name="endDate" value="@DateTime.Today.AddDays(3).ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
-                <div class="col-4"><button class="btn btn-sm btn-primary w-100">Lập kế hoạch</button></div>
-            </form>
-            <table class="table table-sm mb-0">
-                <thead><tr><th>Mã</th><th>Khóa đào tạo</th><th>Thời gian</th><th>TT</th></tr></thead>
-                <tbody>
+
+<h4 class="fw-bold mb-3 text-primary">Kế hoạch Đào tạo, Đánh giá Học viên &amp; Chứng chỉ</h4>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">1. Kế hoạch &amp; Danh sách Khóa đào tạo (@Model.Count)</div>
+            @if (canCreateCourse)
+            {
+                <form asp-action="AddCourse" method="post" class="row g-2 p-3 border-bottom bg-light">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Mã khóa</label>
+                        <input name="courseCode" class="form-control form-control-sm" placeholder="DT-2027-01" required />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Tên khóa đào tạo</label>
+                        <input name="courseName" class="form-control form-control-sm" placeholder="An toàn bảo mật thông tin" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Giảng viên / Đơn vị</label>
+                        <input name="trainer" class="form-control form-control-sm" placeholder="Phòng HCNS / Chuyên gia" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Từ ngày</label>
+                        <input type="date" name="startDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Đến ngày</label>
+                        <input type="date" name="endDate" value="@DateTime.Today.AddDays(3).ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Ngân sách dự kiến (VND)</label>
+                        <div class="input-group input-group-sm">
+                            <input type="number" name="budgetAmount" value="15000000" min="0" class="form-control form-control-sm" />
+                            <button class="btn btn-primary btn-sm">Lập kế hoạch</button>
+                        </div>
+                    </div>
+                </form>
+            }
+
+            <div class="p-2">
                 @foreach (var t in Model)
                 {
-                    <tr><td><code>@t.CourseCode</code></td><td>@t.CourseName<div class="small text-muted">@t.Trainer</div></td><td class="small">@t.StartDate.ToString("dd/MM") - @t.EndDate.ToString("dd/MM/yyyy")</td><td><span class="badge bg-secondary">@t.Status</span></td></tr>
+                    <div class="border rounded p-3 mb-2 bg-white">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="fw-bold text-primary"><code>@t.CourseCode</code> — @t.CourseName</div>
+                                <div class="small text-secondary">
+                                    Giảng viên: @t.Trainer • Thời gian: @t.StartDate.ToString("dd/MM/yyyy") – @t.EndDate.ToString("dd/MM/yyyy") •
+                                    Ngân sách: <strong>@t.BudgetAmount.ToString("N0") VND</strong>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="badge @(t.ApprovalStatus == "Approved" ? "badge-blue-solid" : "badge-blue-outline")">@t.Status</span>
+                                @if (canApprove && t.ApprovalStatus == "PendingHrDirector")
+                                {
+                                    <form asp-action="ApproveCourse" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@t.Id" />
+                                        <input type="hidden" name="approve" value="true" />
+                                        <button type="submit" class="btn btn-sm btn-primary">GĐNS Duyệt</button>
+                                    </form>
+                                    <form asp-action="ApproveCourse" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@t.Id" />
+                                        <input type="hidden" name="approve" value="false" />
+                                        <button type="submit" class="btn btn-sm btn-warning">Từ chối</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+
+                        @if (t.ApprovalStatus == "Approved")
+                        {
+                            <div class="mt-2 pt-2 border-top">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <span class="small fw-semibold text-primary">Học viên ghi danh (@t.Enrollments.Count)</span>
+                                    @if (canEdit)
+                                    {
+                                        <form asp-action="EnrollEmployee" method="post" class="d-flex gap-1">
+                                            <input type="hidden" name="courseId" value="@t.Id" />
+                                            <select name="employeeId" class="form-select form-select-sm" style="width:185px">
+                                                @foreach (var e in emps)
+                                                {
+                                                    <option value="@e.EmployeeId">@e.EmployeeCode - @e.FullName</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Ghi danh</button>
+                                        </form>
+                                    }
+                                </div>
+                                @if (t.Enrollments.Count > 0)
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-sm align-middle mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Học viên</th>
+                                                    <th>Chuyên cần / Điểm thi</th>
+                                                    <th>Kết quả</th>
+                                                    @if (canEdit)
+                                                    {
+                                                        <th class="text-end">Đánh giá sau đào tạo</th>
+                                                    }
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var enr in t.Enrollments)
+                                                {
+                                                    <tr>
+                                                        <td class="small fw-semibold">@enr.EmployeeName</td>
+                                                        <td class="small">Chuyên cần @enr.AttendancePercent% @(enr.ExamScore.HasValue ? $"• Điểm: {enr.ExamScore}" : "")</td>
+                                                        <td>
+                                                            <span class="badge @(enr.CompletionStatus == "Đạt" ? "badge-blue-solid" : enr.CompletionStatus == "Không đạt" ? "badge-blue-outline" : "badge-blue-soft")">
+                                                                @enr.CompletionStatus @(enr.CertificateIssued ? "(Đã cấp CC)" : "")
+                                                            </span>
+                                                        </td>
+                                                        @if (canEdit)
+                                                        {
+                                                            <td class="text-end">
+                                                                <form asp-action="EvaluateEnrollment" method="post" class="d-inline-flex gap-1 align-items-center">
+                                                                    <input type="hidden" name="courseId" value="@t.Id" />
+                                                                    <input type="hidden" name="employeeId" value="@enr.EmployeeId" />
+                                                                    <input type="number" name="attendancePercent" value="@enr.AttendancePercent" min="0" max="100" class="form-control form-control-sm" style="width:60px" title="% chuyên cần" />
+                                                                    <input type="number" name="examScore" value="@(enr.ExamScore ?? 85)" min="0" max="100" class="form-control form-control-sm" style="width:65px" title="Điểm bài thu hoạch" />
+                                                                    <select name="passed" class="form-select form-select-sm" style="width:95px">
+                                                                        <option value="true" selected="@(enr.CompletionStatus != "Không đạt")">Đạt &amp; Cấp CC</option>
+                                                                        <option value="false" selected="@(enr.CompletionStatus == "Không đạt")">Không đạt</option>
+                                                                    </select>
+                                                                    <button type="submit" class="btn btn-sm btn-primary">Lưu KQ</button>
+                                                                </form>
+                                                            </td>
+                                                        }
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
                 }
-                </tbody>
-            </table>
+            </div>
         </div>
     </div>
-    <div class="col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-bold">Chứng chỉ trong hồ sơ nhân sự</div>
-            <form asp-action="AddCertificate" method="post" class="row g-1 p-2 border-bottom">
-                <div class="col-4"><select name="employeeId" class="form-select form-select-sm">@foreach (var e in emps){<option value="@e.EmployeeId">@e.FullName</option>}</select></div>
-                <div class="col-4"><input name="certificateName" class="form-control form-control-sm" placeholder="Tên chứng chỉ" required /></div>
-                <div class="col-4"><input name="issuedBy" class="form-control form-control-sm" placeholder="Đơn vị cấp" /></div>
-                <div class="col-4"><input type="date" name="issuedDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
-                <div class="col-4"><button class="btn btn-sm btn-primary w-100">Cập nhật chứng chỉ</button></div>
-            </form>
-            <table class="table table-sm mb-0">
-                <thead><tr><th>Nhân viên</th><th>Chứng chỉ</th><th>Cấp bởi / Ngày</th></tr></thead>
-                <tbody>
-                @foreach (var c in certs)
-                {
-                    <tr><td class="fw-semibold">@c.EmployeeName</td><td>@c.CertificateName</td><td class="small">@c.IssuedBy • @c.IssuedDate.ToString("dd/MM/yyyy")</td></tr>
-                }
-                </tbody>
-            </table>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">2. Văn bằng &amp; Chứng chỉ Trong Hồ sơ 360° (@certs.Count)</div>
+
+            @if (isHrRole)
+            {
+                <form asp-action="AddCertificate" method="post" enctype="multipart/form-data" class="row g-2 p-3 border-bottom bg-light">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Nhân viên</label>
+                        <select name="employeeId" class="form-select form-select-sm">
+                            @foreach (var e in emps)
+                            {
+                                <option value="@e.EmployeeId">@e.EmployeeCode - @e.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Tên chứng chỉ</label>
+                        <input name="certificateName" class="form-control form-control-sm" placeholder="AWS Solutions Architect" required />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Đơn vị cấp</label>
+                        <input name="issuedBy" class="form-control form-control-sm" placeholder="Amazon / Microsoft" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Ngày cấp</label>
+                        <input type="date" name="issuedDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Bản scan</label>
+                        <input type="file" name="certFile" accept=".pdf,.png,.jpg,.jpeg" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-12 text-end">
+                        <button class="btn btn-sm btn-primary">Cập nhật chứng chỉ</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <form asp-action="SubmitExternalCertificate" method="post" enctype="multipart/form-data" class="row g-2 p-3 border-bottom bg-light">
+                    <div class="col-12 small fw-semibold text-primary">Tự khai báo chứng chỉ mới (chờ Phòng Nhân sự xác nhận)</div>
+                    <div class="col-md-6">
+                        <input name="certificateName" class="form-control form-control-sm" placeholder="Tên chứng chỉ..." required />
+                    </div>
+                    <div class="col-md-6">
+                        <input name="issuedBy" class="form-control form-control-sm" placeholder="Tổ chức cấp chứng chỉ..." />
+                    </div>
+                    <div class="col-md-5">
+                        <input type="date" name="issuedDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <input type="file" name="certFile" accept=".pdf,.png,.jpg,.jpeg" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-sm btn-primary w-100">Gửi xác nhận</button>
+                    </div>
+                </form>
+            }
+
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Nhân viên</th>
+                            <th>Chứng chỉ &amp; Tệp</th>
+                            <th>Xác nhận</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var c in certs)
+                    {
+                        <tr>
+                            <td class="small fw-semibold">@c.EmployeeName</td>
+                            <td class="small">
+                                <div class="fw-semibold">@c.CertificateName</div>
+                                <div class="text-secondary">
+                                    @c.IssuedBy • @c.IssuedDate.ToString("dd/MM/yyyy")
+                                    @if (!string.IsNullOrEmpty(c.CourseCode))
+                                    {
+                                        <span>(Khóa <code>@c.CourseCode</code>)</span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(c.FilePath))
+                                    {
+                                        <span>• <a href="@c.FilePath" target="_blank">Xem scan</a></span>
+                                    }
+                                </div>
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="badge @(c.VerificationStatus == "Verified" ? "badge-blue-solid" : c.VerificationStatus == "Rejected" ? "badge-blue-outline" : "badge-blue-soft")">
+                                    @c.VerificationStatus
+                                </span>
+                                @if (canApprove && c.VerificationStatus == "PendingVerification")
+                                {
+                                    <div class="d-inline-flex gap-1 mt-1">
+                                        <form asp-action="VerifyCertificate" method="post">
+                                            <input type="hidden" name="id" value="@c.Id" />
+                                            <input type="hidden" name="approve" value="true" />
+                                            <button class="btn btn-sm btn-primary">Xác nhận</button>
+                                        </form>
+                                        <form asp-action="VerifyCertificate" method="post">
+                                            <input type="hidden" name="id" value="@c.Id" />
+                                            <input type="hidden" name="approve" value="false" />
+                                            <button class="btn btn-sm btn-warning">Từ chối</button>
+                                        </form>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

@@ -4,27 +4,83 @@
     int month = ViewBag.Month;
     int year = ViewBag.Year;
     bool isFinalized = ViewBag.IsFinalized == true;
+    bool isReconciled = ViewBag.IsAccountantReconciled == true;
     bool canEdit = ViewBag.CanEdit == true;
     bool canApprove = ViewBag.CanApprove == true;
+    bool canReconcile = ViewBag.CanAccountantReconcile == true;
+    var prm = ViewBag.Params as PayrollParametersDto ?? new PayrollParametersDto();
     var missingEmps = ViewBag.MissingProfileEmployees as List<Employee> ?? new();
     var allProfiles = ViewBag.AllProfiles as List<InsuranceProfile> ?? new();
     var contribs = ViewBag.Contributions as List<HRMS.Controllers.InsuranceController.ContributionRow> ?? new();
+
+    decimal totalBase = contribs.Sum(r => r.BaseSalary);
+    decimal totalErBhxh = contribs.Sum(r => r.EmployerBhxhAmount);
+    decimal totalErBhyt = contribs.Sum(r => r.EmployerBhytAmount);
+    decimal totalErBhtn = contribs.Sum(r => r.EmployerBhtnAmount);
+    decimal totalEr = contribs.Sum(r => r.EmployerAmount);
+    decimal totalEeBhxh = contribs.Sum(r => r.EmployeeBhxhAmount);
+    decimal totalEeBhyt = contribs.Sum(r => r.EmployeeBhytAmount);
+    decimal totalEeBhtn = contribs.Sum(r => r.EmployeeBhtnAmount);
+    decimal totalEe = contribs.Sum(r => r.EmployeeAmount);
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
-        <h4 class="fw-bold mb-0">Lập Danh sách Biến động &amp; Trích nộp Bảo hiểm 32%</h4>
-        <div class="text-muted small">
-            Kỳ kê khai: <strong>Tháng @month.ToString("D2")/@year</strong> • Trần đóng 20x mức tham chiếu = <strong>50.600.000 VND/tháng</strong> (NĐ 161/2026/NĐ-CP) •
-            Trạng thái: <span class="badge @(isFinalized ? "bg-success" : "bg-warning text-dark")">@(isFinalized ? "Đã chốt danh sách" : "Đang mở kê khai")</span>
+        <h4 class="fw-bold mb-0 text-primary">Biến động Bảo hiểm &amp; Trích nộp 3 Quỹ (32%)</h4>
+        <div class="text-secondary small">
+            Kỳ kê khai: <strong>Tháng @month.ToString("D2")/@year</strong> • Trần đóng 20x mức tham chiếu = <strong>@prm.BhxhMaxCeiling.ToString("N0") VND/tháng</strong> •
+            Chốt biến động: <span class="badge @(isFinalized ? "badge-blue-solid" : "badge-blue-outline")">@(isFinalized ? "Đã chốt danh sách" : "Đang mở kê khai")</span> •
+            Đối soát Kế toán: <span class="badge @(isReconciled ? "badge-blue-solid" : "badge-blue-soft")">@(isReconciled ? "Kế toán đã đối soát" : "Chưa đối soát")</span>
         </div>
     </div>
-    <a asp-action="Profiles" class="btn btn-sm btn-outline-primary">Quản lý Sổ BHXH &amp; Chế độ</a>
+    <div class="d-flex gap-2">
+        @if (canReconcile)
+        {
+            <form asp-action="AccountantReconcilePeriod" method="post">
+                <input type="hidden" name="month" value="@month" />
+                <input type="hidden" name="year" value="@year" />
+                <button type="submit" class="btn btn-sm btn-primary">Kế toán Xác nhận Đối soát 3 Quỹ</button>
+            </form>
+        }
+        <a asp-action="Profiles" class="btn btn-sm btn-outline-primary">Sổ BHXH &amp; Giải quyết Chế độ</a>
+    </div>
+</div>
+
+<!-- Tổng hợp 3 quỹ trích nộp -->
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="kpi-tile h-100">
+            <div class="small text-secondary">Tổng quỹ lương đóng BHXH</div>
+            <div class="fs-5 fw-bold text-primary">@totalBase.ToString("N0") VND</div>
+            <div class="small text-secondary">@contribs.Count lao động tham gia</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-tile h-100">
+            <div class="small text-secondary">Doanh nghiệp đóng (@prm.EmployerInsuranceRate%)</div>
+            <div class="fs-5 fw-bold text-primary">@totalEr.ToString("N0") VND</div>
+            <div class="small text-secondary">BHXH @prm.EmployerBhxhRate% | BHYT @prm.EmployerBhytRate% | BHTN @prm.EmployerBhtnRate%</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-tile h-100">
+            <div class="small text-secondary">Người lao động đóng (@prm.EmployeeInsuranceRate%)</div>
+            <div class="fs-5 fw-bold text-primary">@totalEe.ToString("N0") VND</div>
+            <div class="small text-secondary">BHXH @prm.EmployeeBhxhRate% | BHYT @prm.EmployeeBhytRate% | BHTN @prm.EmployeeBhtnRate%</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-tile-accent h-100">
+            <div class="small opacity-75">Tổng số phải nộp Kho bạc / BHXH</div>
+            <div class="fs-5 fw-bold">@((totalEr + totalEe).ToString("N0")) VND</div>
+            <div class="small opacity-75">BHXH: @((totalErBhxh + totalEeBhxh).ToString("N0")) • BHYT: @((totalErBhyt + totalEeBhyt).ToString("N0")) • BHTN: @((totalErBhtn + totalEeBhtn).ToString("N0"))</div>
+        </div>
+    </div>
 </div>
 
 @if (missingEmps.Count > 0)
 {
-    <div class="alert alert-danger py-2 small">
+    <div class="alert alert-warning py-2 small">
         <strong>Cảnh báo thiếu thông tin bảo hiểm:</strong> Có @missingEmps.Count nhân sự chính thức chưa cập nhật đủ Mã số BHXH (10 số) hoặc Nơi đăng ký KCB ban đầu:
         @string.Join(", ", missingEmps.Select(e => $"{e.EmployeeCode} - {e.FullName}"))
     </div>
@@ -33,7 +89,7 @@
 <div class="row g-3 mb-3">
     <div class="col-lg-4">
         <form method="get" class="card shadow-sm p-3 h-100">
-            <h6 class="fw-bold">1. Chọn Tháng Kê khai</h6>
+            <h6 class="fw-bold text-primary">1. Chọn Tháng Kê khai</h6>
             <div class="row g-2 align-items-end">
                 <div class="col-4">
                     <label class="form-label small">Tháng</label>
@@ -65,7 +121,7 @@
     {
         <div class="col-lg-8">
             <div class="card shadow-sm p-3 h-100">
-                <h6 class="fw-bold">2. Bổ sung Thủ công Nhân sự Biến động</h6>
+                <h6 class="fw-bold text-primary">2. Bổ sung Thủ công Nhân sự Biến động</h6>
                 <form asp-action="AddManual" method="post" class="row g-2 align-items-end">
                     <input type="hidden" name="month" value="@month" />
                     <input type="hidden" name="year" value="@year" />
@@ -83,7 +139,7 @@
                         <select name="changeType" class="form-select form-select-sm">
                             <option value="Increase">Báo tăng (Increase)</option>
                             <option value="Decrease">Báo giảm (Decrease)</option>
-                            <option value="Suspend">Tạm dừng ≥14 ngày (Suspend)</option>
+                            <option value="Suspend">Tạm dừng >= 14 ngày (Suspend)</option>
                             <option value="Adjust">Điều chỉnh mức đóng (Adjust)</option>
                         </select>
                     </div>
@@ -92,9 +148,11 @@
                         <input type="number" name="insuranceSalaryBase" value="18000000" class="form-control form-control-sm" required />
                     </div>
                     <div class="col-md-3">
-                        <button type="submit" class="btn btn-outline-success btn-sm w-100">Thêm vào danh sách</button>
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Thêm vào danh sách</button>
                     </div>
-                    <input type="hidden" name="note" value="Điều chỉnh bổ sung thủ công" />
+                    <div class="col-12">
+                        <input type="text" name="note" value="Điều chỉnh bổ sung thủ công" placeholder="Ghi chú lý do biến động..." class="form-control form-control-sm" />
+                    </div>
                 </form>
             </div>
         </div>
@@ -120,7 +178,7 @@
                     <input type="hidden" name="month" value="@month" />
                     <input type="hidden" name="year" value="@year" />
                     <input type="hidden" name="approve" value="true" />
-                    <button type="submit" class="btn btn-sm btn-success">Phê duyệt chốt danh sách</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Phê duyệt chốt danh sách</button>
                 </form>
                 @if (Model.Any(a => a.AdjustmentStatus == "PendingApproval"))
                 {
@@ -128,8 +186,8 @@
                         <input type="hidden" name="month" value="@month" />
                         <input type="hidden" name="year" value="@year" />
                         <input type="hidden" name="approve" value="false" />
-                        <input type="text" name="rejectReason" placeholder="Lý do từ chối..." class="form-control form-control-sm" style="width:140px;" required />
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                        <input type="text" name="rejectReason" placeholder="Lý do từ chối..." class="form-control form-control-sm" style="width:150px;" required />
+                        <button type="submit" class="btn btn-sm btn-warning">Từ chối</button>
                     </form>
                 }
             }
@@ -146,30 +204,30 @@
                     <th>Tỷ lệ (DN / NLĐ)</th>
                     <th>Ghi chú</th>
                     <th>Trạng thái</th>
-                    <th class="text-end">Loại trừ</th>
+                    <th class="text-end">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
                 @if (Model.Count == 0)
                 {
-                    <tr><td colspan="8" class="text-center text-muted py-3">Chưa có bản ghi biến động trong kỳ. Nhấn "Quét tự động biến động BHXH" hoặc "Phê duyệt chốt danh sách" nếu kỳ không phát sinh biến động.</td></tr>
+                    <tr><td colspan="8" class="text-center text-secondary py-3">Chưa có bản ghi biến động trong kỳ. Nhấn "Quét tự động biến động BHXH" hoặc "Phê duyệt chốt danh sách" nếu kỳ không phát sinh biến động.</td></tr>
                 }
                 else
                 {
                     foreach (var a in Model)
                     {
                         bool missingCode = a.InsuranceProfile == null || a.InsuranceProfile.SocialInsuranceNumber.Length != 10 || string.IsNullOrWhiteSpace(a.InsuranceProfile.HospitalCode);
-                        <tr class="@(missingCode ? "table-danger" : "")">
+                        <tr class="@(missingCode ? "table-warning" : "")">
                             <td class="fw-semibold">@a.InsuranceProfile?.Employee?.EmployeeCode - @a.InsuranceProfile?.Employee?.FullName</td>
                             <td>
                                 <code>@a.InsuranceProfile?.SocialInsuranceNumber</code>
-                                <span class="small text-muted">(@a.InsuranceProfile?.HospitalCode)</span>
+                                <span class="small text-secondary">(@a.InsuranceProfile?.HospitalCode)</span>
                             </td>
-                            <td><span class="badge bg-info-subtle text-dark border">@a.ChangeType</span></td>
+                            <td><span class="badge badge-blue-soft">@a.ChangeType</span></td>
                             <td class="text-end fw-bold">@a.InsuranceSalaryBase.ToString("N0")</td>
                             <td class="small">@a.EmployerRate% / @a.EmployeeRate%</td>
                             <td class="small">@a.Note</td>
-                            <td><span class="badge @(a.AdjustmentStatus == "Finalized" ? "bg-success" : "bg-secondary")">@a.AdjustmentStatus</span></td>
+                            <td><span class="badge @(a.AdjustmentStatus == "Finalized" ? "badge-blue-solid" : "badge-blue-outline")">@a.AdjustmentStatus</span></td>
                             <td class="text-end">
                                 @if (canEdit && a.AdjustmentStatus == "Draft")
                                 {
@@ -177,7 +235,7 @@
                                         <input type="hidden" name="id" value="@a.InsuranceAdjustmentId" />
                                         <input type="hidden" name="month" value="@month" />
                                         <input type="hidden" name="year" value="@year" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                        <button type="submit" class="btn btn-sm btn-warning">Loại trừ</button>
                                     </form>
                                 }
                             </td>
@@ -189,18 +247,25 @@
     </div>
 </div>
 
-<!-- Bảng tổng hợp trích nộp bảo hiểm định kỳ 32% -->
+<!-- Bảng tổng hợp trích nộp 3 quỹ bảo hiểm định kỳ -->
 <div class="card shadow-sm">
-    <div class="card-header bg-white fw-bold">Bảng Tính toán Trích nộp Bảo hiểm Định kỳ Tháng @month.ToString("D2")/@year — Tổng 32%</div>
+    <div class="card-header bg-white fw-bold">Bảng Chi tiết Trích nộp 3 Quỹ Bảo hiểm Tháng @month.ToString("D2")/@year (BHXH 25,5% • BHYT 4,5% • BHTN 2,0%)</div>
     <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
+        <table class="table table-sm table-hover align-middle mb-0">
             <thead>
                 <tr>
                     <th>Mã NV</th>
                     <th>Họ và tên</th>
-                    <th class="text-end">Quỹ lương đóng BHXH</th>
-                    <th class="text-end">Doanh nghiệp đóng (21,5%)</th>
-                    <th class="text-end">Người lao động đóng (10,5%)</th>
+                    <th class="text-end">Quỹ lương đóng</th>
+                    <th class="text-end">DN BHXH (17,5%)</th>
+                    <th class="text-end">DN BHYT (3%)</th>
+                    <th class="text-end">DN BHTN (1%)</th>
+                    <th class="text-end">Tổng DN (21,5%)</th>
+                    <th class="text-end">NLĐ BHXH (8%)</th>
+                    <th class="text-end">NLĐ BHYT (1,5%)</th>
+                    <th class="text-end">NLĐ BHTN (1%)</th>
+                    <th class="text-end">Tổng NLĐ (10,5%)</th>
+                    <th class="text-end">Tổng nộp (32%)</th>
                     <th>Ghi chú chế độ</th>
                 </tr>
             </thead>
@@ -208,16 +273,38 @@
                 @foreach (var r in contribs)
                 {
                     <tr>
-                        <td class="fw-bold">@r.Employee.EmployeeCode</td>
+                        <td class="fw-bold text-primary">@r.Employee.EmployeeCode</td>
                         <td>@r.Employee.FullName</td>
                         <td class="text-end">@r.BaseSalary.ToString("N0")</td>
+                        <td class="text-end small">@r.EmployerBhxhAmount.ToString("N0")</td>
+                        <td class="text-end small">@r.EmployerBhytAmount.ToString("N0")</td>
+                        <td class="text-end small">@r.EmployerBhtnAmount.ToString("N0")</td>
                         <td class="text-end text-primary fw-semibold">@r.EmployerAmount.ToString("N0")</td>
-                        <td class="text-end text-danger fw-semibold">@r.EmployeeAmount.ToString("N0")</td>
-                        <td class="small text-muted">@r.StatusNote</td>
+                        <td class="text-end small">@r.EmployeeBhxhAmount.ToString("N0")</td>
+                        <td class="text-end small">@r.EmployeeBhytAmount.ToString("N0")</td>
+                        <td class="text-end small">@r.EmployeeBhtnAmount.ToString("N0")</td>
+                        <td class="text-end fw-semibold">@r.EmployeeAmount.ToString("N0")</td>
+                        <td class="text-end fw-bold text-primary">@r.TotalAmount.ToString("N0")</td>
+                        <td class="small text-secondary">@r.StatusNote</td>
                     </tr>
                 }
             </tbody>
+            <tfoot>
+                <tr class="table-light fw-bold">
+                    <td colspan="2">TỔNG CỘNG KỲ @month.ToString("D2")/@year</td>
+                    <td class="text-end">@totalBase.ToString("N0")</td>
+                    <td class="text-end">@totalErBhxh.ToString("N0")</td>
+                    <td class="text-end">@totalErBhyt.ToString("N0")</td>
+                    <td class="text-end">@totalErBhtn.ToString("N0")</td>
+                    <td class="text-end text-primary">@totalEr.ToString("N0")</td>
+                    <td class="text-end">@totalEeBhxh.ToString("N0")</td>
+                    <td class="text-end">@totalEeBhyt.ToString("N0")</td>
+                    <td class="text-end">@totalEeBhtn.ToString("N0")</td>
+                    <td class="text-end">@totalEe.ToString("N0")</td>
+                    <td class="text-end text-primary">@((totalEr + totalEe).ToString("N0"))</td>
+                    <td>@(isReconciled ? "Đã đối soát Kế toán" : "Chờ đối soát Kế toán")</td>
+                </tr>
+            </tfoot>
         </table>
     </div>
 </div>
-

@@ -3,6 +3,7 @@
     ViewData["Title"] = "Chỉnh sửa hồ sơ nhân viên";
     var departments = ViewBag.Departments as List<Department> ?? new();
     var positions = ViewBag.Positions as List<Position> ?? new();
+    var grades = ViewBag.SalaryGrades as List<SalaryGradeItem> ?? new();
     bool canEditAdmin = ViewBag.CanEditAdmin == true;
     bool canEditFinance = ViewBag.CanEditFinance == true;
 }
@@ -10,17 +11,17 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h4 class="fw-bold mb-0">Chỉnh sửa Hồ sơ: @Model.EmployeeCode - @Model.FullName</h4>
-        <div class="small text-muted">
+        <div class="small text-secondary">
             Phân tách quyền cập nhật theo bộ phận: Hành chính/Công việc (@(canEditAdmin ? "Được phép sửa" : "Chỉ đọc")) • Tài chính/Thuế/BHXH (@(canEditFinance ? "Được phép sửa" : "Chỉ đọc"))
         </div>
     </div>
-    <a asp-action="Details" asp-route-id="@Model.EmployeeId" class="btn btn-sm btn-outline-secondary">Quay lại chi tiết</a>
+    <a asp-action="Details" asp-route-id="@Model.EmployeeId" class="btn btn-sm btn-outline-primary">Quay lại chi tiết</a>
 </div>
 
 <form asp-action="Edit" asp-route-id="@Model.EmployeeId" method="post" enctype="multipart/form-data" class="card shadow-sm p-4">
     <input type="hidden" asp-for="EmployeeId" />
 
-    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">1. Nhóm thông tin Hành chính &amp; Công việc (Bộ phận Nhân sự)</h6>
+    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">1. Nhóm thông tin Hành chính, Học vấn &amp; Công việc (Bộ phận Nhân sự)</h6>
     <div class="row g-3 mb-4">
         <div class="col-md-4">
             <label class="form-label small fw-semibold">Họ và tên</label>
@@ -42,19 +43,24 @@
             <input type="text" name="plainNationalId" value="@ViewBag.PlainNationalId" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Trình độ học vấn</label>
+            <input asp-for="EducationDegree" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Chuyên ngành</label>
+            <input asp-for="MajorName" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+        <div class="col-md-3">
             <label class="form-label small fw-semibold">Số điện thoại</label>
             <input asp-for="PhoneNumber" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <label class="form-label small fw-semibold">Email công việc</label>
             <input asp-for="WorkEmail" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
         </div>
+
         <div class="col-md-4">
-            <label class="form-label small fw-semibold">Ngày vào làm</label>
-            <input asp-for="HireDate" type="date" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
-        </div>
-        <div class="col-md-6">
             <label class="form-label small fw-semibold">Phòng ban</label>
             <select asp-for="DepartmentId" class="form-select form-select-sm" disabled="@(!canEditAdmin)">
                 @foreach (var d in departments)
@@ -63,7 +69,7 @@
                 }
             </select>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-4">
             <label class="form-label small fw-semibold">Chức danh</label>
             <select asp-for="PositionId" class="form-select form-select-sm" disabled="@(!canEditAdmin)">
                 @foreach (var p in positions)
@@ -72,7 +78,25 @@
                 }
             </select>
         </div>
-        <div class="col-md-8">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Ngạch lương</label>
+            <select asp-for="SalaryGradeCode" class="form-select form-select-sm" disabled="@(!canEditAdmin)">
+                @foreach (var g in grades)
+                {
+                    <option value="@g.GradeCode">@g.GradeCode</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Bậc lương</label>
+            <input asp-for="SalaryStepNumber" type="number" min="1" max="5" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Ngày vào làm</label>
+            <input asp-for="HireDate" type="date" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+        <div class="col-md-5">
             <label class="form-label small fw-semibold">Địa chỉ</label>
             <input asp-for="Address" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
         </div>
@@ -82,7 +106,7 @@
         </div>
     </div>
 
-    <h6 class="fw-bold text-success border-bottom pb-2 mb-3">2. Nhóm thông tin Tài chính, Thuế, Ngân hàng &amp; BHXH (Bộ phận Tiền lương C&amp;B)</h6>
+    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">2. Nhóm thông tin Tài chính, Thuế, Ngân hàng &amp; BHXH (Bộ phận Tiền lương C&amp;B)</h6>
     <div class="row g-3 mb-4">
         <div class="col-md-3">
             <label class="form-label small fw-semibold">Mã số thuế (10/13 số)</label>

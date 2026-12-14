@@ -2,28 +2,50 @@
 @{
     ViewData["Title"] = "Nhật ký hệ thống";
     var tables = ViewBag.Tables as List<string> ?? new();
+    var actors = ViewBag.Actors as List<string> ?? new();
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
         <h4 class="fw-bold mb-0">Nhật ký Kiểm toán Hệ thống</h4>
-        <div class="text-muted small">Chế độ chỉ ghi thêm (Append-only) được bảo vệ bởi Trigger SQL Server theo Nghị định 13/2023/NĐ-CP</div>
+        <div class="text-secondary small">Chế độ chỉ ghi thêm (Append-only) được bảo vệ bởi Trigger SQL Server theo Nghị định 13/2023/NĐ-CP</div>
     </div>
-    <form asp-action="VerifyImmutability" method="post">
-        <button type="submit" class="btn btn-sm btn-outline-danger">
-            Kiểm chứng Trigger chống sửa/xóa
-        </button>
-    </form>
+    <div class="d-flex gap-2">
+        <a asp-action="ExportExcel"
+           asp-route-search="@ViewBag.Search"
+           asp-route-table="@ViewBag.Table"
+           asp-route-actor="@ViewBag.Actor"
+           asp-route-fromDate="@ViewBag.FromDate"
+           asp-route-toDate="@ViewBag.ToDate"
+           class="btn btn-sm btn-primary">
+            Xuất nhật ký Excel
+        </a>
+        <form asp-action="VerifyImmutability" method="post">
+            <button type="submit" class="btn btn-sm btn-warning">
+                Kiểm chứng Trigger chống sửa/xóa
+            </button>
+        </form>
+    </div>
 </div>
 
 <form method="get" class="card shadow-sm p-3 mb-3">
     <div class="row g-2 align-items-end">
-        <div class="col-md-5">
-            <label class="form-label small fw-semibold">Từ khóa (Hành động / Khóa bản ghi / Nội dung)</label>
-            <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" />
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Từ khóa nội dung</label>
+            <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="Hành động, khóa, nội dung..." />
         </div>
-        <div class="col-md-4">
-            <label class="form-label small fw-semibold">Bảng tác động</label>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Người thực hiện</label>
+            <select name="actor" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var ac in actors)
+                {
+                    <option value="@ac" selected="@(ViewBag.Actor == ac)">@ac</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Bảng dữ liệu</label>
             <select name="table" class="form-select form-select-sm">
                 <option value="">-- Tất cả bảng --</option>
                 @foreach (var t in tables)
@@ -32,9 +54,16 @@
                 }
             </select>
         </div>
-        <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-sm btn-primary">Lọc nhật ký</button>
-            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Đặt lại</a>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Từ ngày</label>
+            <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Đến ngày</label>
+            <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-1 d-grid">
+            <button type="submit" class="btn btn-sm btn-primary">Lọc</button>
         </div>
     </div>
 </form>
@@ -45,34 +74,73 @@
             <thead>
                 <tr>
                     <th>#ID</th>
-                    <th>Thời gian (UTC+7)</th>
+                    <th>Thời điểm</th>
                     <th>Người thực hiện</th>
                     <th>Hành động</th>
                     <th>Bảng / Khóa</th>
-                    <th>Giá trị cũ → Mới</th>
+                    <th>Tóm tắt thay đổi</th>
                     <th>IP</th>
+                    <th class="text-end">Đối chiếu</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var log in Model)
                 {
                     <tr>
-                        <td class="text-muted">@log.LogId</td>
+                        <td class="text-secondary">@log.LogId</td>
                         <td class="text-nowrap small">@log.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
-                        <td class="fw-semibold small">@(log.UserAccount?.Username ?? "SYSTEM")</td>
-                        <td><span class="badge bg-secondary">@log.ActionName</span></td>
+                        <td class="fw-semibold small text-primary">@(log.UserAccount?.Username ?? "SYSTEM")</td>
+                        <td><span class="badge badge-blue-soft">@log.ActionName</span></td>
                         <td class="small"><code>@log.TargetTable</code> (#@log.RecordKey)</td>
-                        <td class="small" style="max-width:360px;">
+                        <td class="small" style="max-width:320px;">
                             @if (!string.IsNullOrEmpty(log.OldValue))
                             {
-                                <div class="text-danger text-truncate" title="@log.OldValue">Cũ: @log.OldValue</div>
+                                <div class="text-secondary text-truncate" title="@log.OldValue">Trước: @log.OldValue</div>
                             }
                             @if (!string.IsNullOrEmpty(log.NewValue))
                             {
-                                <div class="text-success text-truncate" title="@log.NewValue">Mới: @log.NewValue</div>
+                                <div class="text-primary text-truncate fw-semibold" title="@log.NewValue">Sau: @log.NewValue</div>
                             }
                         </td>
-                        <td class="small text-muted">@log.IpAddress</td>
+                        <td class="small text-secondary">@log.IpAddress</td>
+                        <td class="text-end">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#diffModal-@log.LogId">
+                                Chi tiết
+                            </button>
+
+                            <div class="modal fade text-start" id="diffModal-@log.LogId" tabindex="-1">
+                                <div class="modal-dialog modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h6 class="modal-title fw-bold">Đối chiếu Nhật ký #@log.LogId — @log.ActionName (@log.TargetTable #@log.RecordKey)</h6>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="small text-secondary mb-2">
+                                                Người thực hiện: <strong>@(log.UserAccount?.Username ?? "SYSTEM")</strong> | Thời điểm: <strong>@log.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</strong> | IP: <strong>@log.IpAddress</strong>
+                                            </div>
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <div class="p-3 rounded border bg-light h-100">
+                                                        <div class="fw-bold text-primary small mb-1">GIÁ TRỊ TRƯỚC THAO TÁC</div>
+                                                        <div class="small text-break">@(string.IsNullOrEmpty(log.OldValue) ? "(Không có giá trị cũ)" : log.OldValue)</div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="p-3 rounded border bg-white h-100">
+                                                        <div class="fw-bold text-primary small mb-1">GIÁ TRỊ SAU THAO TÁC</div>
+                                                        <div class="small text-break">@(string.IsNullOrEmpty(log.NewValue) ? "(Không có giá trị mới)" : log.NewValue)</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
                     </tr>
                 }
             </tbody>

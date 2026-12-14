@@ -1,0 +1,125 @@
+{
+  "Parameters": {
+    "RegionalMinWage": 5310000,
+    "BhxhReferenceLevel": 2530000,
+    "BhxhMaxCeiling": 50600000,
+    "EmployerInsuranceRate": 21.5,
+    "EmployeeInsuranceRate": 10.5,
+    "UnionFeeEmployeeRate": 1.0,
+    "PersonalTaxDeduction": 15500000,
+    "DependentTaxDeduction": 6200000,
+    "StandardWorkDays": 26.0,
+    "OtNormalMultiplier": 1.5,
+    "OtWeekendMultiplier": 2.0,
+    "OtHolidayMultiplier": 3.0,
+    "SimulateNotificationFailure": false
+  },
+  "Notifications": [
+    {
+      "Id": 1,
+      "RecipientRoleOrUsername": "nhansu",
+      "Channel": "Email \u0026 Push",
+      "Subject": "H\u1EC7 th\u1ED1ng HRMS \u0111\u00E3 s\u1EB5n s\u00E0ng ho\u1EA1t \u0111\u1ED9ng",
+      "Message": "D\u1EEF li\u1EC7u c\u00E1c ph\u00E2n h\u1EC7 nghi\u1EC7p v\u1EE5 nh\u00E2n s\u1EF1 v\u00E0 ti\u1EC1n l\u01B0\u01A1ng \u0111\u00E3 \u0111\u01B0\u1EE3c kh\u1EDFi t\u1EA1o \u0111\u1EA7y \u0111\u1EE7.",
+      "DeliveryStatus": "Sent",
+      "IsRead": false,
+      "CreatedAt": "2026-12-14T17:34:58.7604413+07:00"
+    }
+  ],
+  "Criterias": [
+    {
+      "Id": 1,
+      "Code": "KPI-01",
+      "Name": "Ho\u00E0n th\u00E0nh ti\u1EBFn \u0111\u1ED9 v\u00E0 ch\u1EA5t l\u01B0\u1EE3ng c\u00F4ng vi\u1EC7c",
+      "TargetGroup": "To\u00E0n c\u00F4ng ty",
+      "WeightPercent": 50,
+      "Description": "\u0110\u00E1nh gi\u00E1 t\u1EF7 l\u1EC7 ho\u00E0n th\u00E0nh m\u1EE5c ti\u00EAu th\u00E1ng/qu\u00FD \u0111\u00FAng h\u1EA1n"
+    },
+    {
+      "Id": 2,
+      "Code": "KPI-02",
+      "Name": "Tu\u00E2n th\u1EE7 k\u1EF7 lu\u1EADt lao \u0111\u1ED9ng v\u00E0 chuy\u00EAn c\u1EA7n",
+      "TargetGroup": "To\u00E0n c\u00F4ng ty",
+      "WeightPercent": 25,
+      "Description": "\u0110i l\u00E0m \u0111\u00FAng gi\u1EDD, tu\u00E2n th\u1EE7 quy tr\u00ECnh ph\u00EA duy\u1EC7t n\u1ED9i b\u1ED9"
+    },
+    {
+      "Id": 3,
+      "Code": "KPI-03",
+      "Name": "Ph\u1ED1i h\u1EE3p \u0111\u1ED9i nh\u00F3m v\u00E0 s\u00E1ng ki\u1EBFn c\u1EA3i ti\u1EBFn",
+      "TargetGroup": "To\u00E0n c\u00F4ng ty",
+      "WeightPercent": 25,
+      "Description": "H\u1ED7 tr\u1EE3 \u0111\u1ED3ng nghi\u1EC7p v\u00E0 \u0111\u00F3ng g\u00F3p c\u1EA3i ti\u1EBFn nghi\u1EC7p v\u1EE5"
+    }
+  ],
+  "Trainings": [
+    {
+      "Id": 1,
+      "CourseCode": "DT-2026-01",
+      "CourseName": "\u0110\u00E0o t\u1EA1o H\u1ED9i nh\u1EADp Nh\u00E2n s\u1EF1 m\u1EDBi \u0026 An to\u00E0n th\u00F4ng tin N\u0110 13/2023",
+      "Trainer": "Ph\u00F2ng H\u00E0nh ch\u00EDnh - Nh\u00E2n s\u1EF1",
+      "StartDate": "2026-12-01T00:00:00",
+      "EndDate": "2026-12-05T00:00:00",
+      "Status": "\u0110\u00E3 ho\u00E0n th\u00E0nh"
+    },
+    {
+      "Id": 2,
+      "CourseCode": "DT-2026-02",
+      "CourseName": "K\u1EF9 n\u0103ng Qu\u1EA3n tr\u1ECB Hi\u1EC7u su\u1EA5t KPI/OKR d\u00E0nh cho Qu\u1EA3n l\u00FD c\u1EA5p trung",
+      "Trainer": "Gi\u00E1m \u0111\u1ED1c Nh\u00E2n s\u1EF1",
+      "StartDate": "2026-12-15T00:00:00",
+      "EndDate": "2026-12-20T00:00:00",
+      "Status": "\u0110ang tri\u1EC3n khai"
+    }
+  ],
+  "Certificates": [
+    {
+      "Id": 1,
+      "EmployeeId": 6,
+      "EmployeeName": "Tr\u1EA7n Qu\u1ED1c B\u1EA3o",
+      "CertificateName": "Ch\u1EE9ng ch\u1EC9 Ki\u1EBFn tr\u00FAc s\u01B0 Ph\u1EA7n m\u1EC1m Cloud Azure",
+      "IssuedBy": "Microsoft",
+      "IssuedDate": "2026-06-15T00:00:00"
+    },
+    {
+      "Id": 2,
+      "EmployeeId": 7,
+      "EmployeeName": "L\u00EA Ho\u00E0ng Nam",
+      "CertificateName": "Ch\u1EE9ng ch\u1EC9 B\u1EA3o m\u1EADt D\u1EEF li\u1EC7u Doanh nghi\u1EC7p ISO 27001",
+      "IssuedBy": "T\u00DCV Rheinland",
+      "IssuedDate": "2026-09-10T00:00:00"
+    }
+  ],
+  "InsuranceClaims": [
+    {
+      "Id": 1,
+      "EmployeeId": 9,
+      "EmployeeName": "\u0110\u1EB7ng Thu Th\u1EA3o",
+      "RegimeType": "Thai s\u1EA3n",
+      "FromDate": "2026-12-01T00:00:00",
+      "ToDate": "2026-12-31T00:00:00",
+      "Days": 26,
+      "AllowanceAmount": 14000000,
+      "Status": "\u0110\u00E3 duy\u1EC7t h\u1ED3 s\u01A1 BHXH"
+    }
+  ],
+  "Tickets": [
+    {
+      "Id": 1,
+      "TicketCode": "TK-2026-001",
+      "CreatedByUsername": "nhanvien1",
+      "CreatedByName": "L\u00EA Ho\u00E0ng Nam",
+      "Category": "Ch\u1EA5m c\u00F4ng \u0026 Thi\u1EBFt b\u1ECB",
+      "Subject": "Xin \u0111\u1ED3ng b\u1ED9 l\u1EA1i v\u00E2n tay m\u00E1y ch\u1EA5m c\u00F4ng t\u1EA7ng 3",
+      "Content": "S\u00E1ng ng\u00E0y 10/12 m\u00E1y v\u00E2n tay s\u1EA3nh A b\u00E1o m\u1EDD, nh\u1EDD IT ki\u1EC3m tra gi\u00FAp.",
+      "Status": "\u0110\u00E3 gi\u1EA3i quy\u1EBFt",
+      "AdminReply": "\u0110\u00E3 \u0111\u1ED3ng b\u1ED9 l\u1EA1i m\u1EABu sinh tr\u1EAFc h\u1ECDc l\u00EAn thi\u1EBFt b\u1ECB s\u1EA3nh A.",
+      "CreatedAt": "2026-12-11T19:34:58.7601243+07:00",
+      "UpdatedAt": "2026-12-12T19:34:58.7601623+07:00"
+    }
+  ],
+  "OtpTokens": [],
+  "FinalizedInsurancePeriods": [
+    "2026-11"
+  ]
+}

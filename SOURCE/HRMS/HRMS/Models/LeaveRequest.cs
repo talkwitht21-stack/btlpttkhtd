@@ -4,8 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace HRMS.Models
 {
     /// <summary>
-    /// Quản lý đơn từ trực tuyến (nghỉ phép, không lương, ốm đau, thai sản, tăng ca, công tác)
-    /// và hồ sơ xin nghỉ việc đa cấp kèm danh mục bàn giao và tất toán tài chính.
+    /// Quản lý đơn từ trực tuyến, ủy quyền phê duyệt và hồ sơ nghỉ việc đa cấp.
     /// </summary>
     [Table("LeaveRequests")]
     public class LeaveRequest
@@ -19,10 +18,12 @@ namespace HRMS.Models
         [Display(Name = "Người phê duyệt")]
         public int? ApproverEmployeeId { get; set; }
 
+        [Display(Name = "Người ủy quyền gốc")]
+        public int? DelegatedFromEmployeeId { get; set; }
+
         /// <summary>
-        /// Loại đơn: AnnualLeave (Phép năm), PersonalPaid (Việc riêng hưởng lương), SickLeave (Nghỉ ốm BHXH),
-        /// MaternityLeave (Thai sản), UnpaidLeave (Không lương), LateEarly (Đi muộn/Về sớm),
-        /// BusinessTrip (Công tác), Overtime (Đăng ký tăng ca), Resignation (Đơn xin nghỉ việc).
+        /// Loại đơn: AnnualLeave, PersonalPaid, SickLeave, MaternityLeave, UnpaidLeave,
+        /// LateEarly, AttendanceExplanation, BusinessTrip, Overtime, Resignation.
         /// </summary>
         [Required]
         [StringLength(30)]
@@ -43,6 +44,12 @@ namespace HRMS.Models
         [Display(Name = "Tổng số ngày / giờ")]
         public decimal TotalDays { get; set; } = 1.0m;
 
+        [Display(Name = "Quy đổi tăng ca sang nghỉ bù")]
+        public bool IsCompensatoryOt { get; set; }
+
+        [Display(Name = "Cấp duyệt hiện tại")]
+        public int ApprovalStage { get; set; } = 1;
+
         [Required(ErrorMessage = "Vui lòng nhập lý do.")]
         [StringLength(1000)]
         [Display(Name = "Lý do")]
@@ -56,10 +63,6 @@ namespace HRMS.Models
         [Display(Name = "Lý do từ chối")]
         public string? RejectReason { get; set; }
 
-        /// <summary>
-        /// Dữ liệu chi tiết quy trình nghỉ việc (Offboarding): cờ nghỉ gấp, cam kết bồi thường,
-        /// danh sách hạng mục bàn giao công việc/tài sản và bảng tính tất toán lương/phép/trợ cấp thôi việc.
-        /// </summary>
         public string? OffboardingJson { get; set; }
 
         [Display(Name = "Thời điểm gửi đơn")]

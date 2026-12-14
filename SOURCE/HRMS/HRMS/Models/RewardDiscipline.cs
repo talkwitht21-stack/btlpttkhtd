@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace HRMS.Models
 {
     /// <summary>
-    /// Quyết định nhân sự, khen thưởng, kỷ luật, phúc lợi, bổ nhiệm, điều chuyển và điều chỉnh lương.
+    /// Quyết định nhân sự, khen thưởng, kỷ luật, phúc lợi, bổ nhiệm, điều chuyển, nâng ngạch bậc và điều chỉnh lương.
     /// </summary>
     [Table("RewardDisciplines")]
     public class RewardDiscipline
@@ -20,12 +20,15 @@ namespace HRMS.Models
         [Display(Name = "Nhân viên áp dụng")]
         public int EmployeeId { get; set; }
 
+        [Display(Name = "Người lập đề xuất")]
+        public int? ProposedByEmployeeId { get; set; }
+
         [Display(Name = "Người ký ban hành")]
         public int? ApproverEmployeeId { get; set; }
 
         /// <summary>
-        /// Loại quyết định: Reward (Khen thưởng), Discipline (Kỷ luật trừ lương), Suspension (Tạm đình chỉ công tác),
-        /// Welfare (Phúc lợi), Appointment (Bổ nhiệm), Transfer (Điều chuyển), SalaryAdjustment (Điều chỉnh lương), Termination (Chấm dứt HĐLĐ).
+        /// Loại quyết định: Reward, Discipline, Suspension, Reinstatement,
+        /// Welfare, Appointment, Transfer, GradePromotion, SalaryAdjustment, Termination.
         /// </summary>
         [Required]
         [StringLength(30)]
@@ -41,6 +44,13 @@ namespace HRMS.Models
 
         [Display(Name = "Chức danh mới")]
         public int? NewPositionId { get; set; }
+
+        [StringLength(20)]
+        [Display(Name = "Ngạch lương mới")]
+        public string? NewSalaryGrade { get; set; }
+
+        [Display(Name = "Bậc lương mới")]
+        public int? NewSalaryStep { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
         [Display(Name = "Mức lương cũ")]
@@ -58,6 +68,13 @@ namespace HRMS.Models
         [Display(Name = "Tính thuế TNCN")]
         public bool IsTaxable { get; set; } = true;
 
+        [Display(Name = "Đã đồng bộ hiệu lực vào Hồ sơ NV")]
+        public bool IsAppliedToProfile { get; set; }
+
+        [StringLength(300)]
+        [Display(Name = "Tệp minh chứng đính kèm")]
+        public string? EvidenceFilePath { get; set; }
+
         [Required(ErrorMessage = "Vui lòng nhập nội dung / lý do quyết định.")]
         [StringLength(1000)]
         [Display(Name = "Nội dung / Lý do")]
@@ -67,10 +84,6 @@ namespace HRMS.Models
         [Display(Name = "Lý do từ chối")]
         public string? RejectReason { get; set; }
 
-        /// <summary>
-        /// Trạng thái: Draft (Bản nháp), PendingHrDirector (Chờ GĐ NS duyệt),
-        /// PendingBoard (Chờ Ban GĐ ký), Approved (Đã ban hành), Rejected (Bị từ chối).
-        /// </summary>
         [Required]
         [StringLength(25)]
         [Display(Name = "Trạng thái quyết định")]

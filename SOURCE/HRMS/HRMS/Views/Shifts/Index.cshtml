@@ -1,44 +1,73 @@
 @model List<Shift>
 @{
-    ViewData["Title"] = "Thiết lập ca & Phân ca";
+    ViewData["Title"] = "Thiết lập ca & Bảng lưới phân ca";
     var employees = ViewBag.Employees as List<Employee> ?? new();
-    var schedules = ViewBag.RecentSchedules as List<AttendanceRecord> ?? new();
+    var departments = ViewBag.Departments as List<Department> ?? new();
+    var weekSchedules = ViewBag.WeekSchedules as List<AttendanceRecord> ?? new();
+    DateTime monday = ViewBag.WeekMonday ?? DateTime.Today;
+    var activeShifts = Model.Where(s => s.IsActive).ToList();
 }
 
-<h4 class="fw-bold mb-3">Thiết lập Ca làm việc &amp; Lập Bảng Phân ca</h4>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Thiết lập 4 Mô hình Ca làm việc &amp; Bảng lưới Phân ca</h4>
+        <div class="small text-secondary">Hỗ trợ Ca hành chính, Ca gãy (nghỉ giữa ca), Ca xoay, Ca đêm (phụ cấp ≥ 130%) • Phân ca hàng loạt theo phòng ban &amp; Sao chép tuần</div>
+    </div>
+</div>
 
 <div class="row g-3 mb-3">
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
-            <div class="card-header bg-white fw-bold">1. Khai báo Ca làm việc mới</div>
+            <div class="card-header fw-bold">1. Khai báo Ca làm việc mới (4 mô hình ca)</div>
             <div class="card-body">
                 <form asp-action="CreateShift" method="post" class="row g-2">
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Mã ca</label>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Mã ca *</label>
                         <input type="text" name="shiftCode" class="form-control form-control-sm" placeholder="CA-CHIEU" required />
                     </div>
-                    <div class="col-md-8">
-                        <label class="form-label small fw-semibold">Tên ca</label>
-                        <input type="text" name="shiftName" class="form-control form-control-sm" placeholder="Ca Chiều (13:30 - 21:30)" required />
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Tên ca *</label>
+                        <input type="text" name="shiftName" class="form-control form-control-sm" placeholder="Ca Xoay Chiều (14:00 - 22:00)" required />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Giờ vào</label>
-                        <input type="time" name="startTime" value="13:30" class="form-control form-control-sm" required />
+                        <label class="form-label small fw-semibold">Mô hình ca</label>
+                        <select name="shiftModel" class="form-select form-select-sm">
+                            <option value="Administrative">Ca Hành chính</option>
+                            <option value="Split">Ca Gãy (2 chặng giờ)</option>
+                            <option value="Rotating">Ca Xoay (Theo kíp)</option>
+                            <option value="Night">Ca Đêm (22:00 - 06:00)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Giờ bắt đầu</label>
+                        <input type="time" name="startTime" value="14:00" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Giờ kết thúc</label>
+                        <input type="time" name="endTime" value="22:00" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Nghỉ giữa ca từ</label>
+                        <input type="time" name="breakStartTime" value="18:00" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Nghỉ giữa ca đến</label>
+                        <input type="time" name="breakEndTime" value="18:30" class="form-control form-control-sm" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Giờ ra</label>
-                        <input type="time" name="endTime" value="21:30" class="form-control form-control-sm" required />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Giờ chuẩn</label>
+                        <label class="form-label small fw-semibold">Giờ công chuẩn</label>
                         <input type="number" step="0.5" name="standardHours" value="8" class="form-control form-control-sm" required />
                     </div>
-                    <div class="col-12 d-flex justify-content-between align-items-center mt-2">
-                        <div class="form-check">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Hệ số PC ca đêm</label>
+                        <input type="number" step="0.05" name="nightAllowanceMultiplier" value="1.30" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end justify-content-between">
+                        <div class="form-check mb-1">
                             <input type="checkbox" name="isNightShift" value="true" class="form-check-input" id="chkNight" />
-                            <label for="chkNight" class="form-check-label small">Áp dụng phụ cấp Ca đêm</label>
+                            <label for="chkNight" class="form-check-label small">Ca đêm</label>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm">Lưu ca làm việc</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Lưu ca</button>
                     </div>
                 </form>
             </div>
@@ -47,11 +76,11 @@
 
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
-            <div class="card-header bg-white fw-bold">2. Phân ca cho Nhân sự</div>
+            <div class="card-header fw-bold">2. Phân ca Cá nhân &amp; Phân ca Hàng loạt theo Phòng ban</div>
             <div class="card-body">
-                <form asp-action="AssignShift" method="post" class="row g-2">
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Nhân viên</label>
+                <form asp-action="AssignShift" method="post" class="row g-2 pb-2 mb-2 border-bottom">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Phân ca cá nhân</label>
                         <select name="employeeId" class="form-select form-select-sm">
                             @foreach (var e in employees)
                             {
@@ -59,25 +88,57 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Ca phân công</label>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Ca làm việc</label>
                         <select name="shiftId" class="form-select form-select-sm">
-                            @foreach (var s in Model)
+                            @foreach (var s in activeShifts)
                             {
-                                <option value="@s.ShiftId">@s.ShiftCode - @s.ShiftName</option>
+                                <option value="@s.ShiftId">@s.ShiftCode</option>
                             }
                         </select>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-2">
                         <label class="form-label small fw-semibold">Từ ngày</label>
-                        <input type="date" name="fromDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                        <input type="date" name="fromDate" value="@monday.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-2">
                         <label class="form-label small fw-semibold">Đến ngày</label>
-                        <input type="date" name="toDate" value="@DateTime.Today.AddDays(5).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                        <input type="date" name="toDate" value="@monday.AddDays(5).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
                     </div>
-                    <div class="col-12 text-end mt-2">
-                        <button type="submit" class="btn btn-success btn-sm">Lập bảng phân ca</button>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Gán</button>
+                    </div>
+                </form>
+
+                <form asp-action="AssignDepartmentShift" method="post" class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Phân ca cả Phòng ban</label>
+                        <select name="departmentId" class="form-select form-select-sm">
+                            @foreach (var d in departments)
+                            {
+                                <option value="@d.DepartmentId">@d.DepartmentName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Ca áp dụng</label>
+                        <select name="shiftId" class="form-select form-select-sm">
+                            @foreach (var s in activeShifts)
+                            {
+                                <option value="@s.ShiftId">@s.ShiftCode</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Từ ngày</label>
+                        <input type="date" name="fromDate" value="@monday.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Đến ngày</label>
+                        <input type="date" name="toDate" value="@monday.AddDays(5).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Loạt</button>
                     </div>
                 </form>
             </div>
@@ -85,17 +146,21 @@
     </div>
 </div>
 
-<div class="card shadow-sm">
-    <div class="card-header bg-white fw-bold">Danh mục Ca làm việc hiện hành</div>
+<!-- Danh mục ca -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-bold">Danh mục Ca làm việc hiện hành</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
             <thead>
                 <tr>
                     <th>Mã ca</th>
                     <th>Tên ca làm việc</th>
-                    <th>Khung giờ</th>
-                    <th>Giờ công chuẩn</th>
-                    <th>Ca đêm</th>
+                    <th>Mô hình ca</th>
+                    <th>Khung giờ làm việc</th>
+                    <th>Nghỉ giữa ca</th>
+                    <th>Giờ chuẩn</th>
+                    <th>Hệ số Ca đêm</th>
+                    <th class="text-end">Trạng thái</th>
                 </tr>
             </thead>
             <tbody>
@@ -104,9 +169,87 @@
                     <tr>
                         <td class="fw-bold"><code>@s.ShiftCode</code></td>
                         <td>@s.ShiftName</td>
+                        <td><span class="badge badge-blue-soft">@s.ShiftModel</span></td>
                         <td>@s.StartTime.ToString(@"hh\:mm") - @s.EndTime.ToString(@"hh\:mm")</td>
+                        <td class="small">@(s.BreakStartTime.HasValue && s.BreakEndTime.HasValue ? $"{s.BreakStartTime.Value:hh\\:mm} - {s.BreakEndTime.Value:hh\\:mm}" : "—")</td>
                         <td>@s.StandardHours giờ</td>
-                        <td>@(s.IsNightShift ? "Có" : "Không")</td>
+                        <td>@(s.IsNightShift ? $"{(s.NightAllowanceMultiplier * 100):N0}%" : "Ca ngày")</td>
+                        <td class="text-end">
+                            <form asp-action="ToggleShift" asp-route-id="@s.ShiftId" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm @(s.IsActive ? "btn-outline-primary" : "btn-warning")">
+                                    @(s.IsActive ? "Đang bật" : "Tạm ngưng")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Bảng lưới lịch phân ca tuần (Nhân viên x 7 ngày) -->
+<div class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-bold">3. Bảng lưới Lịch phân ca Tuần (@monday.ToString("dd/MM/yyyy") → @monday.AddDays(6).ToString("dd/MM/yyyy"))</span>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <form method="get" class="d-inline-flex gap-1 align-items-center">
+                <select name="departmentId" class="form-select form-select-sm" style="width:185px;">
+                    <option value="">-- Tất cả phòng ban --</option>
+                    @foreach (var d in departments)
+                    {
+                        <option value="@d.DepartmentId" selected="@(ViewBag.DepartmentId != null && (int)ViewBag.DepartmentId == d.DepartmentId)">@d.DepartmentName</option>
+                    }
+                </select>
+                <input type="date" name="weekStart" value="@monday.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:140px;" />
+                <button type="submit" class="btn btn-sm btn-primary">Xem tuần</button>
+            </form>
+            <form asp-action="CopyPreviousWeek" method="post" class="d-inline">
+                <input type="hidden" name="targetMonday" value="@monday.ToString("yyyy-MM-dd")" />
+                <input type="hidden" name="departmentId" value="@ViewBag.DepartmentId" />
+                <button type="submit" class="btn btn-sm btn-outline-primary">Sao chép lịch tuần trước</button>
+            </form>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Nhân viên</th>
+                    @for (int i = 0; i < 7; i++)
+                    {
+                        var day = monday.AddDays(i);
+                        <th class="text-center">@day.ToString("ddd dd/MM")</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in employees)
+                {
+                    <tr>
+                        <td class="small">
+                            <div class="fw-semibold text-primary">@e.EmployeeCode - @e.FullName</div>
+                            <div class="text-secondary">@e.Department?.DepartmentName</div>
+                        </td>
+                        @for (int i = 0; i < 7; i++)
+                        {
+                            var day = monday.AddDays(i);
+                            var rec = weekSchedules.FirstOrDefault(w => w.EmployeeId == e.EmployeeId && w.WorkDate.Date == day.Date);
+                            <td class="roster-cell">
+                                @if (rec != null)
+                                {
+                                    <span class="badge @(rec.WorkUnit > 0 ? "badge-blue-solid" : "badge-blue-soft")">@rec.Shift?.ShiftCode</span>
+                                    @if (rec.CheckInTime.HasValue)
+                                    {
+                                        <div class="text-secondary">@rec.CheckInTime.Value.ToString("HH:mm")</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-secondary">@(day.DayOfWeek == DayOfWeek.Sunday ? "Nghỉ CN" : "—")</span>
+                                }
+                            </td>
+                        }
                     </tr>
                 }
             </tbody>

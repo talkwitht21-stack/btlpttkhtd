@@ -4,8 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace HRMS.Models
 {
     /// <summary>
-    /// Hồ sơ nhân sự trung tâm lưu trữ thông tin hành chính, hợp đồng, thuế và ngân hàng của người lao động.
-    /// Số CCCD và Số tài khoản ngân hàng được mã hóa chuẩn AES-256 theo Nghị định 13/2023/NĐ-CP.
+    /// Hồ sơ nhân sự trung tâm lưu trữ thông tin hành chính, học vấn, ngạch bậc lương, hợp đồng, thuế và ngân hàng.
     /// </summary>
     [Table("Employees")]
     public class Employee
@@ -72,6 +71,22 @@ namespace HRMS.Models
         [Display(Name = "Tình trạng hôn nhân")]
         public string? MaritalStatus { get; set; } = "Single";
 
+        [StringLength(60)]
+        [Display(Name = "Trình độ học vấn")]
+        public string EducationDegree { get; set; } = "Đại học";
+
+        [StringLength(120)]
+        [Display(Name = "Chuyên ngành đào tạo")]
+        public string? MajorName { get; set; } = "Quản trị & Công nghệ";
+
+        [StringLength(20)]
+        [Display(Name = "Ngạch lương")]
+        public string SalaryGradeCode { get; set; } = "Ngạch D";
+
+        [Range(1, 10)]
+        [Display(Name = "Bậc lương")]
+        public int SalaryStepNumber { get; set; } = 1;
+
         [StringLength(20)]
         [Display(Name = "Mã số thuế cá nhân")]
         public string? TaxCode { get; set; }
@@ -102,9 +117,10 @@ namespace HRMS.Models
         [Display(Name = "Phép tồn năm trước chuyển sang")]
         public decimal CarryOverLeaveDays { get; set; } = 0m;
 
-        /// <summary>
-        /// Đề xuất tự cập nhật thông tin cá nhân của nhân viên đang chờ bộ phận Nhân sự phê duyệt.
-        /// </summary>
+        [Column(TypeName = "decimal(5,2)")]
+        [Display(Name = "Quỹ phép nghỉ bù tăng ca")]
+        public decimal CompensatoryLeaveDays { get; set; } = 0m;
+
         public string? PendingProfileJson { get; set; }
 
         [Column(TypeName = "date")]
@@ -112,10 +128,11 @@ namespace HRMS.Models
         [Display(Name = "Ngày vào làm")]
         public DateTime HireDate { get; set; } = DateTime.Today;
 
-        /// <summary>
-        /// Trạng thái làm việc: Probation (Đang thử việc), Active (Đang làm việc), OnLeave (Tạm nghỉ),
-        /// Suspended (Tạm đình chỉ), Resigned (Đã nghỉ việc).
-        /// </summary>
+        [Column(TypeName = "date")]
+        [DataType(DataType.Date)]
+        [Display(Name = "Ngày nghỉ việc")]
+        public DateTime? ResignationDate { get; set; }
+
         [Required]
         [StringLength(25)]
         [Display(Name = "Trạng thái làm việc")]

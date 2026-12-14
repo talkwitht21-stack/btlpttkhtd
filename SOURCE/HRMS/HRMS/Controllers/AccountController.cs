@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HRMS.Controllers
 {
     /// <summary>
-    /// Bộ điều phối Đăng nhập hệ thống, Quên mật khẩu OTP 6 số và Đăng xuất.
+    /// Bộ điều phối Đăng nhập hệ thống, Cảnh báo đăng nhập bất thường, Quên mật khẩu OTP 6 số và Đăng xuất.
     /// </summary>
     public class AccountController : Controller
     {
@@ -47,9 +47,6 @@ namespace HRMS.Controllers
             return View();
         }
 
-        /// <summary>
-        /// Xác thực tài khoản, kiểm soát số lần nhập sai (khóa tạm thời sau 5 lần liên tiếp) và khởi tạo phiên làm việc.
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(string username, string password, string? returnUrl = null)
@@ -75,7 +72,6 @@ namespace HRMS.Controllers
                 return View();
             }
 
-            // Kiểm tra lịch hẹn khóa tự động khi nghỉ việc
             if (acc.ScheduledLockAt.HasValue && acc.ScheduledLockAt.Value <= DateTime.Now && acc.AccountStatus == "Active")
             {
                 acc.AccountStatus = "Inactive";
@@ -100,23 +96,31 @@ namespace HRMS.Controllers
             if (acc.PasswordHash != hashed)
             {
                 acc.FailedAttempts += 1;
+                string ipAddr = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1";
+
                 if (acc.FailedAttempts >= 5)
                 {
                     acc.AccountStatus = "Locked";
                     await _db.SaveChangesAsync();
-                    await _notify.SendAsync(acc.Username, "Cảnh báo khóa tài khoản bảo mật", "Tài khoản của bạn đã bị khóa sau 5 lần đăng nhập sai liên tiếp.");
-                    await _audit.LogAsync("ACCOUNT_AUTO_LOCKED", "UserAccounts", acc.Username, "Active", "Locked (5 lần sai mật khẩu)", acc.AccountId);
+                    await _notify.SendAsync(acc.Username, "Cảnh báo khóa tài khoản bảo mật", $"Tài khoản {acc.Username} đã bị khóa tự động sau 5 lần đăng nhập sai liên tiếp từ địa chỉ IP {ipAddr}.");
+                    await _notify.SendAsync("admin", "Cảnh báo bảo mật: Khóa tài khoản đăng nhập sai 5 lần", $"Tài khoản {acc.Username} vừa bị khóa tự động do nhập sai mật khẩu 5 lần liên tiếp từ IP {ipAddr}.");
+                    await _audit.LogAsync("ACCOUNT_AUTO_LOCKED", "UserAccounts", acc.Username, "Active", $"Locked (5 lần sai mật khẩu từ {ipAddr})", acc.AccountId);
                     ViewBag.Error = "Bạn đã nhập sai mật khẩu 5 lần liên tiếp. Tài khoản đã bị khóa để bảo mật.";
                     return View();
                 }
 
                 await _db.SaveChangesAsync();
+                if (acc.FailedAttempts >= 3)
+                {
+                    await _notify.SendAsync(acc.Username, "Cảnh báo hoạt động đăng nhập bất thường", $"Hệ thống ghi nhận {acc.FailedAttempts} lần nhập sai mật khẩu liên tiếp vào tài khoản {acc.Username} từ IP {ipAddr}.");
+                    await _notify.SendAsync("admin", "Cảnh báo đăng nhập bất thường", $"Tài khoản {acc.Username} đã nhập sai mật khẩu {acc.FailedAttempts}/5 lần từ IP {ipAddr}.");
+                }
+
                 await _audit.LogAsync("LOGIN_WRONG_PASSWORD", "UserAccounts", acc.Username, null, $"Sai mật khẩu lần {acc.FailedAttempts}/5", acc.AccountId);
                 ViewBag.Error = $"Tên đăng nhập hoặc mật khẩu không chính xác (Còn {5 - acc.FailedAttempts} lần thử).";
                 return View();
             }
 
-            // Đăng nhập hợp lệ -> reset bộ đếm lỗi, cập nhật thời gian đăng nhập cuối
             acc.FailedAttempts = 0;
             acc.LastLoginAt = DateTime.Now;
             await _db.SaveChangesAsync();
@@ -141,9 +145,6 @@ namespace HRMS.Controllers
             return RedirectToAction("Index", "Home");
         }
 
-        /// <summary>
-        /// Quên mật khẩu: kiểm tra email công ty và gửi mã OTP 6 chữ số để đặt lại mật khẩu.
-        /// </summary>
         [HttpGet]
         public IActionResult ForgotPassword()
         {
@@ -187,7 +188,7 @@ namespace HRMS.Controllers
             await _notify.SendAsync(acc.Username, "Mã OTP khôi phục mật khẩu HRMS", $"Mã xác thực OTP (6 số) của bạn là: {otp} (hiệu lực 10 phút).");
             await _audit.LogAsync("FORGOT_PASSWORD_OTP", "UserAccounts", acc.Username, null, $"Đã phát hành OTP tới {cleanEmail}", acc.AccountId);
 
-            TempData["Success"] = $"Hệ thống đã gửi mã OTP 6 số tới {cleanEmail} (Môi trường Demo - Mã OTP của bạn là: {otp}).";
+            TempData["Success"] = $"Hệ thống đã gửi mã OTP 6 số tới {cleanEmail} (Mã OTP xác thực: {otp}).";
             return RedirectToAction(nameof(ResetPassword), new { username = acc.Username });
         }
 
@@ -237,9 +238,6 @@ namespace HRMS.Controllers
             return RedirectToAction(nameof(Login));
         }
 
-        /// <summary>
-        /// Đăng xuất hệ thống.
-        /// </summary>
         [Authorize]
         [HttpGet]
         public async Task<IActionResult> Logout()

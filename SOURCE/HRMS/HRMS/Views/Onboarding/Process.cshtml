@@ -6,13 +6,13 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
-        <h4 class="fw-bold mb-0">Biểu mẫu Tiếp nhận Nhân sự mới</h4>
-        <div class="text-muted small">Trích xuất tự động từ Hồ sơ ứng viên [@Model.CandidateId] và Thư mời nhận việc thuộc phiếu @req?.RequestCode</div>
+        <h4 class="fw-bold mb-0">Biểu mẫu Tiếp nhận Nhân sự mới &amp; Danh mục Hội nhập</h4>
+        <div class="text-secondary small">Trích xuất tự động từ Hồ sơ ứng viên [@Model.CandidateId] và Thư mời nhận việc thuộc phiếu @req?.RequestCode</div>
     </div>
-    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Quay lại</a>
+    <a asp-action="Index" class="btn btn-sm btn-outline-primary">Quay lại</a>
 </div>
 
-<form asp-action="CompleteOnboarding" method="post" class="card shadow-sm p-4">
+<form asp-action="CompleteOnboarding" method="post" enctype="multipart/form-data" class="card shadow-sm p-4">
     <input type="hidden" name="requestId" value="@req?.RecruitmentRequestId" />
     <input type="hidden" name="candidateId" value="@Model.CandidateId" />
 
@@ -48,10 +48,10 @@
         </div>
     </div>
 
-    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">2. Đối chiếu Hồ sơ Pháp lý Gốc &amp; Bảo vệ Dữ liệu Cá nhân</h6>
+    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">2. Đối chiếu Hồ sơ Pháp lý Gốc, Sổ BHXH &amp; Tệp Scan</h6>
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <label class="form-label small fw-semibold">Số CCCD gốc (12 chữ số) <span class="text-danger">*</span></label>
+            <label class="form-label small fw-semibold">Số CCCD gốc (12 chữ số - Mã hóa AES-256) *</label>
             <input type="text" name="nationalId" maxlength="12" class="form-control form-control-sm" placeholder="001099055667" required />
         </div>
         <div class="col-md-4">
@@ -62,31 +62,51 @@
             <label class="form-label small fw-semibold">Nơi cấp CCCD</label>
             <input type="text" name="issuePlace" value="Cục CS QLHC về TTXH" class="form-control form-control-sm" />
         </div>
-        <div class="col-md-4">
-            <label class="form-label small fw-semibold">Mã số thuế cá nhân (10 hoặc 13 số)</label>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã số thuế cá nhân (10/13 số)</label>
             <input type="text" name="taxCode" class="form-control form-control-sm" placeholder="8123499887" />
         </div>
-        <div class="col-md-4">
-            <label class="form-label small fw-semibold">Số tài khoản nhận lương (Mã hóa AES-256)</label>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Số sổ BHXH đã có (10 số)</label>
+            <input type="text" name="socialInsuranceNumber" maxlength="10" class="form-control form-control-sm" placeholder="0123456799" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Số tài khoản nhận lương</label>
             <input type="text" name="bankAccount" class="form-control form-control-sm" placeholder="190388990011" />
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <label class="form-label small fw-semibold">Ngân hàng</label>
             <input type="text" name="bankName" value="Vietcombank" class="form-control form-control-sm" />
         </div>
-        <div class="col-12">
-            <div class="form-check p-3 bg-light rounded border">
-                <input type="checkbox" name="dataProcessingConsent" value="true" class="form-check-input ms-0 me-2" id="chkConsent13" />
-                <label for="chkConsent13" class="form-check-label fw-semibold small">
-                    Xác nhận nhân sự mới đã ký Bản đồng ý xử lý dữ liệu cá nhân nhạy cảm (CCCD, tài khoản ngân hàng, hồ sơ sức khỏe) theo Nghị định 13/2023/NĐ-CP <span class="text-danger">*</span>
+        <div class="col-md-12">
+            <label class="form-label small fw-semibold">Tệp scan bộ hồ sơ gốc &amp; giấy khám sức khỏe (.pdf/.jpg/.png ≤ 5 MB)</label>
+            <input type="file" name="scanFile" accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm" />
+        </div>
+    </div>
+
+    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">3. Danh mục Kiểm tra Tiếp nhận (Onboarding Checklist) &amp; Cam kết Dữ liệu</h6>
+    <div class="row g-2 mb-3">
+        @foreach (var task in Model.OnboardingChecklist)
+        {
+            <div class="col-md-6">
+                <label class="p-2 rounded border bg-light d-flex align-items-center gap-2 small">
+                    <input type="checkbox" name="completedChecklistCodes" value="@task.Code" checked="@task.IsCompleted" class="form-check-input mt-0" />
+                    <span><strong>[@task.Code]</strong> @task.TaskName <span class="text-secondary">(@task.OwnerUnit)</span></span>
                 </label>
             </div>
-        </div>
+        }
+    </div>
+
+    <div class="form-check p-3 bg-light rounded border mb-4">
+        <input type="checkbox" name="dataProcessingConsent" value="true" class="form-check-input ms-0 me-2" id="chkConsent13" />
+        <label for="chkConsent13" class="form-check-label fw-semibold small">
+            Xác nhận nhân sự mới đã ký Bản đồng ý xử lý dữ liệu cá nhân nhạy cảm (CCCD, tài khoản ngân hàng, hồ sơ sức khỏe) theo Nghị định 13/2023/NĐ-CP *
+        </label>
     </div>
 
     <div class="text-end">
         <button type="submit" class="btn btn-primary px-4">
-            Xác nhận Tiếp nhận, Cấp Mã NV &amp; Kích hoạt Tài khoản
+            Xác nhận Tiếp nhận, Cấp Mã NV, Kích hoạt Tài khoản &amp; Ghi danh Đào tạo Hội nhập
         </button>
     </div>
 </form>

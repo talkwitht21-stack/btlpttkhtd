@@ -1,77 +1,229 @@
+@using System.Text.Json
 @model List<PerformanceReview>
 @{
     ViewData["Title"] = "Đánh giá hiệu suất KPI";
     var criterias = ViewBag.Criterias as List<EvaluationCriteriaItem> ?? new();
+    var groupSummary = ViewBag.CriteriaGroupsSummary as List<string> ?? new();
+    int companyWeightTotal = ViewBag.CompanyWeightTotal ?? 0;
+    var depts = ViewBag.Departments as List<Department> ?? new();
+    var positions = ViewBag.Positions as List<Position> ?? new();
     bool isMgr = ViewBag.IsManager == true;
     bool isHrDir = ViewBag.IsHrDirector == true;
+    bool canManage = ViewBag.CanManageKpi == true;
+    decimal kpiTargetBase = ViewBag.KpiTargetBasePay ?? 2000000m;
+    var myCriterias = criterias.Where(c => !c.DepartmentId.HasValue && !c.PositionId.HasValue).ToList();
+    if (myCriterias.Count == 0) { myCriterias = criterias; }
 }
-<h4 class="fw-bold mb-3">Đánh giá Hiệu suất KPI</h4>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Quản lý Tiêu chí &amp; Đánh giá Hiệu suất KPI</h4>
+        <div class="small text-secondary">
+            Thang hệ số lương hiệu quả liên thông Tính lương (Mức nền @kpiTargetBase.ToString("N0") VND):
+            <strong>Hạng A (≥90): 1.20x</strong> • <strong>Hạng B (80–89): 1.00x</strong> • <strong>Hạng C (65–79): 0.85x</strong> • <strong>Hạng D (&lt;65): 0.00x</strong>
+        </div>
+    </div>
+    @if (companyWeightTotal != 100)
+    {
+        <span class="badge badge-blue-outline">Lưu ý: Tổng trọng số bộ tiêu chí chuẩn hiện tại là @companyWeightTotal% (khuyến nghị 100%)</span>
+    }
+    else
+    {
+        <span class="badge badge-blue-solid">Bộ tiêu chí chuẩn đạt đúng tổng trọng số 100%</span>
+    }
+</div>
 
 <div class="row g-3 mb-3">
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
-            <div class="card-header bg-white fw-bold">Thư viện tiêu chí đánh giá</div>
-            <table class="table table-sm mb-0">
-                <thead><tr><th>Mã</th><th>Tiêu chí</th><th>Trọng số</th></tr></thead>
-                <tbody>
-                @foreach (var c in criterias)
-                {
-                    <tr><td><code>@c.Code</code></td><td>@c.Name<div class="small text-muted">@c.Description</div></td><td>@c.WeightPercent%</td></tr>
-                }
-                </tbody>
-            </table>
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold">1. Thư viện Tiêu chí Đánh giá Theo Đơn vị / Chức danh</span>
+                <span class="small text-secondary">@string.Join(" • ", groupSummary)</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Mã</th><th>Tiêu chí &amp; Đối tượng áp dụng</th><th class="text-end">Trọng số</th></tr></thead>
+                    <tbody>
+                    @foreach (var c in criterias)
+                    {
+                        <tr>
+                            <td><code>@c.Code</code></td>
+                            <td>
+                                <div class="fw-semibold small">@c.Name</div>
+                                <div class="small text-secondary"><span class="badge badge-blue-soft">@c.TargetGroup</span> @c.Description</div>
+                            </td>
+                            <td class="text-end fw-bold text-primary">@c.WeightPercent%</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
             @if (User.HasClaim("Permission", $"{HrmsModules.Performance}.Create"))
             {
-                <form asp-action="AddCriteria" method="post" class="row g-1 p-2 border-top">
-                    <div class="col-3"><input name="code" class="form-control form-control-sm" placeholder="KPI-04" required /></div>
+                <form asp-action="AddCriteria" method="post" class="row g-1 p-2 border-top bg-light">
+                    <div class="col-2"><input name="code" class="form-control form-control-sm" placeholder="KPI-04" required /></div>
                     <div class="col-4"><input name="name" class="form-control form-control-sm" placeholder="Tên tiêu chí" required /></div>
-                    <div class="col-2"><input type="number" name="weightPercent" value="10" class="form-control form-control-sm" /></div>
-                    <div class="col-3"><button class="btn btn-sm btn-primary w-100">Thêm</button></div>
-                    <input type="hidden" name="description" value="" />
+                    <div class="col-2"><input type="number" name="weightPercent" value="10" min="1" max="100" class="form-control form-control-sm" /></div>
+                    <div class="col-4">
+                        <select name="positionId" class="form-select form-select-sm">
+                            <option value="">-- Áp dụng toàn công ty --</option>
+                            @foreach (var p in positions)
+                            {
+                                <option value="@p.PositionId">@p.PositionTitle</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-5">
+                        <select name="departmentId" class="form-select form-select-sm">
+                            <option value="">-- Hoặc gắn Phòng ban cụ thể --</option>
+                            @foreach (var d in depts)
+                            {
+                                <option value="@d.DepartmentId">@d.DepartmentName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-4"><input name="description" class="form-control form-control-sm" placeholder="Mô tả yêu cầu" /></div>
+                    <div class="col-3"><button class="btn btn-sm btn-primary w-100">Thêm tiêu chí</button></div>
                 </form>
             }
         </div>
     </div>
+
     <div class="col-lg-6">
         <div class="card shadow-sm h-100 p-3">
-            <h6 class="fw-bold">Tự đánh giá hiệu suất kỳ mới</h6>
-            <form asp-action="SelfReview" method="post" class="row g-2 align-items-end">
-                <div class="col-5"><label class="form-label small">Kỳ đánh giá</label><input name="periodName" value="Q1/2027" class="form-control form-control-sm" required /></div>
-                <div class="col-4"><label class="form-label small">Điểm tự chấm (0-100)</label><input type="number" name="selfScore" value="85" min="0" max="100" class="form-control form-control-sm" required /></div>
-                <div class="col-3"><button class="btn btn-primary btn-sm w-100">Gửi</button></div>
+            <h6 class="fw-bold text-primary">2. Tự đánh giá Hiệu suất theo từng Tiêu chí</h6>
+            <form asp-action="SelfReview" method="post" class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Kỳ đánh giá</label>
+                    <input name="periodName" value="12/2026" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Điểm tự chấm chung (nếu không nhập lẻ)</label>
+                    <input type="number" name="selfScore" value="88" min="0" max="100" class="form-control form-control-sm" />
+                </div>
+                @if (myCriterias.Count > 0)
+                {
+                    <div class="col-12">
+                        <div class="border rounded p-2 bg-light small">
+                            <div class="fw-semibold mb-1 text-primary">Chấm chi tiết theo trọng số:</div>
+                            @foreach (var crit in myCriterias)
+                            {
+                                <div class="row g-1 align-items-center mb-1">
+                                    <div class="col-8"><code>@crit.Code</code> @crit.Name (<strong>@crit.WeightPercent%</strong>)</div>
+                                    <div class="col-4">
+                                        <input type="hidden" name="criteriaIds" value="@crit.Id" />
+                                        <input type="number" name="criteriaScores" value="88" min="0" max="100" step="0.5" class="form-control form-control-sm" />
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-primary btn-sm">Gửi phiếu tự đánh giá</button>
+                </div>
             </form>
+
+            @if (canManage)
+            {
+                <hr class="my-2" />
+                <h6 class="fw-bold text-primary">3. Giao chỉ tiêu Kỳ đánh giá Hàng loạt</h6>
+                <form asp-action="BatchAssignPeriod" method="post" class="row g-2 align-items-end">
+                    <div class="col-4">
+                        <label class="form-label small">Tên kỳ KPI</label>
+                        <input name="periodName" value="Q1/2027" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label small">Phạm vi phòng ban</label>
+                        <select name="departmentId" class="form-select form-select-sm">
+                            <option value="">Toàn bộ nhân sự thuộc quyền</option>
+                            @foreach (var d in depts)
+                            {
+                                <option value="@d.DepartmentId">@d.DepartmentName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-3">
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Giao kỳ mới</button>
+                    </div>
+                </form>
+            }
         </div>
     </div>
 </div>
 
 <div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Danh sách Phiếu Đánh giá Hiệu suất KPI (@Model.Count)</div>
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead><tr><th>Nhân viên</th><th>Kỳ</th><th>Tự chấm</th><th>KPI chính thức</th><th>Xếp loại</th><th>Nhận xét</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Nhân viên &amp; Đơn vị</th>
+                    <th>Kỳ</th>
+                    <th>Tự chấm</th>
+                    <th>KPI chính thức</th>
+                    <th>Xếp loại &amp; Hệ số</th>
+                    <th>Nhận xét &amp; Đề xuất liên thông</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
             <tbody>
             @foreach (var r in Model)
             {
+                var breakdown = !string.IsNullOrWhiteSpace(r.CriteriaBreakdownJson)
+                    ? (JsonSerializer.Deserialize<List<KpiCriteriaScoreDto>>(r.CriteriaBreakdownJson) ?? new List<KpiCriteriaScoreDto>())
+                    : new List<KpiCriteriaScoreDto>();
                 <tr>
-                    <td class="fw-semibold">@r.Employee?.EmployeeCode - @r.Employee?.FullName</td>
-                    <td>@r.ReviewPeriodName</td>
-                    <td>@r.SelfScore</td>
-                    <td class="fw-bold">@r.KpiScore</td>
-                    <td><span class="badge bg-primary">@r.PerformanceGrade</span></td>
-                    <td class="small">@r.Comments</td>
-                    <td><span class="badge bg-secondary">@r.ReviewStatus</span></td>
+                    <td>
+                        <div class="fw-semibold">@r.Employee?.EmployeeCode - @r.Employee?.FullName</div>
+                        <div class="small text-secondary">@r.Employee?.Department?.DepartmentName</div>
+                    </td>
+                    <td class="small fw-semibold">@r.ReviewPeriodName</td>
+                    <td>@(r.SelfScore?.ToString("N1") ?? "Chưa tự chấm")</td>
+                    <td class="fw-bold text-primary">@r.KpiScore.ToString("N1")</td>
+                    <td>
+                        <span class="badge @(r.PerformanceGrade == "A" ? "badge-blue-solid" : r.PerformanceGrade == "D" ? "badge-blue-outline" : "badge-blue-soft")">
+                            Hạng @r.PerformanceGrade (@r.PerformanceMultiplier.ToString("N2")x)
+                        </span>
+                    </td>
+                    <td class="small">
+                        <div>@r.Comments</div>
+                        @if (!string.IsNullOrEmpty(r.ActionRecommendation))
+                        {
+                            <div class="text-primary fw-semibold">@r.ActionRecommendation</div>
+                        }
+                        @if (breakdown.Count > 0)
+                        {
+                            <div class="text-secondary mt-1">
+                                @string.Join(" | ", breakdown.Select(b => $"{b.Code}({b.WeightPercent}%): Tự={b.SelfScore}, QL={b.ManagerScore}"))
+                            </div>
+                        }
+                    </td>
+                    <td><span class="badge @(r.ReviewStatus == "Finalized" ? "badge-blue-solid" : "badge-blue-soft")">@r.ReviewStatus</span></td>
                     <td class="text-end text-nowrap">
                         @if (isMgr && r.ReviewStatus != "Finalized")
                         {
-                            <form asp-action="ManagerScore" method="post" class="d-inline-flex gap-1">
+                            <form asp-action="ManagerScore" method="post" class="d-inline-flex gap-1 align-items-center mb-1">
                                 <input type="hidden" name="reviewId" value="@r.ReviewId" />
-                                <input type="number" name="kpiScore" value="@r.KpiScore" min="0" max="100" class="form-control form-control-sm" style="width:70px" />
-                                <input name="comments" placeholder="Nhận xét" class="form-control form-control-sm" style="width:120px" />
-                                <button class="btn btn-sm btn-outline-primary">Chấm</button>
+                                <input type="number" name="kpiScore" value="@(r.KpiScore > 0 ? r.KpiScore : (r.SelfScore ?? 85))" min="0" max="100" step="0.5" class="form-control form-control-sm" style="width:72px" title="Điểm KPI quản lý chấm" />
+                                <input name="comments" value="@r.Comments" placeholder="Nhận xét..." class="form-control form-control-sm" style="width:120px" />
+                                <button class="btn btn-sm btn-outline-primary">Chấm điểm</button>
                             </form>
                         }
                         @if (isHrDir && r.ReviewStatus == "ManagerReviewed")
                         {
-                            <form asp-action="Finalize" method="post" class="d-inline"><input type="hidden" name="reviewId" value="@r.ReviewId" /><button class="btn btn-sm btn-success">Chốt xếp loại</button></form>
+                            <form asp-action="Finalize" method="post" class="d-inline">
+                                <input type="hidden" name="reviewId" value="@r.ReviewId" />
+                                <button class="btn btn-sm btn-primary">Chốt xếp loại</button>
+                            </form>
+                        }
+                        @if (canManage && r.ReviewStatus == "Finalized" && (r.PerformanceGrade == "A" || r.PerformanceGrade == "B"))
+                        {
+                            <form asp-action="CreateRewardFromKpi" method="post" class="d-inline">
+                                <input type="hidden" name="reviewId" value="@r.ReviewId" />
+                                <button class="btn btn-sm btn-outline-primary">Đề xuất Thưởng KPI</button>
+                            </form>
                         }
                     </td>
                 </tr>

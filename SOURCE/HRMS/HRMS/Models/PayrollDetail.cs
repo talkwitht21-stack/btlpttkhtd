@@ -5,7 +5,6 @@ namespace HRMS.Models
 {
     /// <summary>
     /// Kết quả tính toán tiền lương chi tiết của từng nhân sự trong kỳ thanh toán.
-    /// Tổ hợp (PayrollPeriodId, EmployeeId) là duy nhất.
     /// </summary>
     [Table("PayrollDetails")]
     public class PayrollDetail
@@ -31,12 +30,24 @@ namespace HRMS.Models
         public decimal OvertimePay { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
+        [Display(Name = "Phụ cấp ca đêm")]
+        public decimal NightShiftAllowance { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        [Display(Name = "Lương hiệu quả KPI")]
+        public decimal KpiPerformancePay { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
         [Display(Name = "Tổng phụ cấp")]
         public decimal AllowanceTotal { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
         [Display(Name = "Tổng thưởng / phúc lợi")]
         public decimal BonusTotal { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        [Display(Name = "Khấu trừ tạm ứng")]
+        public decimal AdvanceDeduction { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
         [Display(Name = "Khấu trừ khác / Kỷ luật")]
@@ -62,7 +73,6 @@ namespace HRMS.Models
         [Display(Name = "Lương thực lĩnh (Net)")]
         public decimal NetSalary { get; set; }
 
-        /// <summary>Bản chụp thu nhập Gross/Net được mã hóa bảo mật AES-256.</summary>
         [StringLength(600)]
         public string? EncryptedFinancialPayload { get; set; }
 

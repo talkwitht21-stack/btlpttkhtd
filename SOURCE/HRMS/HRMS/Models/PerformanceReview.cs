@@ -36,6 +36,16 @@ namespace HRMS.Models
         [Display(Name = "Xếp loại")]
         public string PerformanceGrade { get; set; } = "B";
 
+        [Column(TypeName = "decimal(4,2)")]
+        [Display(Name = "Hệ số lương hiệu quả")]
+        public decimal PerformanceMultiplier { get; set; } = 1.00m;
+
+        public string? CriteriaBreakdownJson { get; set; }
+
+        [StringLength(200)]
+        [Display(Name = "Đề xuất nhân sự liên thông")]
+        public string? ActionRecommendation { get; set; }
+
         [StringLength(500)]
         [Display(Name = "Nhận xét đánh giá")]
         public string? Comments { get; set; }

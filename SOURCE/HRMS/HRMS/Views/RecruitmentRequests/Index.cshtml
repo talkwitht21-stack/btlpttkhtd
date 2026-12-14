@@ -1,21 +1,30 @@
 @model List<RecruitmentRequest>
+@using System.Text.Json
 @{
     ViewData["Title"] = "Yêu cầu tuyển dụng";
     var positions = ViewBag.Positions as List<Position> ?? new();
+    var departments = ViewBag.Departments as List<Department> ?? new();
+    var leavingEmps = ViewBag.ResignedOrLeavingEmployees as List<Employee> ?? new();
     decimal minWage = ViewBag.MinRegionalWage ?? 5310000m;
     bool isHr = ViewBag.IsHr == true;
     bool isHrDir = ViewBag.IsHrDirector == true;
     bool isBoard = ViewBag.IsBoard == true;
 }
 
-<h4 class="fw-bold mb-3">Lập &amp; Phê duyệt Yêu cầu Tuyển dụng</h4>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Lập &amp; Phê duyệt Yêu cầu Tuyển dụng</h4>
+        <div class="small text-secondary">Tự động đối chiếu định biên • Tải tờ trình vượt định biên • Theo dõi tiến độ lấp đầy chỉ tiêu</div>
+    </div>
+    <a asp-controller="Candidates" asp-action="Index" class="btn btn-sm btn-outline-primary">Mở Kho ứng viên tập trung</a>
+</div>
 
 <div class="card shadow-sm mb-4">
-    <div class="card-header bg-white fw-bold">Soạn thảo Phiếu Yêu cầu Tuyển dụng (Tự động đối chiếu Định biên)</div>
+    <div class="card-header fw-bold">Soạn thảo Phiếu Yêu cầu Tuyển dụng mới</div>
     <div class="card-body">
-        <form asp-action="Create" method="post" class="row g-2">
+        <form asp-action="Create" method="post" enctype="multipart/form-data" class="row g-2">
             <div class="col-md-4">
-                <label class="form-label small fw-semibold">Vị trí chức danh cần tuyển <span class="text-danger">*</span></label>
+                <label class="form-label small fw-semibold">Vị trí chức danh cần tuyển *</label>
                 <select name="PositionId" class="form-select form-select-sm">
                     @foreach (var p in positions)
                     {
@@ -24,19 +33,29 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label small fw-semibold">Loại tuyển dụng</label>
                 <select name="RequestType" class="form-select form-select-sm">
-                    <option value="NewInQuota">Tuyển mới theo kế hoạch</option>
-                    <option value="Replacement">Tuyển thay thế nhân sự nghỉ</option>
+                    <option value="NewInQuota">Tuyển mới theo KH</option>
+                    <option value="Replacement">Tuyển thay thế</option>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Nhân sự cần thay thế (nếu có)</label>
+                <select name="ReplacementEmployeeId" class="form-select form-select-sm">
+                    <option value="">-- Không áp dụng --</option>
+                    @foreach (var e in leavingEmps)
+                    {
+                        <option value="@e.EmployeeId">@e.EmployeeCode - @e.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-1">
                 <label class="form-label small fw-semibold">Số lượng</label>
                 <input type="number" name="Quantity" value="1" min="1" class="form-control form-control-sm" required />
             </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Ngày dự kiến nhận việc (≥ +15 ngày)</label>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Ngày nhận việc (≥ +15N)</label>
                 <input type="date" name="ExpectedStartDate" value="@DateTime.Today.AddDays(20).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
             </div>
 
@@ -49,16 +68,20 @@
                 <input type="number" name="SalaryMax" value="25000000" class="form-control form-control-sm" required />
             </div>
             <div class="col-md-6">
-                <label class="form-label small fw-semibold">Mô tả công việc (JD) <span class="text-danger">*</span></label>
+                <label class="form-label small fw-semibold">Mô tả công việc (JD) *</label>
                 <input type="text" name="JobDescription" class="form-control form-control-sm" placeholder="Xây dựng và vận hành hệ thống phần mềm doanh nghiệp..." />
             </div>
-            <div class="col-md-6">
-                <label class="form-label small fw-semibold">Tiêu chuẩn ứng viên <span class="text-danger">*</span></label>
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Tiêu chuẩn ứng viên *</label>
                 <input type="text" name="CandidateCriteria" class="form-control form-control-sm" placeholder="Tốt nghiệp ĐH chuyên ngành liên quan, tối thiểu 1 năm kinh nghiệm..." />
             </div>
-            <div class="col-md-6">
-                <label class="form-label small fw-semibold">Giải trình lý do tuyển vượt định biên (Bắt buộc ≥ 50 ký tự nếu vượt định biên)</label>
-                <input type="text" name="OverHeadcountReason" class="form-control form-control-sm" placeholder="Nhập giải trình chi tiết kế hoạch mở rộng dự án mới nếu vượt định biên..." />
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Giải trình vượt định biên (≥ 50 ký tự nếu vượt)</label>
+                <input type="text" name="OverHeadcountReason" class="form-control form-control-sm" placeholder="Giải trình chi tiết kế hoạch mở rộng dự án..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Tờ trình đính kèm (.pdf/.docx)</label>
+                <input type="file" name="proposalFile" accept=".pdf,.jpg,.jpeg,.png,.docx" class="form-control form-control-sm" />
             </div>
 
             <div class="col-12 d-flex flex-wrap justify-content-between align-items-center mt-2">
@@ -67,13 +90,42 @@
                     <label for="chkUrgentRec" class="form-check-label small">Tuyển khẩn cấp dưới 15 ngày (do bộ phận Nhân sự xác nhận)</label>
                 </div>
                 <div class="d-flex gap-2">
-                    <button type="submit" name="submitMode" value="Draft" class="btn btn-sm btn-outline-secondary">Lưu nháp</button>
+                    <button type="submit" name="submitMode" value="Draft" class="btn btn-sm btn-outline-primary">Lưu nháp</button>
                     <button type="submit" name="submitMode" value="Submit" class="btn btn-sm btn-primary">Gửi trình duyệt</button>
                 </div>
             </div>
         </form>
     </div>
 </div>
+
+<form method="get" class="card shadow-sm p-2 mb-3">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <select name="departmentId" class="form-select form-select-sm">
+                <option value="">-- Tất cả đơn vị --</option>
+                @foreach (var d in departments)
+                {
+                    <option value="@d.DepartmentId" selected="@(ViewBag.DepartmentId != null && (int)ViewBag.DepartmentId == d.DepartmentId)">@d.DepartmentName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả trạng thái phiếu --</option>
+                <option value="Draft" selected="@(ViewBag.Status == "Draft")">Bản nháp</option>
+                <option value="PendingHrDirector" selected="@(ViewBag.Status == "PendingHrDirector")">Chờ GĐNS duyệt</option>
+                <option value="PendingBoard" selected="@(ViewBag.Status == "PendingBoard")">Chờ Ban GĐ duyệt (Vượt ĐB)</option>
+                <option value="Approved" selected="@(ViewBag.Status == "Approved")">Đang tuyển dụng</option>
+                <option value="Closed" selected="@(ViewBag.Status == "Closed")">Đã tuyển đủ chỉ tiêu</option>
+                <option value="Rejected" selected="@(ViewBag.Status == "Rejected")">Từ chối</option>
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Lọc phiếu</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-primary">Đặt lại</a>
+        </div>
+    </div>
+</form>
 
 <div class="card shadow-sm">
     <div class="table-responsive">
@@ -82,10 +134,10 @@
                 <tr>
                     <th>Mã phiếu</th>
                     <th>Vị trí / Phòng ban</th>
-                    <th>SL</th>
+                    <th>Tiến độ tuyển</th>
                     <th>Ngày nhận việc</th>
                     <th>Khung lương đề xuất</th>
-                    <th>Định biên</th>
+                    <th>Định biên &amp; Tờ trình</th>
                     <th>Trạng thái</th>
                     <th class="text-end">Thao tác</th>
                 </tr>
@@ -93,39 +145,59 @@
             <tbody>
                 @foreach (var r in Model)
                 {
+                    var cands = string.IsNullOrEmpty(r.CandidatesJson)
+                        ? new List<CandidateItem>()
+                        : (JsonSerializer.Deserialize<List<CandidateItem>>(r.CandidatesJson) ?? new());
+                    int onboardedCount = cands.Count(c => c.Status == "Onboarded");
+                    int pct = r.Quantity > 0 ? Math.Min(100, (int)Math.Round(onboardedCount * 100.0 / r.Quantity)) : 0;
                     <tr>
-                        <td class="fw-bold">@r.RequestCode</td>
+                        <td class="fw-bold text-primary">@r.RequestCode</td>
                         <td>
                             <div class="fw-semibold">@r.Position?.PositionTitle</div>
-                            <div class="small text-muted">@r.Position?.Department?.DepartmentName</div>
+                            <div class="small text-secondary">@r.Position?.Department?.DepartmentName</div>
                         </td>
-                        <td class="fw-bold">@r.Quantity</td>
+                        <td style="min-width:125px;">
+                            <div class="small fw-semibold">@onboardedCount / @r.Quantity chỉ tiêu (@cands.Count UV)</div>
+                            <div class="progress" style="height:6px;">
+                                <div class="progress-bar" style="width:@pct%"></div>
+                            </div>
+                        </td>
                         <td class="small">@r.ExpectedStartDate.ToString("dd/MM/yyyy")</td>
                         <td class="small">@r.SalaryMin.ToString("N0") - @r.SalaryMax.ToString("N0")</td>
                         <td>
                             @if (r.IsOverHeadcount)
                             {
-                                <span class="badge bg-danger" title="@r.OverHeadcountReason">[Vượt định biên]</span>
+                                <span class="badge badge-blue-outline" title="@r.OverHeadcountReason">Vượt định biên</span>
                             }
                             else
                             {
-                                <span class="badge bg-success">Trong định biên</span>
+                                <span class="badge badge-blue-soft">Trong định biên</span>
+                            }
+                            @if (!string.IsNullOrEmpty(r.ProposalFilePath))
+                            {
+                                <div class="small mt-1"><a href="@r.ProposalFilePath" target="_blank">Xem tờ trình</a></div>
                             }
                         </td>
-                        <td><span class="badge bg-primary">@r.RequestStatus</span></td>
+                        <td><span class="badge @(r.RequestStatus == "Approved" || r.RequestStatus == "Closed" ? "badge-blue-solid" : "badge-blue-soft")">@r.RequestStatus</span></td>
                         <td class="text-end text-nowrap">
+                            @if (r.RequestStatus == "Draft")
+                            {
+                                <form asp-action="SubmitDraft" asp-route-id="@r.RecruitmentRequestId" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-primary">Gửi trình duyệt</button>
+                                </form>
+                            }
                             @if ((r.RequestStatus == "PendingHrDirector" && (isHrDir || isBoard)) || (r.RequestStatus == "PendingBoard" && isBoard))
                             {
                                 <form asp-action="Decide" asp-route-id="@r.RecruitmentRequestId" method="post" class="d-inline">
                                     <input type="hidden" name="approve" value="true" />
-                                    <button type="submit" class="btn btn-sm btn-success">Phê duyệt</button>
+                                    <button type="submit" class="btn btn-sm btn-primary">Phê duyệt</button>
                                 </form>
-                                <form asp-action="Decide" asp-route-id="@r.RecruitmentRequestId" method="post" class="d-inline">
+                                <form asp-action="Decide" asp-route-id="@r.RecruitmentRequestId" method="post" class="d-inline ms-1">
                                     <input type="hidden" name="approve" value="false" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                                    <button type="submit" class="btn btn-sm btn-warning">Từ chối</button>
                                 </form>
                             }
-                            @if (r.RequestStatus == "Approved")
+                            @if (r.RequestStatus == "Approved" || r.RequestStatus == "Closed")
                             {
                                 <a asp-controller="Candidates" asp-action="Index" asp-route-requestId="@r.RecruitmentRequestId" class="btn btn-sm btn-outline-primary">Ứng viên</a>
                             }

@@ -3,17 +3,23 @@
     ViewData["Title"] = "Quản lý tài khoản người dùng";
     var unlinked = ViewBag.UnlinkedEmployees as List<Employee> ?? new();
     var roles = ViewBag.Roles as List<Role> ?? new();
+    var departments = ViewBag.Departments as List<Department> ?? new();
 }
 
-<h4 class="fw-bold mb-3">Quản lý Tài khoản Người dùng</h4>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Quản lý Tài khoản Người dùng</h4>
+        <div class="small text-secondary">Cấp phát, liên kết hồ sơ nhân sự, khóa bảo mật và đặt lại mật khẩu tài khoản</div>
+    </div>
+</div>
 
 <div class="card shadow-sm mb-3">
-    <div class="card-header bg-white fw-bold">Cấp tài khoản đăng nhập mới</div>
+    <div class="card-header fw-bold">Cấp tài khoản đăng nhập mới</div>
     <div class="card-body">
         <form asp-action="Create" method="post" class="row g-2 align-items-end">
             <div class="col-md-3">
                 <label class="form-label small fw-semibold">Tên đăng nhập</label>
-                <input type="text" name="username" class="form-control form-control-sm" required />
+                <input type="text" name="username" class="form-control form-control-sm" placeholder="Nhập username..." required />
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-semibold">Mật khẩu khởi tạo</label>
@@ -45,13 +51,55 @@
     </div>
 </div>
 
+<form method="get" class="card shadow-sm p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Từ khóa (Username / Họ tên / Mã NV)</label>
+            <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Đơn vị / Phòng ban</label>
+            <select name="departmentId" class="form-select form-select-sm">
+                <option value="">-- Tất cả phòng ban --</option>
+                @foreach (var d in departments)
+                {
+                    <option value="@d.DepartmentId" selected="@(ViewBag.DepartmentId != null && (int)ViewBag.DepartmentId == d.DepartmentId)">@d.DepartmentName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Vai trò</label>
+            <select name="roleId" class="form-select form-select-sm">
+                <option value="">-- Tất cả vai trò --</option>
+                @foreach (var r in roles)
+                {
+                    <option value="@r.RoleId" selected="@(ViewBag.RoleId != null && (int)ViewBag.RoleId == r.RoleId)">@r.RoleName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="Active" selected="@(ViewBag.Status == "Active")">Đang hoạt động</option>
+                <option value="Locked" selected="@(ViewBag.Status == "Locked")">Tạm khóa</option>
+                <option value="Inactive" selected="@(ViewBag.Status == "Inactive")">Ngừng hoạt động</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Lọc</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-primary">Đặt lại</a>
+        </div>
+    </div>
+</form>
+
 <div class="card shadow-sm">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Username</th>
-                    <th>Nhân viên</th>
+                    <th>Tài khoản</th>
+                    <th>Nhân viên &amp; Đơn vị</th>
                     <th>Vai trò hiện tại</th>
                     <th>Trạng thái</th>
                     <th>Sai MK</th>
@@ -63,19 +111,36 @@
                 @foreach (var u in Model)
                 {
                     <tr>
-                        <td class="fw-bold">@u.Username</td>
-                        <td>@(u.Employee != null ? $"{u.Employee.EmployeeCode} - {u.Employee.FullName}" : "Tài khoản quản trị độc lập")</td>
+                        <td class="fw-bold text-primary">@u.Username</td>
                         <td>
-                            @foreach (var ur in u.UserRoles)
+                            @if (u.Employee != null)
                             {
-                                <span class="badge bg-info-subtle text-dark border me-1">@ur.Role?.RoleName</span>
+                                <div class="fw-semibold">@u.Employee.EmployeeCode - @u.Employee.FullName</div>
+                                <div class="small text-secondary">@u.Employee.Department?.DepartmentName</div>
+                            }
+                            else
+                            {
+                                <span class="text-secondary">Tài khoản quản trị độc lập</span>
                             }
                         </td>
                         <td>
-                            <span class="badge @(u.AccountStatus == "Active" ? "bg-success" : "bg-danger")">@u.AccountStatus</span>
+                            @foreach (var ur in u.UserRoles)
+                            {
+                                <span class="badge badge-blue-soft me-1">@ur.Role?.RoleName</span>
+                            }
+                        </td>
+                        <td>
+                            @if (u.AccountStatus == "Active")
+                            {
+                                <span class="badge badge-blue-solid">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-blue-outline">@u.AccountStatus</span>
+                            }
                             @if (u.ScheduledLockAt.HasValue)
                             {
-                                <div class="small text-danger">Hẹn khóa: @u.ScheduledLockAt.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                                <div class="small text-primary fw-semibold">Hẹn khóa: @u.ScheduledLockAt.Value.ToString("dd/MM/yyyy HH:mm")</div>
                             }
                         </td>
                         <td>@u.FailedAttempts / 5</td>
@@ -84,14 +149,14 @@
                             <div class="d-inline-flex gap-1">
                                 <form asp-action="ToggleStatus" method="post">
                                     <input type="hidden" name="accountId" value="@u.AccountId" />
-                                    <button type="submit" class="btn btn-sm @(u.AccountStatus == "Active" ? "btn-outline-danger" : "btn-outline-success")">
-                                        @(u.AccountStatus == "Active" ? "Khóa" : "Mở khóa")
+                                    <button type="submit" class="btn btn-sm @(u.AccountStatus == "Active" ? "btn-warning" : "btn-primary")">
+                                        @(u.AccountStatus == "Active" ? "Khóa TK" : "Mở khóa")
                                     </button>
                                 </form>
                                 <form asp-action="ResetPassword" method="post" class="d-inline-flex gap-1">
                                     <input type="hidden" name="accountId" value="@u.AccountId" />
                                     <input type="text" name="newPassword" value="123456" class="form-control form-control-sm" style="width:90px;" />
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Đặt lại MK</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Đặt lại MK</button>
                                 </form>
                             </div>
                         </td>

@@ -7,16 +7,21 @@
     bool isHr = ViewBag.IsHr == true;
 }
 
-<h4 class="fw-bold mb-3">Xử lý Thủ tục Nghỉ việc</h4>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Xử lý Thủ tục Nghỉ việc &amp; Tất toán Chấm dứt HĐLĐ</h4>
+        <div class="small text-secondary">Kiểm tra hạn báo trước (45/30/3 ngày) • Bàn giao liên phòng ban • Tất toán lương, phép tồn &amp; trợ cấp thôi việc</div>
+    </div>
+</div>
 
 <div class="card shadow-sm mb-4">
-    <div class="card-header bg-white fw-bold">Nộp Đơn xin nghỉ việc trực tuyến (Thời hạn báo trước quy định: 45 / 30 / 3 ngày)</div>
+    <div class="card-header fw-bold">Nộp Đơn xin nghỉ việc / Khởi tạo Chấm dứt Hợp đồng Lao động</div>
     <div class="card-body">
-        <form asp-action="Submit" method="post" class="row g-2 align-items-end">
+        <form asp-action="Submit" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
             @if (isHr)
             {
                 <div class="col-md-3">
-                    <label class="form-label small fw-semibold">Nhân sự nghỉ việc</label>
+                    <label class="form-label small fw-semibold">Nhân sự áp dụng</label>
                     <select name="targetEmployeeId" class="form-select form-select-sm">
                         @foreach (var e in activeEmps)
                         {
@@ -32,31 +37,44 @@
                     <input type="text" value="@me.EmployeeCode - @me.FullName" class="form-control form-control-sm bg-light" readonly />
                 </div>
             }
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Ngày làm việc cuối mong muốn</label>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Ngày làm việc cuối</label>
                 <input type="date" name="lastWorkingDate" value="@DateTime.Today.AddDays(32).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
             </div>
-            <div class="col-md-4">
-                <label class="form-label small fw-semibold">Lý do nghỉ việc</label>
-                <input type="text" name="reason" class="form-control form-control-sm" placeholder="Thay đổi định hướng nghề nghiệp cá nhân..." required />
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Lý do nghỉ việc *</label>
+                <input type="text" name="reason" class="form-control form-control-sm" placeholder="Thay đổi định hướng cá nhân..." required />
             </div>
             <div class="col-md-2">
-                <button type="submit" class="btn btn-primary btn-sm w-100">Gửi đơn nghỉ việc</button>
+                <label class="form-label small fw-semibold">Đơn đính kèm (.pdf/.jpg)</label>
+                <input type="file" name="attachmentFile" accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm" />
             </div>
-            <div class="col-12 mt-2">
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Gửi hồ sơ nghỉ việc</button>
+            </div>
+            <div class="col-12 mt-2 d-flex flex-wrap gap-4">
                 <div class="form-check">
                     <input type="checkbox" name="compensationConsent" value="true" class="form-check-input" id="chkUrgent" />
                     <label for="chkUrgent" class="form-check-label small text-secondary">
-                        Tôi đồng ý với điều khoản bồi thường vi phạm thời hạn báo trước theo Bộ luật Lao động 2019 (chỉ chọn khi ngày nghỉ ngắn hơn thời hạn báo trước quy định).
+                        Tôi đồng ý với điều khoản bồi thường vi phạm thời hạn báo trước theo BLLĐ 2019 (chọn khi xin nghỉ gấp).
                     </label>
                 </div>
+                @if (isHr)
+                {
+                    <div class="form-check">
+                        <input type="checkbox" name="isEmployerInitiated" value="true" class="form-check-input" id="chkEmpInit" />
+                        <label for="chkEmpInit" class="form-check-label small fw-semibold text-primary">
+                            Doanh nghiệp chủ động khởi tạo chấm dứt HĐLĐ / thỏa thuận thanh lý hợp đồng (chuyển thẳng GĐNS duyệt)
+                        </label>
+                    </div>
+                }
             </div>
         </form>
     </div>
 </div>
 
 <div class="card shadow-sm">
-    <div class="card-header bg-white fw-bold">Danh sách Hồ sơ Nghỉ việc &amp; Tiến độ Bàn giao / Tất toán</div>
+    <div class="card-header fw-bold">Danh sách Hồ sơ Nghỉ việc &amp; Tiến độ Bàn giao / Tất toán</div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
@@ -65,7 +83,7 @@
                     <th>Nhân viên</th>
                     <th>Phòng ban</th>
                     <th>Ngày cuối</th>
-                    <th>Cờ báo trước</th>
+                    <th>Hạn báo trước</th>
                     <th>Trạng thái quy trình</th>
                     <th class="text-end">Thao tác</th>
                 </tr>
@@ -73,7 +91,7 @@
             <tbody>
                 @if (Model.Count == 0)
                 {
-                    <tr><td colspan="7" class="text-center text-muted py-4">Chưa có hồ sơ xin nghỉ việc nào.</td></tr>
+                    <tr><td colspan="7" class="text-center text-secondary py-4">Chưa có hồ sơ xin nghỉ việc nào.</td></tr>
                 }
                 else
                 {
@@ -81,26 +99,30 @@
                     {
                         var dto = JsonSerializer.Deserialize<OffboardingDto>(r.OffboardingJson ?? "{}") ?? new();
                         <tr>
-                            <td class="fw-bold">#@r.LeaveRequestId</td>
+                            <td class="fw-bold text-primary">#@r.LeaveRequestId</td>
                             <td>@r.Employee?.EmployeeCode - @r.Employee?.FullName</td>
                             <td class="small">@r.Employee?.Department?.DepartmentName</td>
                             <td class="fw-semibold">@r.ToDate.ToString("dd/MM/yyyy")</td>
                             <td>
-                                @if (dto.IsUrgentResignation)
+                                @if (dto.IsEmployerInitiated)
                                 {
-                                    <span class="badge bg-danger">[Nghỉ gấp] (@dto.ActualNoticeDays/@dto.RequiredNoticeDays ngày)</span>
+                                    <span class="badge badge-blue-soft">DN khởi tạo</span>
+                                }
+                                else if (dto.IsUrgentResignation)
+                                {
+                                    <span class="badge badge-blue-outline">Nghỉ gấp (@dto.ActualNoticeDays/@dto.RequiredNoticeDays ngày)</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-success">Đúng hạn (@dto.ActualNoticeDays ngày)</span>
+                                    <span class="badge badge-blue-solid">Đúng hạn (@dto.ActualNoticeDays ngày)</span>
                                 }
                             </td>
-                            <td><span class="badge bg-primary">@r.RequestStatus</span></td>
-                            <td class="text-end">
+                            <td><span class="badge badge-blue-soft">@r.RequestStatus</span></td>
+                            <td class="text-end text-nowrap">
                                 <a asp-action="Details" asp-route-id="@r.LeaveRequestId" class="btn btn-sm btn-outline-primary">Xử lý quy trình</a>
-                                @if (r.RequestStatus == "Completed")
+                                @if (r.RequestStatus == "Handover" || r.RequestStatus == "HandoverDone" || r.RequestStatus == "Completed")
                                 {
-                                    <a asp-action="Print" asp-route-id="@r.LeaveRequestId" class="btn btn-sm btn-outline-secondary">In QĐ PDF</a>
+                                    <a asp-action="Print" asp-route-id="@r.LeaveRequestId" class="btn btn-sm btn-primary">In Biên bản &amp; QĐ</a>
                                 }
                             </td>
                         </tr>

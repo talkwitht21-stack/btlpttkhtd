@@ -1,7 +1,8 @@
 @model List<Employee>
+@using System.Text.Json
 @inject HRMS.Services.EncryptionService Enc
 @{
-    ViewData["Title"] = "Quản lý hồ sơ nhân viên";
+    ViewData["Title"] = "Quản lý hồ sơ nhân viên 360°";
     var departments = ViewBag.Departments as List<Department> ?? new();
     var pendingUpdates = ViewBag.PendingSelfUpdates as List<Employee> ?? new();
     bool canViewSensitive = ViewBag.CanViewSensitive == true;
@@ -12,7 +13,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
     <div>
         <h4 class="fw-bold mb-0">Quản lý Hồ sơ Nhân viên 360°</h4>
-        <div class="text-muted small">Bảo vệ dữ liệu cá nhân CCCD &amp; Tài khoản ngân hàng theo Nghị định 13/2023/NĐ-CP • Tổng số: <strong>@ViewBag.TotalItems</strong> hồ sơ</div>
+        <div class="text-secondary small">Bảo vệ dữ liệu cá nhân chuẩn AES-256 theo Nghị định 13/2023/NĐ-CP • Tổng số: <strong>@ViewBag.TotalItems</strong> hồ sơ</div>
     </div>
     @if (User.HasClaim("Permission", $"{HrmsModules.Profile}.Create"))
     {
@@ -24,26 +25,37 @@
 
 @if (pendingUpdates.Count > 0 && User.HasClaim("Permission", $"{HrmsModules.Profile}.Edit"))
 {
-    <div class="alert alert-info shadow-sm">
-        <div class="fw-bold mb-2">Đề xuất cập nhật thông tin cá nhân chờ Bộ phận Nhân sự phê duyệt:</div>
-        @foreach (var p in pendingUpdates)
-        {
-            <div class="d-flex flex-wrap justify-content-between align-items-center border-top pt-2 mt-1">
-                <span class="small"><strong>@p.EmployeeCode - @p.FullName</strong>: <code>@p.PendingProfileJson</code></span>
-                <div class="d-flex gap-1">
-                    <form asp-action="ApproveSelfUpdate" method="post">
-                        <input type="hidden" name="employeeId" value="@p.EmployeeId" />
-                        <input type="hidden" name="approve" value="true" />
-                        <button type="submit" class="btn btn-sm btn-success">Xác nhận duyệt</button>
-                    </form>
-                    <form asp-action="ApproveSelfUpdate" method="post">
-                        <input type="hidden" name="employeeId" value="@p.EmployeeId" />
-                        <input type="hidden" name="approve" value="false" />
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
-                    </form>
+    <div class="card shadow-sm mb-3 border-primary">
+        <div class="card-header fw-bold">Đề xuất tự cập nhật thông tin cá nhân chờ Bộ phận Nhân sự đối chiếu &amp; phê duyệt (@pendingUpdates.Count)</div>
+        <div class="card-body p-2">
+            @foreach (var p in pendingUpdates)
+            {
+                var dto = JsonSerializer.Deserialize<PendingProfileUpdateDto>(p.PendingProfileJson ?? "{}") ?? new();
+                <div class="p-2 rounded border bg-light mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small">
+                        <div class="fw-bold text-primary">@p.EmployeeCode — @p.FullName (Gửi lúc @dto.RequestedAt.ToString("dd/MM/yyyy HH:mm"))</div>
+                        <div>Điện thoại: <span class="text-secondary">@p.PhoneNumber</span> → <strong>@dto.PhoneNumber</strong></div>
+                        <div>Địa chỉ: <span class="text-secondary">@(p.Address ?? "—")</span> → <strong>@dto.Address</strong> | Hôn nhân: <strong>@dto.MaritalStatus</strong></div>
+                        @if (!string.IsNullOrEmpty(dto.NewDocumentPath))
+                        {
+                            <div>Tài liệu chứng minh mới: <a href="@dto.NewDocumentPath" target="_blank" class="fw-semibold">Xem bản scan đính kèm</a></div>
+                        }
+                    </div>
+                    <div class="d-flex gap-1">
+                        <form asp-action="ApproveSelfUpdate" method="post">
+                            <input type="hidden" name="employeeId" value="@p.EmployeeId" />
+                            <input type="hidden" name="approve" value="true" />
+                            <button type="submit" class="btn btn-sm btn-primary">Xác nhận duyệt</button>
+                        </form>
+                        <form asp-action="ApproveSelfUpdate" method="post">
+                            <input type="hidden" name="employeeId" value="@p.EmployeeId" />
+                            <input type="hidden" name="approve" value="false" />
+                            <button type="submit" class="btn btn-sm btn-warning">Từ chối</button>
+                        </form>
+                    </div>
                 </div>
-            </div>
-        }
+            }
+        </div>
     </div>
 }
 
@@ -70,12 +82,13 @@
                 <option value="Active" selected="@(ViewBag.Status == "Active")">Đang làm việc</option>
                 <option value="Probation" selected="@(ViewBag.Status == "Probation")">Đang thử việc</option>
                 <option value="OnLeave" selected="@(ViewBag.Status == "OnLeave")">Tạm nghỉ / Thai sản</option>
+                <option value="Suspended" selected="@(ViewBag.Status == "Suspended")">Tạm đình chỉ</option>
                 <option value="Resigned" selected="@(ViewBag.Status == "Resigned")">Đã nghỉ việc</option>
             </select>
         </div>
         <div class="col-md-2 d-flex gap-1">
             <button type="submit" class="btn btn-primary btn-sm w-100">Lọc</button>
-            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+            <a asp-action="Index" class="btn btn-outline-primary btn-sm">Xóa</a>
         </div>
     </div>
 </form>
@@ -86,11 +99,11 @@
             <thead>
                 <tr>
                     <th>Mã NV</th>
-                    <th>Họ và tên</th>
+                    <th>Họ và tên &amp; Học vấn</th>
                     <th>Phòng ban / Chức danh</th>
+                    <th>Ngạch - Bậc</th>
                     <th>Số CCCD (NĐ 13)</th>
                     <th>Liên hệ</th>
-                    <th>Ngày vào làm</th>
                     <th>Trạng thái</th>
                     <th class="text-end">Thao tác</th>
                 </tr>
@@ -98,7 +111,7 @@
             <tbody>
                 @if (Model.Count == 0)
                 {
-                    <tr><td colspan="8" class="text-center text-muted py-4">Không tìm thấy hồ sơ nhân sự phù hợp.</td></tr>
+                    <tr><td colspan="8" class="text-center text-secondary py-4">Không tìm thấy hồ sơ nhân sự phù hợp.</td></tr>
                 }
                 else
                 {
@@ -106,35 +119,32 @@
                     {
                         <tr>
                             <td class="fw-bold text-primary">@e.EmployeeCode</td>
-                            <td class="fw-semibold">@e.FullName</td>
-                            <td class="small">
-                                <div>@e.Department?.DepartmentName</div>
-                                <div class="text-muted">@e.Position?.PositionTitle</div>
+                            <td>
+                                <div class="fw-semibold">@e.FullName</div>
+                                <div class="small text-secondary">@e.EducationDegree @(string.IsNullOrEmpty(e.MajorName) ? "" : $"• {e.MajorName}")</div>
                             </td>
+                            <td class="small">
+                                <div class="fw-semibold">@e.Department?.DepartmentName</div>
+                                <div class="text-secondary">@e.Position?.PositionTitle</div>
+                            </td>
+                            <td><span class="badge badge-blue-soft">@e.SalaryGradeCode - Bậc @e.SalaryStepNumber</span></td>
                             <td><code>@Enc.MaskValue(e.NationalIdEncrypted, canViewSensitive)</code></td>
                             <td class="small">
                                 <div>@e.PhoneNumber</div>
-                                <div class="text-muted">@e.WorkEmail</div>
+                                <div class="text-secondary">@e.WorkEmail</div>
                             </td>
-                            <td class="small">@e.HireDate.ToString("dd/MM/yyyy")</td>
                             <td>
                                 @{
-                                    string badge = e.WorkStatus switch
-                                    {
-                                        "Active" => "bg-success",
-                                        "Probation" => "bg-info text-dark",
-                                        "OnLeave" => "bg-warning text-dark",
-                                        "Suspended" => "bg-danger",
-                                        _ => "bg-secondary"
-                                    };
+                                    string badge = e.WorkStatus == "Active" ? "badge-blue-solid"
+                                        : (e.WorkStatus == "Suspended" || e.WorkStatus == "Resigned" ? "badge-blue-outline" : "badge-blue-soft");
                                 }
                                 <span class="badge @badge">@e.WorkStatus</span>
                             </td>
                             <td class="text-end text-nowrap">
-                                <a asp-action="Details" asp-route-id="@e.EmployeeId" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+                                <a asp-action="Details" asp-route-id="@e.EmployeeId" class="btn btn-sm btn-outline-primary">Hồ sơ 360°</a>
                                 @if (User.HasClaim("Permission", $"{HrmsModules.Profile}.Edit"))
                                 {
-                                    <a asp-action="Edit" asp-route-id="@e.EmployeeId" class="btn btn-sm btn-outline-secondary">Sửa</a>
+                                    <a asp-action="Edit" asp-route-id="@e.EmployeeId" class="btn btn-sm btn-primary">Sửa</a>
                                 }
                             </td>
                         </tr>

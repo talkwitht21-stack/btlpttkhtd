@@ -11,13 +11,14 @@ using Microsoft.EntityFrameworkCore;
 namespace HRMS.Controllers
 {
     /// <summary>
-    /// Quản lý hồ sơ nhân viên 360 độ, phân quyền chỉnh sửa theo nhóm dữ liệu,
-    /// đề xuất tự cập nhật của nhân viên và mã hóa dữ liệu nhạy cảm AES-256.
+    /// Quản lý hồ sơ nhân viên 360 độ (hành chính, học vấn, ngạch bậc lương, chứng chỉ, quá trình công tác),
+    /// phân quyền chỉnh sửa theo nhóm dữ liệu, đối chiếu đề xuất tự cập nhật và mã hóa dữ liệu nhạy cảm AES-256.
     /// </summary>
     [HasPermission(HrmsModules.Profile, "View")]
     public class EmployeesController : Controller
     {
         private readonly AppDbContext _db;
+        private readonly AppJsonStore _store;
         private readonly EncryptionService _enc;
         private readonly ScopeService _scope;
         private readonly AuditService _audit;
@@ -25,10 +26,11 @@ namespace HRMS.Controllers
         private readonly IWebHostEnvironment _env;
 
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".pdf" };
-        private const long MaxUploadSize = 5 * 1024 * 1024; // 5 MB
+        private const long MaxUploadSize = 5 * 1024 * 1024;
 
         public EmployeesController(
             AppDbContext db,
+            AppJsonStore store,
             EncryptionService enc,
             ScopeService scope,
             AuditService audit,
@@ -36,6 +38,7 @@ namespace HRMS.Controllers
             IWebHostEnvironment env)
         {
             _db = db;
+            _store = store;
             _enc = enc;
             _scope = scope;
             _audit = audit;
@@ -110,6 +113,7 @@ namespace HRMS.Controllers
                 .Include(e => e.Dependents)
                 .Include(e => e.LaborContracts.OrderByDescending(c => c.StartDate))
                 .Include(e => e.RewardDisciplines.OrderByDescending(r => r.EffectiveDate))
+                .Include(e => e.PerformanceReviews.OrderByDescending(p => p.ReviewId))
                 .FirstOrDefaultAsync(e => e.EmployeeId == id);
 
             if (emp == null)
@@ -124,6 +128,15 @@ namespace HRMS.Controllers
                 await _audit.LogAsync("EMPLOYEE_VIEW_SENSITIVE", "Employees", emp.EmployeeCode, null, "Xem chi tiết trường dữ liệu nhạy cảm");
             }
 
+            var storeData = _store.Read();
+            ViewBag.WorkHistory = storeData.EmployeeWorkHistory
+                .Where(h => h.EmployeeId == emp.EmployeeId)
+                .OrderByDescending(h => h.EffectiveDate)
+                .ToList();
+            ViewBag.Certificates = storeData.Certificates
+                .Where(c => c.EmployeeId == emp.EmployeeId)
+                .OrderByDescending(c => c.IssuedDate)
+                .ToList();
             ViewBag.CanViewSensitive = canViewFull;
             ViewBag.MaskedCccd = _enc.MaskValue(emp.NationalIdEncrypted, canViewFull);
             ViewBag.MaskedBank = _enc.MaskValue(emp.BankAccountEncrypted, canViewFull);
@@ -158,7 +171,6 @@ namespace HRMS.Controllers
             ViewBag.PlainBankAccount = plainBankAccount;
             ViewBag.SocialInsuranceNumber = socialInsuranceNumber;
 
-            // Kiểm tra các trường thông tin bắt buộc (Họ tên, Số CCCD, Phòng ban, Chức danh, Ngày vào làm)
             if (string.IsNullOrWhiteSpace(input.FullName) ||
                 string.IsNullOrWhiteSpace(plainNationalId) ||
                 input.DepartmentId <= 0 ||
@@ -169,7 +181,6 @@ namespace HRMS.Controllers
                 return View(input);
             }
 
-            // Số CCCD phải đúng 12 chữ số và chưa tồn tại
             string cleanCccd = plainNationalId.Trim();
             string encCccd = _enc.Encrypt(cleanCccd);
             if (!Regex.IsMatch(cleanCccd, @"^\d{12}$") || await _db.Employees.AnyAsync(e => e.NationalIdEncrypted == encCccd))
@@ -178,7 +189,6 @@ namespace HRMS.Controllers
                 return View(input);
             }
 
-            // Độ tuổi lao động tối thiểu 18 và Mã số thuế 10 hoặc 13 chữ số
             int age = CalculateAge(input.DateOfBirth, input.HireDate);
             bool invalidTax = !string.IsNullOrWhiteSpace(input.TaxCode) && !Regex.IsMatch(input.TaxCode.Trim(), @"^(\d{10}|\d{13})$");
             if (age < 18 || invalidTax)
@@ -193,7 +203,6 @@ namespace HRMS.Controllers
                 return View(input);
             }
 
-            // Kiểm tra định dạng và dung lượng tệp đính kèm <= 5 MB
             var (avatarOk, avatarSavedPath) = await ValidateAndSaveUploadAsync(avatarFile, "avatars");
             var (docOk, docSavedPath) = await ValidateAndSaveUploadAsync(documentFile, "documents");
             if (!avatarOk || !docOk)
@@ -211,6 +220,10 @@ namespace HRMS.Controllers
                     FullName = input.FullName.Trim(),
                     DateOfBirth = input.DateOfBirth,
                     Gender = input.Gender,
+                    EducationDegree = string.IsNullOrWhiteSpace(input.EducationDegree) ? "Đại học" : input.EducationDegree.Trim(),
+                    MajorName = input.MajorName?.Trim(),
+                    SalaryGradeCode = string.IsNullOrWhiteSpace(input.SalaryGradeCode) ? "Ngạch D" : input.SalaryGradeCode.Trim(),
+                    SalaryStepNumber = input.SalaryStepNumber <= 0 ? 1 : input.SalaryStepNumber,
                     NationalIdEncrypted = encCccd,
                     NationalIdIssueDate = input.NationalIdIssueDate,
                     NationalIdIssuePlace = input.NationalIdIssuePlace?.Trim(),
@@ -241,13 +254,34 @@ namespace HRMS.Controllers
                         SocialInsuranceNumber = socialInsuranceNumber.Trim(),
                         SocialInsuranceEncrypted = _enc.Encrypt(socialInsuranceNumber.Trim()),
                         HospitalCode = "01-015",
-                        HospitalName = "Bệnh viện Đa khoa Xanh Pôn - Hà Nội"
+                        HospitalName = "Bệnh viện Đa khoa Xanh Pôn - Hà Nội",
+                        CardExpiryDate = DateTime.Today.AddYears(1)
                     });
                     await _db.SaveChangesAsync();
                 }
 
+                var dept = await _db.Departments.FindAsync(emp.DepartmentId);
+                var pos = await _db.Positions.FindAsync(emp.PositionId);
+                _store.Update(d =>
+                {
+                    int nextId = d.EmployeeWorkHistory.Count == 0 ? 1 : d.EmployeeWorkHistory.Max(x => x.Id) + 1;
+                    d.EmployeeWorkHistory.Add(new EmployeeWorkHistoryItem
+                    {
+                        Id = nextId,
+                        EmployeeId = emp.EmployeeId,
+                        EffectiveDate = emp.HireDate,
+                        EventType = "Tiếp nhận mới",
+                        DepartmentName = dept?.DepartmentName ?? "",
+                        PositionTitle = pos?.PositionTitle ?? "",
+                        SalaryGradeStep = $"{emp.SalaryGradeCode} - Bậc {emp.SalaryStepNumber}",
+                        OfficialSalary = 0m,
+                        ReferenceCode = emp.EmployeeCode,
+                        Note = "Khởi tạo hồ sơ nhân sự gốc trên hệ thống"
+                    });
+                });
+
                 await _audit.LogAsync("EMPLOYEE_CREATE", "Employees", emp.EmployeeCode, null,
-                    $"Tạo hồ sơ {emp.FullName}, DeptId={emp.DepartmentId}, PosId={emp.PositionId}");
+                    $"Tạo hồ sơ {emp.FullName}, DeptId={emp.DepartmentId}, PosId={emp.PositionId}, {emp.SalaryGradeCode}-Bậc {emp.SalaryStepNumber}");
                 await tx.CommitAsync();
 
                 TempData["Success"] = "Thêm mới hồ sơ nhân viên thành công";
@@ -261,9 +295,6 @@ namespace HRMS.Controllers
             }
         }
 
-        /// <summary>
-        /// Chỉnh sửa hồ sơ nhân viên với tách quyền cấp trường giữa nhóm Hành chính nhân sự và Tài chính/Thuế/BHXH.
-        /// </summary>
         [HttpGet]
         [HasPermission(HrmsModules.Profile, "Edit")]
         public async Task<IActionResult> Edit(int id)
@@ -308,7 +339,8 @@ namespace HRMS.Controllers
                 return View(existing);
             }
 
-            string oldSnapshot = $"Name={existing.FullName}; Dept={existing.DepartmentId}; Pos={existing.PositionId}; Tax={existing.TaxCode}";
+            string oldSnapshot = $"Name={existing.FullName}; Dept={existing.DepartmentId}; Pos={existing.PositionId}; Grade={existing.SalaryGradeCode}-{existing.SalaryStepNumber}; Tax={existing.TaxCode}";
+            bool orgOrGradeChanged = false;
 
             if (canEditAdmin)
             {
@@ -333,9 +365,18 @@ namespace HRMS.Controllers
                     return View(existing);
                 }
 
+                orgOrGradeChanged = existing.DepartmentId != input.DepartmentId ||
+                                    existing.PositionId != input.PositionId ||
+                                    existing.SalaryGradeCode != input.SalaryGradeCode ||
+                                    existing.SalaryStepNumber != input.SalaryStepNumber;
+
                 existing.FullName = input.FullName.Trim();
                 existing.DateOfBirth = input.DateOfBirth;
                 existing.Gender = input.Gender;
+                if (!string.IsNullOrWhiteSpace(input.EducationDegree)) existing.EducationDegree = input.EducationDegree.Trim();
+                existing.MajorName = input.MajorName?.Trim();
+                if (!string.IsNullOrWhiteSpace(input.SalaryGradeCode)) existing.SalaryGradeCode = input.SalaryGradeCode.Trim();
+                if (input.SalaryStepNumber > 0) existing.SalaryStepNumber = input.SalaryStepNumber;
                 existing.NationalIdEncrypted = encCccd;
                 existing.PhoneNumber = (input.PhoneNumber ?? "").Trim();
                 existing.WorkEmail = input.WorkEmail.Trim();
@@ -377,7 +418,8 @@ namespace HRMS.Controllers
                             SocialInsuranceNumber = cleanBhxh,
                             SocialInsuranceEncrypted = _enc.Encrypt(cleanBhxh),
                             HospitalCode = "01-015",
-                            HospitalName = "Bệnh viện Đa khoa Xanh Pôn"
+                            HospitalName = "Bệnh viện Đa khoa Xanh Pôn",
+                            CardExpiryDate = DateTime.Today.AddYears(1)
                         });
                     }
                     else
@@ -389,22 +431,43 @@ namespace HRMS.Controllers
             }
 
             await _db.SaveChangesAsync();
-            string newSnapshot = $"Name={existing.FullName}; Dept={existing.DepartmentId}; Pos={existing.PositionId}; Tax={existing.TaxCode}";
+
+            if (orgOrGradeChanged)
+            {
+                var dept = await _db.Departments.FindAsync(existing.DepartmentId);
+                var pos = await _db.Positions.FindAsync(existing.PositionId);
+                _store.Update(d =>
+                {
+                    int nextId = d.EmployeeWorkHistory.Count == 0 ? 1 : d.EmployeeWorkHistory.Max(x => x.Id) + 1;
+                    d.EmployeeWorkHistory.Add(new EmployeeWorkHistoryItem
+                    {
+                        Id = nextId,
+                        EmployeeId = existing.EmployeeId,
+                        EffectiveDate = DateTime.Today,
+                        EventType = "Cập nhật công tác / Ngạch bậc",
+                        DepartmentName = dept?.DepartmentName ?? "",
+                        PositionTitle = pos?.PositionTitle ?? "",
+                        SalaryGradeStep = $"{existing.SalaryGradeCode} - Bậc {existing.SalaryStepNumber}",
+                        OfficialSalary = 0m,
+                        ReferenceCode = "HS-EDIT",
+                        Note = $"Cập nhật bởi {_scope.CurrentUsername}"
+                    });
+                });
+            }
+
+            string newSnapshot = $"Name={existing.FullName}; Dept={existing.DepartmentId}; Pos={existing.PositionId}; Grade={existing.SalaryGradeCode}-{existing.SalaryStepNumber}; Tax={existing.TaxCode}";
             await _audit.LogAsync("EMPLOYEE_UPDATE", "Employees", existing.EmployeeCode, oldSnapshot, newSnapshot);
 
             TempData["Success"] = "Cập nhật hồ sơ nhân viên thành công.";
             return RedirectToAction(nameof(Details), new { id = existing.EmployeeId });
         }
 
-        /// <summary>
-        /// Chuyên viên nhân sự xác nhận phê duyệt đề xuất cập nhật thông tin cá nhân từ nhân viên.
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         [HasPermission(HrmsModules.Profile, "Edit")]
         public async Task<IActionResult> ApproveSelfUpdate(int employeeId, bool approve)
         {
-            var emp = await _db.Employees.FindAsync(employeeId);
+            var emp = await _db.Employees.Include(e => e.UserAccount).FirstOrDefaultAsync(e => e.EmployeeId == employeeId);
             if (emp == null || string.IsNullOrEmpty(emp.PendingProfileJson))
             {
                 return RedirectToAction(nameof(Index));
@@ -421,6 +484,10 @@ namespace HRMS.Controllers
                 emp.PendingProfileJson = null;
                 await _db.SaveChangesAsync();
 
+                if (emp.UserAccount != null)
+                {
+                    await _notify.SendAsync(emp.UserAccount.Username, "Phê duyệt cập nhật thông tin cá nhân", "Bộ phận Nhân sự đã xác nhận và cập nhật đề xuất thay đổi thông tin liên hệ của bạn.");
+                }
                 await _audit.LogAsync("EMPLOYEE_APPROVE_SELF_UPDATE", "Employees", emp.EmployeeCode, oldVal,
                     $"Phone={emp.PhoneNumber}; Addr={emp.Address}; Marital={emp.MaritalStatus}");
                 TempData["Success"] = $"Đã phê duyệt và cập nhật thông tin cá nhân cho {emp.FullName}.";
@@ -429,15 +496,16 @@ namespace HRMS.Controllers
             {
                 emp.PendingProfileJson = null;
                 await _db.SaveChangesAsync();
+                if (emp.UserAccount != null)
+                {
+                    await _notify.SendAsync(emp.UserAccount.Username, "Từ chối cập nhật thông tin cá nhân", "Đề xuất thay đổi thông tin liên hệ chưa đủ chứng từ xác thực.");
+                }
                 TempData["Warning"] = $"Đã từ chối đề xuất cập nhật thông tin cá nhân của {emp.FullName}.";
             }
 
             return RedirectToAction(nameof(Index));
         }
 
-        /// <summary>
-        /// Không cho phép xóa vật lý hồ sơ nhân viên đã phát sinh hợp đồng, chấm công hoặc bảng lương.
-        /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         [HasPermission(HrmsModules.Profile, "Delete")]
@@ -480,7 +548,6 @@ namespace HRMS.Controllers
                     maxSeq = seq;
                 }
             }
-            // Cũng đảm bảo không trùng thứ tự toàn cục
             int totalAll = await _db.Employees.CountAsync();
             int next = Math.Max(maxSeq + 1, totalAll + 1);
             return $"{prefix}{next:D4}";
@@ -518,6 +585,7 @@ namespace HRMS.Controllers
         {
             ViewBag.Departments = await _db.Departments.Where(d => d.DepartmentStatus == "Active").OrderBy(d => d.DepartmentCode).ToListAsync();
             ViewBag.Positions = await _db.Positions.OrderBy(p => p.PositionTitle).ToListAsync();
+            ViewBag.SalaryGrades = _store.Read().SalaryGrades;
         }
     }
 }

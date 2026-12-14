@@ -1,17 +1,47 @@
 @model List<InsuranceProfile>
 @{
-    ViewData["Title"] = "Quản lý sổ BHXH & Giải quyết chế độ";
+    ViewData["Title"] = "Quản lý sổ BHXH, thẻ BHYT & Giải quyết chế độ";
     var withoutProfile = ViewBag.EmployeesWithoutProfile as List<Employee> ?? new();
+    var expiringCards = ViewBag.ExpiringCards as List<InsuranceProfile> ?? new();
     var allEmps = ViewBag.AllActiveEmployees as List<Employee> ?? new();
     var claims = ViewBag.Claims as List<InsuranceClaimItem> ?? new();
+    var prm = ViewBag.Params as PayrollParametersDto ?? new PayrollParametersDto();
+    bool canApproveClaim = ViewBag.CanApproveClaim == true;
 }
 
-<h4 class="fw-bold mb-3">Quản lý Sổ BHXH &amp; Thẻ BHYT — Giải quyết Chế độ BHXH</h4>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Sổ BHXH, Thẻ BHYT &amp; Giải quyết Chế độ BHXH</h4>
+        <div class="small text-secondary">Theo dõi sổ BHXH 10 số, cảnh báo gia hạn thẻ BHYT và đối soát thanh toán chế độ Ốm đau / Thai sản / Dưỡng sức.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <form asp-action="AutoSuggestClaims" method="post">
+            <button type="submit" class="btn btn-sm btn-primary">Quét đơn ốm đau / thai sản &amp; Lập chế độ</button>
+        </form>
+        <a asp-action="Adjustments" class="btn btn-sm btn-outline-primary">Bảng biến động &amp; Trích nộp 32%</a>
+    </div>
+</div>
+
+@if (expiringCards.Count > 0)
+{
+    <div class="alert alert-warning py-2 small">
+        <strong>Cảnh báo gia hạn thẻ BHYT:</strong> Có <strong>@expiringCards.Count</strong> thẻ BHYT đã hết hạn hoặc sẽ hết hạn trong 30 ngày tới:
+        @string.Join(", ", expiringCards.Select(c => $"{c.Employee?.EmployeeCode} - {c.Employee?.FullName} (Hạn: {c.CardExpiryDate?.ToString("dd/MM/yyyy")})"))
+    </div>
+}
+
+@if (withoutProfile.Count > 0)
+{
+    <div class="alert alert-primary py-2 small">
+        <strong>Nhân sự chưa có sổ BHXH trên hệ thống (@withoutProfile.Count):</strong>
+        @string.Join(", ", withoutProfile.Select(e => $"{e.EmployeeCode} - {e.FullName}"))
+    </div>
+}
 
 <div class="row g-3 mb-4">
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
-            <div class="card-header bg-white fw-bold">1. Khai báo / Cập nhật Sổ BHXH (10 chữ số) &amp; Nơi KCB</div>
+            <div class="card-header bg-white fw-bold">1. Khai báo / Gia hạn Sổ BHXH (10 chữ số) &amp; Thẻ BHYT</div>
             <div class="card-body">
                 <form asp-action="SaveProfile" method="post" class="row g-2">
                     <div class="col-md-6">
@@ -31,16 +61,20 @@
                         <label class="form-label small fw-semibold">Số thẻ BHYT</label>
                         <input type="text" name="healthCardNumber" value="DN4010123456799" class="form-control form-control-sm" />
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Hạn sử dụng thẻ BHYT</label>
+                        <input type="date" name="cardExpiryDate" value="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
                         <label class="form-label small fw-semibold">Mã nơi KCB</label>
                         <input type="text" name="hospitalCode" value="01-015" class="form-control form-control-sm" required />
                     </div>
-                    <div class="col-md-5">
-                        <label class="form-label small fw-semibold">Tên bệnh viện KCB</label>
+                    <div class="col-md-12">
+                        <label class="form-label small fw-semibold">Tên cơ sở KCB ban đầu</label>
                         <input type="text" name="hospitalName" value="BV Đa khoa Xanh Pôn" class="form-control form-control-sm" />
                     </div>
                     <div class="col-12 text-end mt-2">
-                        <button type="submit" class="btn btn-primary btn-sm">Lưu hồ sơ sổ BHXH</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Lưu hồ sơ Sổ BHXH &amp; Thẻ BHYT</button>
                     </div>
                 </form>
             </div>
@@ -49,7 +83,7 @@
 
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
-            <div class="card-header bg-white fw-bold">2. Giải quyết Chế độ Ốm đau / Thai sản / Dưỡng sức</div>
+            <div class="card-header bg-white fw-bold">2. Lập Hồ sơ Giải quyết Chế độ BHXH</div>
             <div class="card-body">
                 <form asp-action="CreateClaim" method="post" class="row g-2">
                     <div class="col-md-6">
@@ -64,26 +98,29 @@
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Loại chế độ BHXH</label>
                         <select name="regimeType" class="form-select form-select-sm">
-                            <option value="Ốm đau">Chế độ Ốm đau</option>
-                            <option value="Thai sản">Chế độ Thai sản</option>
-                            <option value="Dưỡng sức">Dưỡng sức phục hồi sức khỏe</option>
+                            <option value="Ốm đau">Chế độ Ốm đau (75% mức đóng / 24 ngày x ngày)</option>
+                            <option value="Thai sản">Chế độ Thai sản (100% mức đóng BHXH / tháng)</option>
+                            <option value="Dưỡng sức">Dưỡng sức phục hồi sức khỏe (30% x @prm.BhxhReferenceLevel.ToString("N0") x ngày)</option>
                         </select>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label small fw-semibold">Từ ngày</label>
                         <input type="date" name="fromDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-semibold">Số ngày</label>
-                        <input type="number" name="days" value="5" class="form-control form-control-sm" required />
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Đến ngày</label>
+                        <input type="date" name="toDate" value="@DateTime.Today.AddDays(4).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
                     </div>
-                    <div class="col-md-5">
-                        <label class="form-label small fw-semibold">Trợ cấp dự kiến (VND)</label>
-                        <input type="number" name="allowanceAmount" value="3500000" class="form-control form-control-sm" required />
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Số ngày nghỉ hưởng</label>
+                        <input type="number" name="days" value="5" min="1" class="form-control form-control-sm" required />
                     </div>
-                    <input type="hidden" name="toDate" value="@DateTime.Today.AddDays(5).ToString("yyyy-MM-dd")" />
+                    <div class="col-md-12">
+                        <label class="form-label small fw-semibold">Trợ cấp dự kiến (Để 0 để tự động tính theo công thức luật định)</label>
+                        <input type="number" name="allowanceAmount" value="0" min="0" class="form-control form-control-sm" />
+                    </div>
                     <div class="col-12 text-end mt-2">
-                        <button type="submit" class="btn btn-success btn-sm">Lập hồ sơ chế độ</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Lập hồ sơ chế độ BHXH</button>
                     </div>
                 </form>
             </div>
@@ -92,26 +129,36 @@
 </div>
 
 <div class="row g-3">
-    <div class="col-lg-7">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-bold">Danh sách Sổ BHXH &amp; Thẻ BHYT Hiện hành (@Model.Count)</div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Danh sách Sổ BHXH &amp; Thời hạn Thẻ BHYT (@Model.Count)</div>
             <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
+                <table class="table table-sm table-hover align-middle mb-0">
                     <thead>
                         <tr>
                             <th>Nhân viên</th>
                             <th>Mã số BHXH</th>
-                            <th>Số thẻ BHYT</th>
+                            <th>Số thẻ BHYT &amp; Hạn</th>
                             <th>Nơi KCB ban đầu</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var p in Model)
                         {
-                            <tr>
-                                <td class="fw-semibold">@p.Employee?.EmployeeCode - @p.Employee?.FullName</td>
+                            bool isExpiring = p.CardExpiryDate.HasValue && p.CardExpiryDate.Value <= DateTime.Today.AddDays(30);
+                            <tr class="@(isExpiring ? "table-warning" : "")">
+                                <td class="fw-semibold small">@p.Employee?.EmployeeCode - @p.Employee?.FullName</td>
                                 <td><code>@p.SocialInsuranceNumber</code></td>
-                                <td class="small">@p.HealthCardNumber</td>
+                                <td class="small">
+                                    <div>@p.HealthCardNumber</div>
+                                    <div class="@(isExpiring ? "fw-bold text-primary" : "text-secondary")">
+                                        Hạn: @(p.CardExpiryDate?.ToString("dd/MM/yyyy") ?? "Chưa cập nhật")
+                                        @if (isExpiring)
+                                        {
+                                            <span class="badge badge-blue-outline ms-1">Sắp/Đã hết hạn</span>
+                                        }
+                                    </div>
+                                </td>
                                 <td class="small">@p.HospitalCode - @p.HospitalName</td>
                             </tr>
                         }
@@ -121,25 +168,61 @@
         </div>
     </div>
 
-    <div class="col-lg-5">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-bold">Hồ sơ Giải quyết Chế độ BHXH</div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Hồ sơ Giải quyết &amp; Đối soát Thanh toán Chế độ BHXH (@claims.Count)</div>
             <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
+                <table class="table table-sm table-hover align-middle mb-0">
                     <thead>
                         <tr>
                             <th>Nhân viên</th>
-                            <th>Chế độ</th>
-                            <th class="text-end">Trợ cấp</th>
+                            <th>Chế độ &amp; Thời gian</th>
+                            <th class="text-end">Trợ cấp (VND)</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Duyệt / Đối soát</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var c in claims)
                         {
                             <tr>
-                                <td class="small fw-semibold">@c.EmployeeName</td>
-                                <td><span class="badge bg-info-subtle text-dark border">@c.RegimeType (@c.Days ngày)</span></td>
-                                <td class="text-end fw-bold">@c.AllowanceAmount.ToString("N0")</td>
+                                <td class="small fw-semibold">
+                                    @c.EmployeeName
+                                    @if (!string.IsNullOrEmpty(c.SocialInsuranceNumber))
+                                    {
+                                        <div class="text-secondary">Sổ: <code>@c.SocialInsuranceNumber</code></div>
+                                    }
+                                </td>
+                                <td class="small">
+                                    <span class="badge badge-blue-soft">@c.RegimeType (@c.Days ngày)</span>
+                                    <div class="text-secondary">@c.FromDate.ToString("dd/MM") – @c.ToDate.ToString("dd/MM/yyyy")</div>
+                                </td>
+                                <td class="text-end fw-bold text-primary">@c.AllowanceAmount.ToString("N0")</td>
+                                <td>
+                                    <span class="badge @(c.Status == "Đã đối soát thanh toán" ? "badge-blue-solid" : c.Status == "Từ chối" ? "badge-blue-outline" : "badge-blue-soft")">@c.Status</span>
+                                    @if (!string.IsNullOrEmpty(c.RejectReason))
+                                    {
+                                        <div class="small text-secondary">@c.RejectReason</div>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @if (canApproveClaim && c.Status != "Đã đối soát thanh toán" && c.Status != "Từ chối")
+                                    {
+                                        <div class="d-inline-flex gap-1">
+                                            <form asp-action="DecideClaim" method="post">
+                                                <input type="hidden" name="id" value="@c.Id" />
+                                                <input type="hidden" name="approve" value="true" />
+                                                <button type="submit" class="btn btn-sm btn-primary">@(c.Status == "Đã duyệt hồ sơ BHXH" ? "Đối soát chi trả" : "Duyệt hồ sơ")</button>
+                                            </form>
+                                            <form asp-action="DecideClaim" method="post">
+                                                <input type="hidden" name="id" value="@c.Id" />
+                                                <input type="hidden" name="approve" value="false" />
+                                                <input type="hidden" name="rejectReason" value="Chưa đủ chứng từ theo quy định BHXH" />
+                                                <button type="submit" class="btn btn-sm btn-warning">Từ chối</button>
+                                            </form>
+                                        </div>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>

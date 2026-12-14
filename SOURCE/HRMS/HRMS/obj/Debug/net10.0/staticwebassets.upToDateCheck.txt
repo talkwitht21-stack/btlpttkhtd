@@ -1,2 +1,0 @@
-wwwroot\css\site.css
-E:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\wwwroot\css\site.css

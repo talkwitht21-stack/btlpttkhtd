@@ -1,8 +1,10 @@
 @model Department
 @{
-    ViewData["Title"] = "Cơ cấu tổ chức & Định biên";
+    ViewData["Title"] = "Thiết lập cơ cấu tổ chức";
     var allDepts = ViewBag.AllDepartments as List<Department> ?? new();
     var activeEmps = ViewBag.ActiveEmployees as List<Employee> ?? new();
+    var orgHistory = ViewBag.OrgHistory as List<OrgHistoryItem> ?? new();
+    var grades = ViewBag.SalaryGrades as List<SalaryGradeItem> ?? new();
 
     async Task RenderTree(int? parentId)
     {
@@ -14,21 +16,21 @@
                 int empCount = node.Employees.Count(e => e.WorkStatus != "Resigned");
                 bool isSelected = Model.DepartmentId == node.DepartmentId && ViewBag.IsNewMode != true;
                 <li class="my-2">
-                    <div class="d-flex align-items-center justify-content-between p-2 rounded border @(isSelected ? "bg-primary-subtle border-primary" : "bg-white")">
-                        <a asp-action="Index" asp-route-selectedId="@node.DepartmentId" class="text-decoration-none text-dark flex-grow-1">
-                            <span class="badge bg-secondary me-1">Cấp @node.HierarchyLevel</span>
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded border @(isSelected ? "bg-light border-primary" : "bg-white")">
+                        <a asp-action="Index" asp-route-selectedId="@node.DepartmentId" class="text-decoration-none text-primary flex-grow-1">
+                            <span class="badge badge-blue-soft me-1">Cấp @node.HierarchyLevel</span>
                             <strong>@node.DepartmentCode</strong> - @node.DepartmentName
                             @if (node.DepartmentStatus != "Active")
                             {
-                                <span class="badge bg-danger ms-1">Ngừng hoạt động</span>
+                                <span class="badge badge-blue-outline ms-1">Ngừng hoạt động</span>
                             }
-                            <div class="small text-muted">
-                                Trưởng ĐV: @(node.ManagerEmployee?.FullName ?? "Chưa bổ nhiệm") • Quân số: <strong>@empCount</strong>
+                            <div class="small text-secondary">
+                                TTCP: <code>@node.CostCenterCode</code> • Trưởng ĐV: @(node.ManagerEmployee?.FullName ?? "Chưa bổ nhiệm") • Quân số: <strong>@empCount</strong>
                             </div>
                         </a>
                         @if (node.HierarchyLevel < 6 && node.DepartmentStatus == "Active")
                         {
-                            <a asp-action="Index" asp-route-parentForNew="@node.DepartmentId" class="btn btn-sm btn-outline-primary ms-2" title="Thêm đơn vị con">
+                            <a asp-action="Index" asp-route-parentForNew="@node.DepartmentId" class="btn btn-sm btn-outline-primary ms-2">
                                 + Đơn vị con
                             </a>
                         }
@@ -40,35 +42,38 @@
     }
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
-        <h4 class="fw-bold mb-0">Cơ cấu Tổ chức &amp; Định biên Nhân sự</h4>
-        <div class="text-muted small">Cây phân cấp tối đa 6 cấp • Tự đồng bộ tuyến duyệt đơn khi thay đổi Trưởng đơn vị</div>
+        <h4 class="fw-bold mb-0">Thiết lập Cơ cấu Tổ chức &amp; Trung tâm Chi phí</h4>
+        <div class="text-secondary small">Cây phân cấp tối đa 6 cấp • Mã trung tâm chi phí kế toán • Vùng lương &amp; Tọa độ chấm công GPS</div>
     </div>
-    <a asp-action="Index" asp-route-selectedId="0" class="btn btn-sm btn-primary">
-        Thêm đơn vị mới
-    </a>
+    <div class="d-flex gap-2">
+        <a asp-action="QuotaAndGrades" class="btn btn-sm btn-outline-primary">
+            Quản lý Định biên &amp; Ngạch bậc lương
+        </a>
+        <a asp-action="Index" asp-route-selectedId="0" class="btn btn-sm btn-primary">
+            Thêm đơn vị mới
+        </a>
+    </div>
 </div>
 
-<div class="row g-3">
-    <!-- Cột trái: Sơ đồ cây tổ chức -->
+<div class="row g-3 mb-3">
     <div class="col-lg-5">
-        <div class="card shadow-sm p-3 org-tree">
-            <h6 class="fw-bold border-bottom pb-2">Sơ đồ Cây Tổ chức Doanh nghiệp</h6>
+        <div class="card shadow-sm p-3 org-tree h-100">
+            <h6 class="fw-bold border-bottom pb-2 text-primary">Sơ đồ Cây Tổ chức Doanh nghiệp</h6>
             @{ await RenderTree(null); }
         </div>
     </div>
 
-    <!-- Cột phải: Chi tiết đơn vị & Định biên chức danh -->
     <div class="col-lg-7">
         <div class="card shadow-sm mb-3">
-            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
                 <span>@(Model.DepartmentId == 0 ? "Thêm mới Đơn vị / Phòng ban" : $"Thông tin đơn vị: {Model.DepartmentName}")</span>
                 @if (Model.DepartmentId > 0 && Model.DepartmentStatus == "Active")
                 {
                     <form asp-action="Deactivate" method="post" onsubmit="return confirm('Xác nhận chuyển đơn vị này sang trạng thái Ngừng hoạt động?');">
                         <input type="hidden" name="departmentId" value="@Model.DepartmentId" />
-                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                        <button type="submit" class="btn btn-sm btn-warning">
                             Ngừng hoạt động
                         </button>
                     </form>
@@ -77,13 +82,40 @@
             <div class="card-body">
                 <form asp-action="Save" method="post" class="row g-2">
                     <input type="hidden" asp-for="DepartmentId" />
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Mã đơn vị <span class="text-danger">*</span></label>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Mã đơn vị *</label>
                         <input asp-for="DepartmentCode" class="form-control form-control-sm" placeholder="VD: PB-CNTT" />
                     </div>
-                    <div class="col-md-8">
-                        <label class="form-label small fw-semibold">Tên đơn vị <span class="text-danger">*</span></label>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Tên đơn vị *</label>
                         <input asp-for="DepartmentName" class="form-control form-control-sm" placeholder="Nhập tên đơn vị..." />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Phân loại cấp</label>
+                        <select asp-for="UnitType" class="form-select form-select-sm">
+                            <option value="Company">Công ty / Pháp nhân</option>
+                            <option value="Branch">Chi nhánh / VPĐD</option>
+                            <option value="Division">Khối chuyên môn</option>
+                            <option value="Department">Phòng ban</option>
+                            <option value="Team">Bộ phận / Đội dự án</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Mã Trung tâm chi phí</label>
+                        <input asp-for="CostCenterCode" class="form-control form-control-sm" placeholder="CC-TECH" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Vùng lương tối thiểu</label>
+                        <select asp-for="RegionZone" class="form-select form-select-sm">
+                            <option value="Vùng I">Vùng I (5.310.000 VND)</option>
+                            <option value="Vùng II">Vùng II (4.730.000 VND)</option>
+                            <option value="Vùng III">Vùng III (4.140.000 VND)</option>
+                            <option value="Vùng IV">Vùng IV (3.700.000 VND)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Ngày hiệu lực</label>
+                        <input asp-for="EffectiveDate" type="date" class="form-control form-control-sm" />
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Đơn vị trực thuộc (Cha)</label>
@@ -105,14 +137,24 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Ngày hiệu lực</label>
-                        <input asp-for="EffectiveDate" type="date" class="form-control form-control-sm" />
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Vĩ độ GPS</label>
+                        <input asp-for="OfficeLatitude" type="number" step="0.0001" class="form-control form-control-sm" />
                     </div>
-                    <div class="col-md-8 d-flex align-items-end justify-content-end">
-                        <button type="submit" class="btn btn-primary btn-sm px-4">
-                            Lưu thông tin đơn vị
-                        </button>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Kinh độ GPS</label>
+                        <input asp-for="OfficeLongitude" type="number" step="0.0001" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Bán kính GPS (m)</label>
+                        <input asp-for="AllowedRadiusMeters" type="number" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Dải IP Wi-Fi</label>
+                        <input asp-for="AllowedWifiIpPrefix" class="form-control form-control-sm" placeholder="192.168." />
+                    </div>
+                    <div class="col-12 text-end mt-2">
+                        <button type="submit" class="btn btn-primary btn-sm px-4">Lưu thông tin đơn vị</button>
                     </div>
                 </form>
             </div>
@@ -121,8 +163,9 @@
         @if (Model.DepartmentId > 0)
         {
             <div class="card shadow-sm">
-                <div class="card-header bg-white fw-bold">
-                    Danh mục Chức danh &amp; Định biên Nhân sự thuộc @Model.DepartmentName
+                <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                    <span>Chức danh &amp; Định biên thuộc @Model.DepartmentName</span>
+                    <a asp-action="QuotaAndGrades" class="small text-decoration-none">Xem cân đối toàn công ty</a>
                 </div>
                 <div class="card-body">
                     <form asp-action="SavePosition" method="post" class="row g-2 align-items-end mb-3 pb-3 border-bottom">
@@ -130,35 +173,44 @@
                         <input type="hidden" name="departmentId" value="@Model.DepartmentId" />
                         <div class="col-md-2">
                             <label class="form-label small">Mã CD</label>
-                            <input type="text" name="positionCode" class="form-control form-control-sm" placeholder="CD-BA" required />
+                            <input type="text" name="positionCode" class="form-control form-control-sm" placeholder="CD-PT" required />
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small">Tên chức danh</label>
-                            <input type="text" name="positionTitle" class="form-control form-control-sm" placeholder="Chuyên viên Phân tích" required />
+                            <input type="text" name="positionTitle" class="form-control form-control-sm" placeholder="Chuyên viên nghiệp vụ" required />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Ngạch chuẩn</label>
+                            <select name="defaultSalaryGrade" class="form-select form-select-sm">
+                                @foreach (var g in grades)
+                                {
+                                    <option value="@g.GradeCode">@g.GradeCode</option>
+                                }
+                            </select>
                         </div>
                         <div class="col-md-2">
                             <label class="form-label small">Định biên</label>
                             <input type="number" name="headcountLimit" value="3" min="1" class="form-control form-control-sm" required />
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label small">Lương Min</label>
-                            <input type="number" name="minSalary" value="12000000" class="form-control form-control-sm" required />
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label small">Lương Max</label>
-                            <input type="number" name="maxSalary" value="25000000" class="form-control form-control-sm" required />
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">Nhóm trình độ (Trần thử việc BLLĐ)</label>
+                            <label class="form-label small">Nhóm TĐ</label>
                             <select name="educationLevel" class="form-select form-select-sm">
-                                <option value="CollegeOrAbove">Cao đẳng / Đại học trở lên (Tối đa 60 ngày)</option>
-                                <option value="Manager">Quản lý doanh nghiệp (Tối đa 180 ngày)</option>
-                                <option value="Intermediate">Trung cấp / CNKT (Tối đa 30 ngày)</option>
-                                <option value="Other">Lao động phổ thông khác (Tối đa 6 ngày)</option>
+                                <option value="CollegeOrAbove">ĐH/CĐ (60N)</option>
+                                <option value="Manager">Quản lý (180N)</option>
+                                <option value="Intermediate">Trung cấp (30N)</option>
+                                <option value="Other">Khác (6N)</option>
                             </select>
                         </div>
-                        <div class="col-md-6 text-end">
-                            <button type="submit" class="btn btn-sm btn-outline-primary">Thêm chức danh &amp; định biên</button>
+                        <div class="col-md-4">
+                            <label class="form-label small">Lương tối thiểu</label>
+                            <input type="number" name="minSalary" value="12000000" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Lương tối đa</label>
+                            <input type="number" name="maxSalary" value="25000000" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Thêm chức danh &amp; định biên</button>
                         </div>
                     </form>
 
@@ -168,9 +220,10 @@
                                 <tr>
                                     <th>Mã</th>
                                     <th>Chức danh</th>
+                                    <th>Ngạch</th>
                                     <th>Quân số / Định biên</th>
                                     <th>Dải lương</th>
-                                    <th class="text-end">Cập nhật định biên</th>
+                                    <th class="text-end">Định biên</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -180,8 +233,9 @@
                                     <tr>
                                         <td><code>@p.PositionCode</code></td>
                                         <td class="fw-semibold">@p.PositionTitle</td>
+                                        <td><span class="badge badge-blue-soft">@p.DefaultSalaryGrade</span></td>
                                         <td>
-                                            <span class="badge @(currentCount >= p.HeadcountLimit ? "bg-warning text-dark" : "bg-success")">
+                                            <span class="badge @(currentCount >= p.HeadcountLimit ? "badge-blue-outline" : "badge-blue-solid")">
                                                 @currentCount / @p.HeadcountLimit
                                             </span>
                                         </td>
@@ -192,11 +246,12 @@
                                                 <input type="hidden" name="departmentId" value="@Model.DepartmentId" />
                                                 <input type="hidden" name="positionCode" value="@p.PositionCode" />
                                                 <input type="hidden" name="positionTitle" value="@p.PositionTitle" />
+                                                <input type="hidden" name="defaultSalaryGrade" value="@p.DefaultSalaryGrade" />
                                                 <input type="hidden" name="minSalary" value="@p.MinSalary" />
                                                 <input type="hidden" name="maxSalary" value="@p.MaxSalary" />
                                                 <input type="hidden" name="educationLevel" value="@p.EducationLevel" />
                                                 <input type="number" name="headcountLimit" value="@p.HeadcountLimit" min="0" class="form-control form-control-sm" style="width:70px;" />
-                                                <button type="submit" class="btn btn-sm btn-outline-secondary">Lưu</button>
+                                                <button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button>
                                             </form>
                                         </td>
                                     </tr>
@@ -207,5 +262,36 @@
                 </div>
             </div>
         }
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header fw-bold">Lịch sử Thay đổi Cơ cấu Tổ chức theo Ngày hiệu lực</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Ngày hiệu lực</th>
+                    <th>Mã đơn vị</th>
+                    <th>Tên đơn vị</th>
+                    <th>Loại biến động</th>
+                    <th>Nội dung chi tiết</th>
+                    <th>Người thực hiện</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in orgHistory)
+                {
+                    <tr>
+                        <td class="small fw-semibold">@h.EffectiveDate.ToString("dd/MM/yyyy")</td>
+                        <td><code>@h.DepartmentCode</code></td>
+                        <td class="fw-semibold">@h.DepartmentName</td>
+                        <td><span class="badge badge-blue-soft">@h.ChangeType</span></td>
+                        <td class="small">@h.ChangeSummary</td>
+                        <td class="small text-secondary">@h.ActorUsername</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 </div>

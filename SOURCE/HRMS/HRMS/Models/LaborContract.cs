@@ -5,7 +5,6 @@ namespace HRMS.Models
 {
     /// <summary>
     /// Hợp đồng lao động và Phụ lục hợp đồng theo Bộ luật Lao động 2019.
-    /// Ràng buộc pháp lý: Lương thử việc tối thiểu 85% lương chính thức; tối đa 02 HĐLĐ xác định thời hạn liên tiếp.
     /// </summary>
     [Table("LaborContracts")]
     public class LaborContract
@@ -27,10 +26,6 @@ namespace HRMS.Models
         [Display(Name = "Số hợp đồng")]
         public string ContractNumber { get; set; } = "";
 
-        /// <summary>
-        /// Loại hợp đồng: Probation (Thử việc), FixedTerm (Xác định thời hạn),
-        /// Indefinite (Không xác định thời hạn), Appendix (Phụ lục hợp đồng).
-        /// </summary>
         [Required]
         [StringLength(30)]
         [Display(Name = "Loại hợp đồng")]
@@ -69,6 +64,10 @@ namespace HRMS.Models
         [Display(Name = "Bản scan HĐLĐ")]
         public string? ScanFilePath { get; set; }
 
+        [StringLength(500)]
+        [Display(Name = "Đánh giá tái ký / gia hạn")]
+        public string? RenewalEvaluationNote { get; set; }
+
         [Display(Name = "Nhãn cảnh báo sắp hết hạn")]
         public bool IsExpiringSoon { get; set; }
 
@@ -76,10 +75,6 @@ namespace HRMS.Models
         [Display(Name = "Lý do từ chối")]
         public string? RejectReason { get; set; }
 
-        /// <summary>
-        /// Trạng thái: Draft (Bản nháp), PendingApproval (Chờ duyệt), Active (Đang hiệu lực),
-        /// ExpiringSoon (Sắp hết hạn), Expired (Hết hiệu lực), Terminated (Đã chấm dứt), Rejected (Bị từ chối).
-        /// </summary>
         [Required]
         [StringLength(25)]
         [Display(Name = "Trạng thái hợp đồng")]

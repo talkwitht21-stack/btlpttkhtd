@@ -188,5 +188,6 @@ E:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\obj\Debug\net10.0\ref\HR
 E:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\bin\Debug\net10.0\System.Formats.Asn1.dll
 E:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\bin\Debug\net10.0\System.Security.Cryptography.Pkcs.dll
 E:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\bin\Debug\net10.0\runtimes\win\lib\net10.0\System.Security.Cryptography.Pkcs.dll
-E:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\obj\Debug\net10.0\compressed\1oienss80q-{0}-6gbuq7zu8q-6gbuq7zu8q.gz
-E:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
+e:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\bin\Debug\net10.0\App_Data\system_store.json
+e:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\obj\Debug\net10.0\HRMS.sourcelink.json
+e:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\obj\Debug\net10.0\compressed\1oienss80q-{0}-8cfffwd5ns-8cfffwd5ns.gz

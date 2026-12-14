@@ -1,3 +1,4 @@
+using System.Text.Json;
 using HRMS.Data;
 using HRMS.Models;
 using HRMS.Security;
@@ -9,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 namespace HRMS.Controllers
 {
     /// <summary>
-    /// Lập và phê duyệt yêu cầu tuyển dụng, kiểm tra định biên nhân sự theo vị trí chức danh và mã hóa khung lương.
+    /// Lập và phê duyệt yêu cầu tuyển dụng, đính kèm tờ trình vượt định biên, chọn nhân sự thay thế,
+    /// gửi lại bản nháp và theo dõi tiến độ tuyển thực tế so với chỉ tiêu.
     /// </summary>
     [HasPermission(HrmsModules.Recruitment, "View")]
     public class RecruitmentRequestsController : Controller
@@ -20,6 +22,7 @@ namespace HRMS.Controllers
         private readonly ScopeService _scope;
         private readonly AuditService _audit;
         private readonly NotificationService _notify;
+        private readonly IWebHostEnvironment _env;
 
         public RecruitmentRequestsController(
             AppDbContext db,
@@ -27,7 +30,8 @@ namespace HRMS.Controllers
             EncryptionService enc,
             ScopeService scope,
             AuditService audit,
-            NotificationService notify)
+            NotificationService notify,
+            IWebHostEnvironment env)
         {
             _db = db;
             _store = store;
@@ -35,17 +39,29 @@ namespace HRMS.Controllers
             _scope = scope;
             _audit = audit;
             _notify = notify;
+            _env = env;
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? status, int? departmentId)
         {
-            var list = await _db.RecruitmentRequests
+            var query = _db.RecruitmentRequests
                 .Include(r => r.Position).ThenInclude(p => p!.Department)
                 .Include(r => r.RequestedByEmployee)
                 .Include(r => r.ApprovedByEmployee)
-                .OrderByDescending(r => r.RecruitmentRequestId)
-                .ToListAsync();
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                query = query.Where(r => r.RequestStatus == status);
+            }
+
+            if (departmentId.HasValue)
+            {
+                query = query.Where(r => r.Position != null && r.Position.DepartmentId == departmentId.Value);
+            }
+
+            var list = await query.OrderByDescending(r => r.RecruitmentRequestId).ToListAsync();
 
             var positions = await _db.Positions
                 .Include(p => p.Department)
@@ -53,7 +69,14 @@ namespace HRMS.Controllers
                 .OrderBy(p => p.PositionTitle)
                 .ToListAsync();
 
+            ViewBag.Status = status;
+            ViewBag.DepartmentId = departmentId;
+            ViewBag.Departments = await _db.Departments.Where(d => d.DepartmentStatus == "Active").OrderBy(d => d.DepartmentName).ToListAsync();
             ViewBag.Positions = positions;
+            ViewBag.ResignedOrLeavingEmployees = await _db.Employees
+                .Where(e => e.WorkStatus == "Resigned" || e.LeaveRequests.Any(l => l.RequestType == "Resignation" && l.RequestStatus != "Rejected"))
+                .OrderBy(e => e.FullName)
+                .ToListAsync();
             ViewBag.MinRegionalWage = _store.Read().Parameters.RegionalMinWage;
             ViewBag.IsHr = _scope.IsHrRole;
             ViewBag.IsHrDirector = _scope.IsHrDirector;
@@ -65,20 +88,34 @@ namespace HRMS.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [HasPermission(HrmsModules.Recruitment, "Create")]
-        public async Task<IActionResult> Create(RecruitmentRequest input, string submitMode = "Submit")
+        public async Task<IActionResult> Create(RecruitmentRequest input, IFormFile? proposalFile, string submitMode = "Submit")
         {
             int requesterId = _scope.CurrentEmployeeId
                 ?? (await _db.Employees.Select(e => e.EmployeeId).FirstAsync());
 
             string nextCode = $"YCTD-{DateTime.Today.Year}-{(await _db.RecruitmentRequests.CountAsync() + 1):D3}";
 
-            // Lưu bản nháp phiếu yêu cầu tuyển dụng
+            if (proposalFile != null && proposalFile.Length > 0)
+            {
+                string ext = Path.GetExtension(proposalFile.FileName).ToLowerInvariant();
+                string[] allowed = { ".pdf", ".jpg", ".jpeg", ".png", ".docx" };
+                if (proposalFile.Length <= 5 * 1024 * 1024 && allowed.Contains(ext))
+                {
+                    string dir = Path.Combine(_env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot"), "uploads", "recruitment");
+                    Directory.CreateDirectory(dir);
+                    string fname = $"{Guid.NewGuid():N}{ext}";
+                    using var stream = new FileStream(Path.Combine(dir, fname), FileMode.Create);
+                    await proposalFile.CopyToAsync(stream);
+                    input.ProposalFilePath = $"/uploads/recruitment/{fname}";
+                }
+            }
+
             if (submitMode == "Draft")
             {
                 input.RequestCode = nextCode;
                 input.RequestedByEmployeeId = requesterId;
-                input.JobDescription = string.IsNullOrWhiteSpace(input.JobDescription) ? "(Bản nháp)" : input.JobDescription;
-                input.CandidateCriteria = string.IsNullOrWhiteSpace(input.CandidateCriteria) ? "(Bản nháp)" : input.CandidateCriteria;
+                input.JobDescription = string.IsNullOrWhiteSpace(input.JobDescription) ? "(Bản nháp mô tả công việc)" : input.JobDescription;
+                input.CandidateCriteria = string.IsNullOrWhiteSpace(input.CandidateCriteria) ? "(Bản nháp tiêu chuẩn ứng viên)" : input.CandidateCriteria;
                 input.SalaryRangeEncrypted = _enc.Encrypt($"{input.SalaryMin}-{input.SalaryMax}");
                 input.RequestStatus = "Draft";
                 input.CreatedAt = DateTime.Now;
@@ -90,7 +127,6 @@ namespace HRMS.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Kiểm tra thông tin bắt buộc và khung lương đề xuất hợp lệ
             decimal minWage = _store.Read().Parameters.RegionalMinWage;
             if (input.PositionId <= 0 ||
                 input.Quantity < 1 ||
@@ -103,14 +139,12 @@ namespace HRMS.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Ngày dự kiến nhận việc tối thiểu cách ngày lập 15 ngày (trừ khi có xác nhận tuyển gấp của Nhân sự)
             if (input.ExpectedStartDate.Date < DateTime.Today.AddDays(15) && !input.IsUrgentConfirmed)
             {
                 TempData["Error"] = "Thời gian chuẩn bị tuyển dụng tối thiểu phải từ 15 ngày trở lên. Trường hợp tuyển khẩn cấp cần có xác nhận của bộ phận Nhân sự.";
                 return RedirectToAction(nameof(Index));
             }
 
-            // Kiểm tra định biên: Quân số dự kiến = Hiện tại + Đang tuyển + Đề xuất mới
             var position = await _db.Positions.FirstOrDefaultAsync(p => p.PositionId == input.PositionId);
             if (position == null)
             {
@@ -127,7 +161,6 @@ namespace HRMS.Controllers
             int projectedHeadcount = currentHeadcount + openRecruitingQty + input.Quantity;
             bool isOverQuota = projectedHeadcount > position.HeadcountLimit;
 
-            // Đề xuất tuyển dụng vượt định biên phòng ban cần giải trình >= 50 ký tự
             if (isOverQuota)
             {
                 if (string.IsNullOrWhiteSpace(input.OverHeadcountReason) || input.OverHeadcountReason.Trim().Length < 50)
@@ -170,9 +203,38 @@ namespace HRMS.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        /// <summary>
-        /// Phê duyệt hoặc từ chối Yêu cầu tuyển dụng (trong định biên: Giám đốc Nhân sự; vượt định biên: Ban Giám đốc).
-        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [HasPermission(HrmsModules.Recruitment, "Create")]
+        public async Task<IActionResult> SubmitDraft(int id)
+        {
+            var req = await _db.RecruitmentRequests.Include(r => r.Position).FirstOrDefaultAsync(r => r.RecruitmentRequestId == id);
+            if (req == null || req.RequestStatus != "Draft" || req.Position == null)
+            {
+                return RedirectToAction(nameof(Index));
+            }
+
+            int currentHeadcount = await _db.Employees.CountAsync(e => e.PositionId == req.PositionId && e.WorkStatus != "Resigned");
+            int openRecruitingQty = await _db.RecruitmentRequests
+                .Where(r => r.PositionId == req.PositionId && r.RecruitmentRequestId != req.RecruitmentRequestId &&
+                            (r.RequestStatus == "PendingHrDirector" || r.RequestStatus == "PendingBoard" || r.RequestStatus == "Approved"))
+                .SumAsync(r => (int?)r.Quantity) ?? 0;
+
+            bool isOverQuota = (currentHeadcount + openRecruitingQty + req.Quantity) > req.Position.HeadcountLimit;
+            if (isOverQuota && (string.IsNullOrWhiteSpace(req.OverHeadcountReason) || req.OverHeadcountReason.Trim().Length < 50))
+            {
+                TempData["Error"] = "Phiếu vượt định biên cần bổ sung giải trình từ 50 ký tự trở lên trước khi gửi trình duyệt.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            req.IsOverHeadcount = isOverQuota;
+            req.RequestStatus = isOverQuota ? "PendingBoard" : "PendingHrDirector";
+            await _db.SaveChangesAsync();
+            await _notify.SendAsync(isOverQuota ? "giamdoc" : "gdnhansu", $"Trình duyệt YCTD {req.RequestCode}", $"Vị trí {req.Position.PositionTitle} ({req.Quantity} chỉ tiêu).");
+            TempData["Success"] = $"Đã trình duyệt yêu cầu tuyển dụng {req.RequestCode}.";
+            return RedirectToAction(nameof(Index));
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         [HasPermission(HrmsModules.Recruitment, "Approve")]
