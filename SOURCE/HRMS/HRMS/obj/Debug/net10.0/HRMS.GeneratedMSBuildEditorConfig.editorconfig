@@ -20,225 +20,245 @@ build_property.TargetFrameworkVersion = v10.0
 build_property.EntryPointFilePath = 
 build_property.RootNamespace = HRMS
 build_property.RootNamespace = HRMS
-build_property.ProjectDir = e:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\
+build_property.ProjectDir = E:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS\
 build_property.EnableComHosting = 
 build_property.EnableGeneratedComInterfaceComImportInterop = 
 build_property.RazorLangVersion = 10.0
 build_property.SupportLocalizedComponentNames = 
 build_property.GenerateRazorMetadataSourceChecksumAttributes = 
-build_property.MSBuildProjectDirectory = e:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS
+build_property.MSBuildProjectDirectory = E:\Project\test\WEB phan tich thiet ke\SOURCE\HRMS\HRMS
 build_property._RazorSourceGeneratorDebug = 
 build_property.EffectiveAnalysisLevelStyle = 10.0
 build_property.EnableCodeStyleSeverity = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Account/AccessDenied.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Account/AccessDenied.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxBY2Nlc3NEZW5pZWQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Account/ForgotPassword.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Account/ForgotPassword.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxGb3Jnb3RQYXNzd29yZC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Account/Login.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Account/Login.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxMb2dpbi5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Account/ResetPassword.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Account/ResetPassword.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxSZXNldFBhc3N3b3JkLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Attendance/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Attendance/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQXR0ZW5kYW5jZVxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/AuditLogs/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/AuditLogs/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQXVkaXRMb2dzXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Candidates/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Candidates/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2FuZGlkYXRlc1xJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Candidates/PrintOffer.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Candidates/PrintOffer.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2FuZGlkYXRlc1xQcmludE9mZmVyLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Contracts/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Contracts/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ29udHJhY3RzXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Contracts/Print.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Contracts/Print.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ29udHJhY3RzXFByaW50LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Decisions/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Decisions/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVjaXNpb25zXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Decisions/Print.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Decisions/Print.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVjaXNpb25zXFByaW50LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Departments/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Departments/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVwYXJ0bWVudHNcSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Departments/QuotaAndGrades.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Departments/QuotaAndGrades.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVwYXJ0bWVudHNcUXVvdGFBbmRHcmFkZXMuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Dependents/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Dependents/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVwZW5kZW50c1xJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Employees/Create.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Employees/Create.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRW1wbG95ZWVzXENyZWF0ZS5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Employees/Details.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Employees/Details.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRW1wbG95ZWVzXERldGFpbHMuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Employees/Edit.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Employees/Edit.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRW1wbG95ZWVzXEVkaXQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Employees/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Employees/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRW1wbG95ZWVzXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Help/Guide.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Help/Guide.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSGVscFxHdWlkZS5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Help/Tickets.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Help/Policies.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSGVscFxQb2xpY2llcy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Help/Tickets.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSGVscFxUaWNrZXRzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Home/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Home/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Home/Notifications.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Home/Notifications.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxOb3RpZmljYXRpb25zLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Insurance/Adjustments.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Insurance/Adjustments.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW5zdXJhbmNlXEFkanVzdG1lbnRzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Insurance/Profiles.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Insurance/Profiles.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSW5zdXJhbmNlXFByb2ZpbGVzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/LeaveRequests/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/LeaveRequests/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTGVhdmVSZXF1ZXN0c1xJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Onboarding/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Onboarding/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcT25ib2FyZGluZ1xJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Onboarding/Process.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Onboarding/Process.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcT25ib2FyZGluZ1xQcm9jZXNzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Payroll/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Payroll/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGF5cm9sbFxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Payroll/Payslip.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Payroll/Payslip.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGF5cm9sbFxQYXlzbGlwLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Payroll/TaxReconciliation.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Payroll/TaxReconciliation.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGF5cm9sbFxUYXhSZWNvbmNpbGlhdGlvbi5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Performance/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Performance/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGVyZm9ybWFuY2VcSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/RecruitmentRequests/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/RecruitmentRequests/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUmVjcnVpdG1lbnRSZXF1ZXN0c1xJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Reports/ExportCenter.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Reports/ExportCenter.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUmVwb3J0c1xFeHBvcnRDZW50ZXIuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Reports/Statistics.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Reports/Statistics.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUmVwb3J0c1xTdGF0aXN0aWNzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Resignations/Details.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Resignations/Details.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUmVzaWduYXRpb25zXERldGFpbHMuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Resignations/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Resignations/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUmVzaWduYXRpb25zXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Resignations/Print.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Resignations/Print.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUmVzaWduYXRpb25zXFByaW50LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Roles/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Roles/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUm9sZXNcSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SalaryFormulas/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SalaryFormulas/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2FsYXJ5Rm9ybXVsYXNcSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SelfService/Directory.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SelfService/Directory.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2VsZlNlcnZpY2VcRGlyZWN0b3J5LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SelfService/MyPayslips.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SelfService/MyAttendance.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2VsZlNlcnZpY2VcTXlBdHRlbmRhbmNlLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SelfService/MyLeaveBalance.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2VsZlNlcnZpY2VcTXlMZWF2ZUJhbGFuY2UuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SelfService/MyPayslips.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2VsZlNlcnZpY2VcTXlQYXlzbGlwcy5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SelfService/MyProfile.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SelfService/MyProfile.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2VsZlNlcnZpY2VcTXlQcm9maWxlLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Shared/Error.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SelfService/MyRequests.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2VsZlNlcnZpY2VcTXlSZXF1ZXN0cy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SelfService/MyShifts.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2VsZlNlcnZpY2VcTXlTaGlmdHMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Shared/Error.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXEVycm9yLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Shared/_Alert.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Shared/_Alert.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9BbGVydC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Shared/_Layout.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Shared/_Layout.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Shifts/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Shifts/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hpZnRzXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SystemAdmin/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/SystemAdmin/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU3lzdGVtQWRtaW5cSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Timesheets/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Timesheets/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVGltZXNoZWV0c1xJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Trainings/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/Trainings/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVHJhaW5pbmdzXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/UserAccounts/Index.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/UserAccounts/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVXNlckFjY291bnRzXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/_ViewImports.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/_ViewImports.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[e:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/_ViewStart.cshtml]
+[E:/Project/test/WEB phan tich thiet ke/SOURCE/HRMS/HRMS/Views/_ViewStart.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 

@@ -1,0 +1,117 @@
+@model List<AttendanceRecord>
+@{
+    ViewData["Title"] = "Bảng công cá nhân & Chấm công";
+    int month = ViewBag.Month;
+    int year = ViewBag.Year;
+    var dept = ViewBag.Department as Department;
+    var todayRec = ViewBag.TodayRecord as AttendanceRecord;
+    string periodStatus = ViewBag.PeriodStatus ?? "Open";
+    decimal sumWork = Model.Sum(x => x.WorkUnit);
+    int sumLate = Model.Sum(x => x.LateMinutes);
+    decimal sumNight = Model.Sum(x => x.NightHours);
+    decimal sumOt = Model.Sum(x => x.OvertimeHours);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Bảng Chấm công Cá nhân — Tháng @month.ToString("D2")/@year</h4>
+        <div class="small text-secondary">
+            Trạng thái kỳ công: <span class="badge @(periodStatus == "Locked" ? "badge-blue-solid" : "badge-blue-soft")">@periodStatus</span> •
+            Bán kính GPS văn phòng: <strong>@(dept?.AllowedRadiusMeters ?? 350)m</strong> • Dải Wi-Fi: <code>@(dept?.AllowedWifiIpPrefix ?? "192.168.")*</code>
+        </div>
+    </div>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <input type="number" name="month" value="@month" min="1" max="12" class="form-control form-control-sm" style="width:75px" />
+        <input type="number" name="year" value="@year" class="form-control form-control-sm" style="width:90px" />
+        <button class="btn btn-sm btn-outline-primary">Xem kỳ</button>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="kpi-tile-accent h-100">
+            <div class="small opacity-75">Tổng công tháng @month.ToString("D2")/@year</div>
+            <div class="fs-4 fw-bold">@sumWork.ToString("N2") ngày</div>
+            <div class="small opacity-75">Giờ ca đêm: @sumNight.ToString("N1")h</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-tile h-100">
+            <div class="small text-secondary">Phút đi muộn / Giờ OT</div>
+            <div class="fs-5 fw-bold text-primary">@sumLate phút • @sumOt.ToString("N1")h OT</div>
+            <div class="small text-secondary">Kiểm tra sai sót công để gửi giải trình</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0 text-primary">Chấm công Trực tuyến Hôm nay (@DateTime.Today.ToString("dd/MM/yyyy"))</h6>
+                @if (todayRec != null)
+                {
+                    <span class="badge badge-blue-solid">Vào: @(todayRec.CheckInTime?.ToString("HH:mm") ?? "--") • Ra: @(todayRec.CheckOutTime?.ToString("HH:mm") ?? "--")</span>
+                }
+            </div>
+            <form asp-controller="Attendance" asp-action="WebPunch" method="post" class="row g-2 align-items-end">
+                <input type="hidden" name="returnToEss" value="MyAttendance" />
+                <div class="col-4">
+                    <label class="form-label small">Vĩ độ GPS</label>
+                    <input type="text" id="essLat" name="latitude" value="@(dept?.OfficeLatitude ?? 20.9756)" class="form-control form-control-sm" />
+                </div>
+                <div class="col-4">
+                    <label class="form-label small">Kinh độ GPS</label>
+                    <input type="text" id="essLon" name="longitude" value="@(dept?.OfficeLongitude ?? 105.8189)" class="form-control form-control-sm" />
+                </div>
+                <div class="col-4">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Chấm công Vào / Ra</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-bold">Chi tiết Nhật ký Công từng ngày (@Model.Count dòng)</span>
+        <a asp-action="MyRequests" class="btn btn-sm btn-outline-primary">Gửi Đơn Giải trình Chấm công</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Ngày</th>
+                    <th>Ca làm việc</th>
+                    <th>Giờ vào – Giờ ra</th>
+                    <th>Đi muộn</th>
+                    <th>Công hưởng lương</th>
+                    <th>Ca đêm (h)</th>
+                    <th>Giờ OT</th>
+                    <th>Nguồn / Vị trí</th>
+                    <th>Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="9" class="text-center text-secondary py-3">Chưa có dữ liệu chấm công trong tháng @month.ToString("D2")/@year.</td></tr>
+            }
+            else
+            {
+                foreach (var a in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold text-primary">@a.WorkDate.ToString("dd/MM/yyyy")</td>
+                        <td class="small">@a.Shift?.ShiftName</td>
+                        <td class="small">@(a.CheckInTime?.ToString("HH:mm") ?? "--") – @(a.CheckOutTime?.ToString("HH:mm") ?? "--")</td>
+                        <td class="small">@a.LateMinutes p</td>
+                        <td class="fw-bold text-primary">@a.WorkUnit</td>
+                        <td class="small">@a.NightHours</td>
+                        <td class="small fw-semibold">@a.OvertimeHours</td>
+                        <td class="small"><span class="badge badge-blue-soft">@a.AttendanceSource</span> @(a.GpsCoordinates ?? "")</td>
+                        <td class="small text-secondary">@a.AdjustReason</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

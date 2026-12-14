@@ -1,42 +1,150 @@
 @model List<SupportTicketItem>
 @{
-    ViewData["Title"] = "Hỗ trợ kỹ thuật";
+    ViewData["Title"] = "Yêu cầu hỗ trợ kỹ thuật";
     bool isAdmin = ViewBag.IsAdmin == true;
+    string? selStatus = ViewBag.Status;
 }
-<h4 class="fw-bold mb-3">Yêu cầu Hỗ trợ Kỹ thuật &amp; Theo dõi Tiến độ</h4>
-<div class="card shadow-sm mb-3 p-3">
-    <form asp-action="CreateTicket" method="post" class="row g-2 align-items-end">
-        <div class="col-md-3"><label class="form-label small">Phân loại</label><select name="category" class="form-select form-select-sm"><option>Hỗ trợ kỹ thuật</option><option>Chấm công &amp; Thiết bị</option><option>Tài khoản &amp; Phân quyền</option><option>Lương &amp; Thuế</option></select></div>
-        <div class="col-md-4"><label class="form-label small">Tiêu đề</label><input name="subject" class="form-control form-control-sm" required /></div>
-        <div class="col-md-4"><label class="form-label small">Nội dung</label><input name="content" class="form-control form-control-sm" required /></div>
-        <div class="col-md-1"><button class="btn btn-primary btn-sm w-100">Gửi</button></div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Yêu cầu Hỗ trợ Kỹ thuật &amp; Trao đổi Hai chiều</h4>
+        <div class="small text-secondary">Gửi yêu cầu xử lý sự cố thiết bị, phân quyền, tài khoản hoặc số liệu lương và theo dõi phản hồi trực tuyến.</div>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <select name="status" class="form-select form-select-sm" style="width:170px">
+            <option value="">-- Tất cả trạng thái --</option>
+            <option value="Mới gửi" selected="@(selStatus == "Mới gửi")">Mới gửi</option>
+            <option value="Đang xử lý" selected="@(selStatus == "Đang xử lý")">Đang xử lý</option>
+            <option value="Đã giải quyết" selected="@(selStatus == "Đã giải quyết")">Đã giải quyết</option>
+            <option value="Đã đóng" selected="@(selStatus == "Đã đóng")">Đã đóng</option>
+        </select>
+        <button class="btn btn-sm btn-outline-primary">Lọc phiếu</button>
     </form>
 </div>
+
+<div class="card shadow-sm mb-3 p-3">
+    <h6 class="fw-bold text-primary">Gửi Yêu cầu Hỗ trợ Mới</h6>
+    <form asp-action="CreateTicket" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Phân loại sự cố</label>
+            <select name="category" class="form-select form-select-sm">
+                <option>Hỗ trợ kỹ thuật</option>
+                <option>Chấm công &amp; Thiết bị</option>
+                <option>Tài khoản &amp; Phân quyền</option>
+                <option>Lương &amp; Thuế</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Mức độ ưu tiên</label>
+            <select name="priority" class="form-select form-select-sm">
+                <option>Bình thường</option>
+                <option>Cao</option>
+                <option>Khẩn cấp</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Tiêu đề</label>
+            <input name="subject" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Ảnh / Tệp đính kèm</label>
+            <input type="file" name="attachmentFile" accept=".pdf,.png,.jpg,.jpeg,.txt" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-10">
+            <label class="form-label small fw-semibold">Mô tả chi tiết sự cố / yêu cầu</label>
+            <input name="content" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary btn-sm w-100">Gửi yêu cầu</button>
+        </div>
+    </form>
+</div>
+
 <div class="card shadow-sm">
-    <table class="table table-hover align-middle mb-0">
-        <thead><tr><th>Mã</th><th>Người gửi</th><th>Nội dung</th><th>Trạng thái</th><th>Phản hồi</th>@if (isAdmin){<th class="text-end">Xử lý</th>}</tr></thead>
-        <tbody>
-        @foreach (var t in Model)
-        {
-            <tr>
-                <td class="fw-bold">@t.TicketCode<div class="small text-muted">@t.CreatedAt.ToString("dd/MM HH:mm")</div></td>
-                <td>@t.CreatedByName</td>
-                <td><strong>@t.Subject</strong><div class="small">@t.Content</div></td>
-                <td><span class="badge @(t.Status == "Đã giải quyết" ? "bg-success" : "bg-warning text-dark")">@t.Status</span></td>
-                <td class="small">@t.AdminReply</td>
-                @if (isAdmin)
-                {
-                    <td class="text-end">
-                        <form asp-action="ReplyTicket" method="post" class="d-inline-flex gap-1">
-                            <input type="hidden" name="id" value="@t.Id" />
-                            <select name="status" class="form-select form-select-sm"><option>Đang xử lý</option><option>Đã giải quyết</option></select>
-                            <input name="reply" placeholder="Phản hồi" class="form-control form-control-sm" />
-                            <button class="btn btn-sm btn-outline-primary">Lưu</button>
-                        </form>
+    <div class="card-header bg-white fw-bold">Danh sách Phiếu Hỗ trợ (@Model.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã &amp; Mức ưu tiên</th>
+                    <th>Người gửi</th>
+                    <th>Nội dung &amp; Chuỗi trao đổi</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Trao đổi / Xử lý</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-secondary py-3">Chưa có phiếu yêu cầu hỗ trợ nào.</td></tr>
+            }
+            @foreach (var t in Model)
+            {
+                <tr>
+                    <td class="small">
+                        <div class="fw-bold text-primary">@t.TicketCode</div>
+                        <span class="badge @(t.Priority == "Khẩn cấp" ? "badge-blue-outline" : "badge-blue-soft")">@t.Priority</span>
+                        <div class="text-secondary mt-1">@t.CreatedAt.ToString("dd/MM HH:mm")</div>
                     </td>
-                }
-            </tr>
-        }
-        </tbody>
-    </table>
+                    <td class="small">
+                        <div class="fw-semibold">@t.CreatedByName</div>
+                        <div class="text-secondary">@t.Category</div>
+                    </td>
+                    <td>
+                        <div class="fw-bold text-primary">@t.Subject</div>
+                        <div class="small mb-1">@t.Content</div>
+                        @if (!string.IsNullOrEmpty(t.AttachmentPath))
+                        {
+                            <div class="small mb-1"><a href="@t.AttachmentPath" target="_blank">Xem tệp minh họa</a></div>
+                        }
+                        @if (t.Messages.Count > 0)
+                        {
+                            <div class="border-top pt-1 mt-1 small">
+                                @foreach (var msg in t.Messages)
+                                {
+                                    <div class="mb-1">
+                                        <span class="fw-semibold text-primary">@msg.SenderName (@msg.SenderRole):</span> @msg.MessageText
+                                        <span class="text-secondary">(@msg.SentAt.ToString("dd/MM HH:mm"))</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </td>
+                    <td>
+                        <span class="badge @(t.Status == "Đã giải quyết" || t.Status == "Đã đóng" ? "badge-blue-solid" : t.Status == "Đang xử lý" ? "badge-blue-soft" : "badge-blue-outline")">
+                            @t.Status
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        @if (t.Status != "Đã đóng")
+                        {
+                            <form asp-action="ReplyTicket" method="post" class="d-flex flex-column gap-1 align-items-end mb-1">
+                                <input type="hidden" name="id" value="@t.Id" />
+                                @if (isAdmin)
+                                {
+                                    <select name="status" class="form-select form-select-sm" style="width:170px">
+                                        <option value="Đang xử lý" selected="@(t.Status == "Đang xử lý")">Đang xử lý</option>
+                                        <option value="Đã giải quyết" selected="@(t.Status == "Đã giải quyết")">Đã giải quyết</option>
+                                    </select>
+                                }
+                                else
+                                {
+                                    <input type="hidden" name="status" value="@t.Status" />
+                                }
+                                <div class="d-flex gap-1">
+                                    <input name="reply" placeholder="Nhập phản hồi..." class="form-control form-control-sm" style="width:180px" required />
+                                    <button class="btn btn-sm btn-outline-primary">Gửi</button>
+                                </div>
+                            </form>
+                            <form asp-action="CloseTicket" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@t.Id" />
+                                <button class="btn btn-sm btn-primary">Xác nhận Đóng</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
 </div>

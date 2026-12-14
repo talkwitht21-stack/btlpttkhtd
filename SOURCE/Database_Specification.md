@@ -19,7 +19,7 @@ Tài liệu mô tả kiến trúc cơ sở dữ liệu SQL Server (`HRMSDb`) c�
     - `CK_LaborContracts_ProbationSalary`: `ProbationSalary IS NULL OR ProbationSalary >= OfficialSalary * 0.85` (lương thử việc tối thiểu 85%).
     - `CK_InsuranceAdjustments_Ceiling`: `InsuranceSalaryBase <= 50600000` (mức trần đóng BHXH/BHYT theo quy định 20 lần mức tham chiếu).
     - `CK_PayrollPeriods_ApprovalLevel`: `ApprovalLevel BETWEEN 0 AND 3` (quy trình phê duyệt 3 cấp Kế toán trưởng -> Giám đốc Nhân sự -> Ban Giám đốc).
-- **Lưu trữ cấu hình phụ trợ ngoài 24 bảng:** Các cấu hình danh mục nhẹ và tham số vận hành (bộ tham số lương/thuế/BHXH, tiêu chí KPI, kế hoạch/chứng chỉ đào tạo, yêu cầu hỗ trợ, thông báo nội bộ và lịch sử sao lưu) được lưu an toàn tại `HRMS/App_Data/system_store.json` (`AppJsonStore`).
+- **Lưu trữ cấu hình phụ trợ ngoài 24 bảng:** Các cấu hình danh mục động và tham số vận hành (bộ tham số lương/thuế/BHXH, quy tắc làm tròn công/lương & khóa API, ngày lễ – Tết, biểu mẫu in động A4, lịch sử thay đổi cơ cấu tổ chức, bảng ngạch – bậc lương A–F, tờ trình định biên, quá trình công tác nhân sự, ủy quyền phê duyệt, biểu thuế TNCN 5 bậc, biến động lương tháng, tiêu chí KPI theo đơn vị/chức danh, đào tạo – chứng chỉ, chế độ BHXH & đối soát kế toán, kho văn bản quy chế công ty, phiếu hỗ trợ kỹ thuật, thông báo nội bộ và lịch sử sao lưu) được lưu an toàn tại `HRMS/App_Data/system_store.json` (`AppJsonStore`).
 
 ---
 
@@ -162,6 +162,13 @@ erDiagram
 | `ManagerEmployeeId` | `int` | NULL | **FK** -> `Employees(EmployeeId)` (Trưởng phòng/đơn vị) |
 | `DepartmentCode` | `nvarchar(30)` | NOT NULL | **UQ** — Mã đơn vị (ví dụ: `CTY-TL`, `PB-KTPM`) |
 | `DepartmentName` | `nvarchar(150)` | NOT NULL | Tên đầy đủ đơn vị |
+| `UnitType` | `nvarchar(30)` | NOT NULL | Phân loại cấp đơn vị (`Company`, `Branch`, `Division`, `Department`, `Team`) |
+| `CostCenterCode` | `nvarchar(30)` | NOT NULL | Mã trung tâm chi phí phục vụ hạch toán phân bổ quỹ lương |
+| `RegionZone` | `nvarchar(20)` | NOT NULL | Vùng lương tối thiểu (`Vùng I`..`Vùng IV`) |
+| `OfficeLatitude` | `float` | NOT NULL | Vĩ độ GPS văn phòng / chi nhánh phục vụ xác thực chấm công |
+| `OfficeLongitude` | `float` | NOT NULL | Kinh độ GPS văn phòng / chi nhánh |
+| `AllowedRadiusMeters` | `int` | NOT NULL | Bán kính cho phép chấm công GPS (mét) |
+| `AllowedWifiIpPrefix` | `nvarchar(50)` | NULL | Tiền tố dải IP Wi-Fi nội bộ hợp lệ |
 | `HierarchyLevel` | `int` | NOT NULL | **CHECK (`BETWEEN 1 AND 6`)** — Cấp bậc trên cây tổ chức |
 | `EffectiveDate` | `date` | NOT NULL | Ngày hiệu lực |
 | `DepartmentStatus` | `nvarchar(20)` | NOT NULL | `Active`, `Inactive` |
@@ -174,6 +181,7 @@ erDiagram
 | `PositionCode` | `nvarchar(30)` | NOT NULL | **UQ** — Mã chức danh (`CD-CEO`, `CD-DEV`, ...) |
 | `PositionTitle` | `nvarchar(150)` | NOT NULL | Tên vị trí công việc |
 | `HeadcountLimit` | `int` | NOT NULL | Hạn mức định biên tối đa của chức danh |
+| `DefaultSalaryGrade` | `nvarchar(20)` | NOT NULL | Ngạch lương chuẩn gắn với chức danh (`Ngạch A`..`Ngạch F`) |
 | `MinSalary` | `decimal(18,2)` | NOT NULL | Mức lương sàn của chức danh |
 | `MaxSalary` | `decimal(18,2)` | NOT NULL | Mức lương trần của chức danh |
 | `SalaryRange` | `nvarchar(100)` | NOT NULL | Chuỗi mô tả dải lương |
@@ -196,6 +204,10 @@ erDiagram
 | `WorkEmail` | `nvarchar(120)` | NOT NULL | **UQ** — Email công việc |
 | `Address` | `nvarchar(300)` | NULL | Địa chỉ liên hệ / thường trú |
 | `MaritalStatus` | `nvarchar(20)` | NULL | Tình trạng hôn nhân |
+| `EducationDegree` | `nvarchar(60)` | NOT NULL | Trình độ học vấn (Đại học, Thạc sĩ, Tiến sĩ...) |
+| `MajorName` | `nvarchar(120)` | NULL | Chuyên ngành đào tạo |
+| `SalaryGradeCode` | `nvarchar(20)` | NOT NULL | Ngạch lương hiện hưởng (`Ngạch A`..`Ngạch F`) |
+| `SalaryStepNumber` | `int` | NOT NULL | Bậc lương hiện hưởng (`1..5`) |
 | `TaxCode` | `nvarchar(20)` | NULL | Mã số thuế cá nhân |
 | `IsNonResident` | `bit` | NOT NULL | Cờ đối tượng không cư trú (áp thuế TNCN theo quy định) |
 | `BankAccountEncrypted` | `nvarchar(255)` | NULL | Số tài khoản ngân hàng mã hóa AES-256 |
@@ -203,10 +215,12 @@ erDiagram
 | `AvatarPath` | `nvarchar(300)` | NULL | Đường dẫn ảnh đại diện |
 | `DocumentPath` | `nvarchar(300)` | NULL | Đường dẫn tài liệu hồ sơ đính kèm |
 | `DataProcessingConsent` | `bit` | NOT NULL | Đồng ý xử lý dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP) |
-| `CarryOverLeaveDays` | `decimal(5,2)` | NOT NULL | Số ngày phép tồn chuyển tiếp |
-| `PendingProfileJson` | `nvarchar(max)` | NULL | Yêu cầu chỉnh sửa hồ sơ cá nhân chờ Nhân sự duyệt |
+| `CarryOverLeaveDays` | `decimal(5,2)` | NOT NULL | Số ngày phép tồn chuyển tiếp (hết hạn sau 31/03) |
+| `CompensatoryLeaveDays` | `decimal(5,2)` | NOT NULL | Số ngày phép nghỉ bù quy đổi từ làm thêm giờ (OT) |
+| `PendingProfileJson` | `nvarchar(max)` | NULL | Yêu cầu chỉnh sửa hồ sơ cá nhân kèm tệp đính kèm chờ HR duyệt |
 | `HireDate` | `date` | NOT NULL | Ngày bắt đầu làm việc |
-| `WorkStatus` | `nvarchar(25)` | NOT NULL | `Active`, `Probation`, `Resigned` |
+| `ResignationDate` | `date` | NULL | Ngày nghỉ việc chính thức (tất toán nghỉ việc) |
+| `WorkStatus` | `nvarchar(25)` | NOT NULL | `Active`, `Probation`, `Suspended`, `Resigned` |
 
 ### 4.10. `Dependents` — Người phụ thuộc giảm trừ gia cảnh
 | Cột | Kiểu dữ liệu | Bắt buộc | Ràng buộc & Ý nghĩa |
@@ -219,6 +233,9 @@ erDiagram
 | `Relationship` | `nvarchar(50)` | NOT NULL | Quan hệ (`Con đẻ`, `Cha mẹ`, `Vợ/Chồng`, ...) |
 | `EffectiveFrom` | `date` | NOT NULL | Thời gian bắt đầu giảm trừ |
 | `EffectiveTo` | `date` | NULL | Thời gian kết thúc giảm trừ |
+| `DocumentPath` | `nvarchar(300)` | NULL | Tệp giấy khai sinh / chứng từ chứng minh người phụ thuộc |
+| `ApprovalStatus` | `nvarchar(25)` | NOT NULL | Trạng thái thẩm định (`Pending`, `Approved`, `Rejected`) |
+| `RejectReason` | `nvarchar(500)` | NULL | Lý do từ chối hồ sơ người phụ thuộc |
 | `IsApproved` | `bit` | NOT NULL | Cờ đã xác nhận hồ sơ hợp lệ để tính giảm trừ thuế TNCN |
 
 ### 4.11. `LaborContracts` — Hợp đồng lao động & Phụ lục
@@ -238,7 +255,8 @@ erDiagram
 | `AllowanceAmount` | `decimal(18,2)` | NOT NULL | Tổng phụ cấp cố định theo hợp đồng |
 | `SalaryEncryptedPayload` | `nvarchar(500)` | NULL | Chuỗi thông số lương mã hóa AES-256 |
 | `ScanFilePath` | `nvarchar(300)` | NULL | Đường dẫn bản scan hợp đồng ký số/tươi |
-| `IsExpiringSoon` | `bit` | NOT NULL | Cờ cảnh báo sắp hết hạn trong vòng 30 ngày |
+| `RenewalEvaluationNote` | `nvarchar(500)` | NULL | Kết quả đánh giá trước gia hạn / tái ký HĐLĐ |
+| `IsExpiringSoon` | `bit` | NOT NULL | Cờ cảnh báo sắp hết hạn trong vòng 15/30 ngày |
 | `RejectReason` | `nvarchar(500)` | NULL | Lý do từ chối phê duyệt |
 | `ContractStatus` | `nvarchar(25)` | NOT NULL | `Draft`, `PendingApproval`, `Active`, `ExpiringSoon`, `Expired`, `Terminated`, `Rejected` |
 
@@ -250,6 +268,7 @@ erDiagram
 | `PositionId` | `int` | NOT NULL | **FK** -> `Positions(PositionId)` |
 | `RequestedByEmployeeId` | `int` | NOT NULL | **FK** -> `Employees(EmployeeId)` |
 | `ApprovedByEmployeeId` | `int` | NULL | **FK** -> `Employees(EmployeeId)` |
+| `ReplacementEmployeeId` | `int` | NULL | Nhân sự nghỉ việc được tuyển thay thế (nếu `RequestType = Replacement`) |
 | `RequestType` | `nvarchar(30)` | NOT NULL | `New` (tuyển mới), `Replacement` (thay thế) |
 | `Quantity` | `int` | NOT NULL | Số lượng cần tuyển |
 | `ExpectedStartDate` | `date` | NOT NULL | Ngày dự kiến nhận việc |
@@ -262,22 +281,27 @@ erDiagram
 | `IsUrgentConfirmed` | `bit` | NOT NULL | Cờ xác nhận tuyển gấp (cho phép dưới 15 ngày) |
 | `IsOverHeadcount` | `bit` | NOT NULL | Cờ vượt định biên chuyển Ban Giám đốc duyệt |
 | `OverHeadcountReason` | `nvarchar(1000)` | NULL | Giải trình vượt định biên (tối thiểu 50 ký tự) |
-| `ProposalFilePath` | `nvarchar(300)` | NULL | Đường dẫn tờ trình đính kèm |
+| `ProposalFilePath` | `nvarchar(300)` | NULL | Đường dẫn tờ trình vượt định biên đính kèm |
 | `RejectReason` | `nvarchar(500)` | NULL | Lý do từ chối |
-| `CandidatesJson` | `nvarchar(max)` | NULL | Danh sách ứng viên, lịch phỏng vấn, đánh giá và Offer |
+| `CandidatesJson` | `nvarchar(max)` | NULL | Danh sách ứng viên, CV, phỏng vấn đa vòng, duyệt Offer & checklist tiếp nhận |
 | `CreatedAt` | `datetime2` | NOT NULL | Ngày tạo phiếu |
-| `RequestStatus` | `nvarchar(30)` | NOT NULL | `Draft`, `PendingHrDirector`, `PendingBoard`, `Approved`, `Rejected` |
+| `RequestStatus` | `nvarchar(30)` | NOT NULL | `Draft`, `PendingHrDirector`, `PendingBoard`, `Approved`, `Completed`, `Rejected` |
 
 ### 4.13. `Shifts` — Ca làm việc
 | Cột | Kiểu dữ liệu | Bắt buộc | Ràng buộc & Ý nghĩa |
 |---|---|---|---|
 | `ShiftId` | `int IDENTITY` | NOT NULL | **PK** |
-| `ShiftCode` | `nvarchar(20)` | NOT NULL | **UQ** — Mã ca (`CA-HC`, `CA-DEM`, ...) |
+| `ShiftCode` | `nvarchar(20)` | NOT NULL | **UQ** — Mã ca (`CA-HC`, `CA-GAY`, `CA-XOAY`, `CA-DEM`) |
 | `ShiftName` | `nvarchar(100)` | NOT NULL | Tên ca làm việc |
+| `ShiftModel` | `nvarchar(30)` | NOT NULL | Mô hình ca (`Administrative`, `Split`, `Rotating`, `Night`) |
 | `StartTime` | `time` | NOT NULL | Giờ bắt đầu ca |
 | `EndTime` | `time` | NOT NULL | Giờ kết thúc ca |
+| `BreakStartTime` | `time` | NULL | Giờ bắt đầu nghỉ giữa ca |
+| `BreakEndTime` | `time` | NULL | Giờ kết thúc nghỉ giữa ca |
 | `StandardHours` | `decimal(4,2)` | NOT NULL | Số giờ chuẩn của ca |
 | `IsNightShift` | `bit` | NOT NULL | Cờ phân biệt ca đêm (tính phụ cấp ca đêm) |
+| `NightAllowanceMultiplier` | `decimal(4,2)` | NOT NULL | Hệ số hưởng lương ca đêm (mặc định `1.30x`) |
+| `IsActive` | `bit` | NOT NULL | Trạng thái đang áp dụng / ngừng áp dụng |
 
 ### 4.14. `TimesheetPeriods` — Kỳ công hàng tháng
 | Cột | Kiểu dữ liệu | Bắt buộc | Ràng buộc & Ý nghĩa |
@@ -286,6 +310,9 @@ erDiagram
 | `PeriodMonth` | `int` | NOT NULL | **UQ** (cùng `PeriodYear`) — Tháng chấm công |
 | `PeriodYear` | `int` | NOT NULL | **UQ** (cùng `PeriodMonth`) — Năm chấm công |
 | `StandardWorkDays` | `decimal(4,1)` | NOT NULL | Số ngày công chuẩn của tháng |
+| `ClosingStatus` | `nvarchar(25)` | NOT NULL | Quy trình chốt công (`Open`, `Submitted`, `Locked`) |
+| `SubmittedByEmployeeId` | `int` | NULL | Chuyên viên C&B trình khóa bảng công |
+| `SubmittedAt` | `datetime2` | NULL | Thời điểm trình khóa bảng công |
 | `IsLocked` | `bit` | NOT NULL | Trạng thái khóa kỳ công (điều kiện tiên quyết để tính lương) |
 | `LockedByEmployeeId` | `int` | NULL | **FK** -> `Employees(EmployeeId)` |
 | `LockedAt` | `datetime2` | NULL | Thời điểm khóa kỳ công |
@@ -302,26 +329,33 @@ erDiagram
 | `CheckOutTime` | `datetime2` | NULL | Giờ ra thực tế |
 | `LateMinutes` | `int` | NOT NULL | Số phút đi muộn |
 | `OvertimeHours` | `decimal(5,2)` | NOT NULL | Số giờ làm thêm được ghi nhận |
-| `DayType` | `nvarchar(20)` | NOT NULL | `Work`, `Leave`, `Holiday`, `Weekend`, `Unpaid` |
+| `NightHours` | `decimal(5,2)` | NOT NULL | Số giờ làm việc ca đêm được tính phụ cấp |
+| `DayType` | `nvarchar(20)` | NOT NULL | `Normal`, `Weekend`, `Holiday` |
 | `WorkUnit` | `decimal(4,2)` | NOT NULL | Số công quy đổi trong ngày (`1.0`, `0.5`, `0.0`) |
-| `AdjustReason` | `nvarchar(300)` | NULL | Lý do hiệu chỉnh công |
+| `AttendanceSource` | `nvarchar(30)` | NOT NULL | Nguồn dữ liệu (`DeviceCsv`, `WebGps`, `ManualAdjust`, `ApprovedLeave`, `IntegrationApi`) |
+| `GpsCoordinates` | `nvarchar(80)` | NULL | Tọa độ GPS và sai số mét khi chấm công trực tuyến |
+| `PunchIpAddress` | `nvarchar(50)` | NULL | Địa chỉ IP Wi-Fi nội bộ khi chấm công |
+| `AdjustReason` | `nvarchar(300)` | NULL | Lý do hiệu chỉnh công hoặc số đơn liên thông |
 
-### 4.16. `LeaveRequests` — Đơn từ & Hồ sơ nghỉ việc
+### 4.16. `LeaveRequests` — Đơn từ, Ủy quyền duyệt & Hồ sơ nghỉ việc
 | Cột | Kiểu dữ liệu | Bắt buộc | Ràng buộc & Ý nghĩa |
 |---|---|---|---|
 | `LeaveRequestId` | `int IDENTITY` | NOT NULL | **PK** |
 | `EmployeeId` | `int` | NOT NULL | **FK** -> `Employees(EmployeeId)` |
 | `ApproverEmployeeId` | `int` | NULL | **FK** -> `Employees(EmployeeId)` |
-| `RequestType` | `nvarchar(30)` | NOT NULL | `AnnualLeave`, `SickLeave`, `Maternity`, `Unpaid`, `Overtime`, `Resignation` |
+| `DelegatedFromEmployeeId` | `int` | NULL | Mã Trưởng bộ phận gốc nếu đơn được duyệt qua Ủy quyền |
+| `RequestType` | `nvarchar(30)` | NOT NULL | `AnnualLeave`, `PersonalPaid`, `SickLeave`, `MaternityLeave`, `UnpaidLeave`, `LateEarly`, `AttendanceExplanation`, `BusinessTrip`, `Overtime`, `Resignation` |
 | `FromDate` | `date` | NOT NULL | Từ ngày (hoặc ngày làm việc cuối với đơn `Resignation`) |
 | `ToDate` | `date` | NOT NULL | Đến ngày |
-| `TotalDays` | `decimal(5,2)` | NOT NULL | Tổng số ngày nghỉ / giờ đăng ký |
+| `TotalDays` | `decimal(5,2)` | NOT NULL | Tổng số ngày nghỉ / giờ tăng ca đăng ký |
+| `IsCompensatoryOt` | `bit` | NOT NULL | Quy đổi giờ tăng ca sang Quỹ phép nghỉ bù |
+| `ApprovalStage` | `int` | NOT NULL | Cấp phê duyệt hiện tại (`1`..`2`) |
 | `Reason` | `nvarchar(1000)` | NOT NULL | Lý do gửi đơn |
 | `AttachmentPath` | `nvarchar(300)` | NULL | Tệp chứng từ đính kèm |
 | `RejectReason` | `nvarchar(500)` | NULL | Lý do từ chối |
 | `OffboardingJson` | `nvarchar(max)` | NULL | Dữ liệu bàn giao 4 hạng mục (`HO-01..04`) và tất toán thôi việc |
 | `CreatedAt` | `datetime2` | NOT NULL | Thời điểm lập đơn |
-| `RequestStatus` | `nvarchar(30)` | NOT NULL | `Pending`, `PendingHrDirector`, `Handover`, `HandoverDone`, `Completed`, `Approved`, `Rejected`, `Withdrawn` |
+| `RequestStatus` | `nvarchar(30)` | NOT NULL | `Pending`, `PendingHrDirector`, `Handover`, `HandoverDone`, `Completed`, `Approved`, `Rejected`, `Cancelled` |
 
 ### 4.17. `PerformanceReviews` — Đánh giá hiệu suất KPI
 | Cột | Kiểu dữ liệu | Bắt buộc | Ràng buộc & Ý nghĩa |
@@ -329,31 +363,39 @@ erDiagram
 | `ReviewId` | `int IDENTITY` | NOT NULL | **PK** |
 | `EmployeeId` | `int` | NOT NULL | **FK** -> `Employees(EmployeeId)` |
 | `ReviewerEmployeeId` | `int` | NULL | **FK** -> `Employees(EmployeeId)` |
-| `ReviewPeriodName` | `nvarchar(50)` | NOT NULL | Kỳ đánh giá (ví dụ: `Quý 4/2026`) |
+| `ReviewPeriodName` | `nvarchar(50)` | NOT NULL | Kỳ đánh giá (ví dụ: `11/2026`, `Q1/2027`) |
 | `SelfScore` | `decimal(5,2)` | NULL | Điểm nhân viên tự đánh giá |
 | `KpiScore` | `decimal(5,2)` | NOT NULL | Điểm quản lý thẩm định chính thức |
 | `PerformanceGrade` | `nvarchar(10)` | NOT NULL | Xếp loại (`A`, `B`, `C`, `D`) |
+| `PerformanceMultiplier` | `decimal(4,2)` | NOT NULL | Hệ số lương hiệu quả liên thông Tính lương (`1.20`, `1.00`, `0.85`, `0.00`) |
+| `CriteriaBreakdownJson` | `nvarchar(max)` | NULL | Chi tiết điểm tự chấm & quản lý chấm theo từng tiêu chí trọng số |
+| `ActionRecommendation` | `nvarchar(200)` | NULL | Đề xuất nhân sự liên thông (khen thưởng, nâng bậc, đào tạo lại) |
 | `Comments` | `nvarchar(500)` | NULL | Nhận xét đánh giá |
-| `ReviewStatus` | `nvarchar(25)` | NOT NULL | `SelfSubmitted`, `Reviewed`, `Finalized` |
+| `ReviewStatus` | `nvarchar(25)` | NOT NULL | `SelfReview`, `ManagerReviewed`, `Finalized` |
 
-### 4.18. `RewardDisciplines` — Quyết định nhân sự (Thưởng / Phạt / Điều chỉnh lương / Nghỉ việc)
+### 4.18. `RewardDisciplines` — Quyết định nhân sự (Thưởng / Kỷ luật / Nâng ngạch bậc / Điều chuyển)
 | Cột | Kiểu dữ liệu | Bắt buộc | Ràng buộc & Ý nghĩa |
 |---|---|---|---|
 | `DecisionId` | `int IDENTITY` | NOT NULL | **PK** |
 | `DecisionNumber` | `nvarchar(40)` | NOT NULL | **UQ** — Số quyết định (`QD-YYYY-XXX`) |
 | `EmployeeId` | `int` | NOT NULL | **FK** -> `Employees(EmployeeId)` |
+| `ProposedByEmployeeId` | `int` | NULL | Trưởng bộ phận / Nhân sự lập đề xuất ban hành quyết định |
 | `ApproverEmployeeId` | `int` | NULL | **FK** -> `Employees(EmployeeId)` |
-| `DecisionType` | `nvarchar(30)` | NOT NULL | `Reward`, `Discipline`, `SalaryAdjust`, `Transfer`, `Resignation` |
+| `DecisionType` | `nvarchar(30)` | NOT NULL | `Reward`, `Discipline`, `Suspension`, `Reinstatement`, `Welfare`, `Appointment`, `Transfer`, `GradePromotion`, `SalaryAdjustment`, `Termination` |
 | `Amount` | `decimal(18,2)` | NOT NULL | Giá trị tiền thưởng / khấu trừ / trợ cấp |
 | `NewDepartmentId` | `int` | NULL | Mã phòng ban mới (khi điều chuyển) |
 | `NewPositionId` | `int` | NULL | Mã chức danh mới (khi bổ nhiệm/điều chuyển) |
+| `NewSalaryGrade` | `nvarchar(20)` | NULL | Ngạch lương mới (khi nâng ngạch/bậc) |
+| `NewSalaryStep` | `int` | NULL | Bậc lương mới |
 | `OldSalary` | `decimal(18,2)` | NULL | Mức lương cũ trước điều chỉnh |
 | `NewSalary` | `decimal(18,2)` | NULL | Mức lương mới (kích hoạt tách kỳ nếu hiệu lực giữa tháng) |
 | `EffectiveDate` | `date` | NOT NULL | Ngày quyết định bắt đầu có hiệu lực |
 | `IsTaxable` | `bit` | NOT NULL | Cờ xác định khoản thu nhập có chịu thuế TNCN hay miễn thuế |
+| `IsAppliedToProfile` | `bit` | NOT NULL | Cờ đánh dấu đã đồng bộ thay đổi hiệu lực lên Hồ sơ NV |
+| `EvidenceFilePath` | `nvarchar(300)` | NULL | Tệp biên bản / minh chứng quyết định |
 | `Reason` | `nvarchar(1000)` | NOT NULL | Nội dung / lý do ban hành quyết định |
 | `RejectReason` | `nvarchar(500)` | NULL | Lý do từ chối phê duyệt |
-| `DecisionStatus` | `nvarchar(25)` | NOT NULL | `Draft`, `PendingHrDirector`, `Active`, `Rejected` |
+| `DecisionStatus` | `nvarchar(25)` | NOT NULL | `Draft`, `PendingHrDirector`, `PendingBoard`, `Approved`, `Rejected` |
 
 ### 4.19. `SalaryFormulas` — Công thức tính lương động
 | Cột | Kiểu dữ liệu | Bắt buộc | Ràng buộc & Ý nghĩa |
@@ -400,9 +442,12 @@ erDiagram
 | `ActualWorkDays` | `decimal(5,2)` | NOT NULL | Số ngày công hưởng lương thực tế |
 | `TimeSalary` | `decimal(18,2)` | NOT NULL | Lương thời gian (đã xử lý tách 2 chặng nếu tăng lương giữa tháng) |
 | `OvertimePay` | `decimal(18,2)` | NOT NULL | Tiền làm thêm giờ (hệ số 150%, 200%, 300%) |
-| `AllowanceTotal` | `decimal(18,2)` | NOT NULL | Tổng phụ cấp |
-| `BonusTotal` | `decimal(18,2)` | NOT NULL | Tổng khen thưởng trong kỳ |
-| `OtherDeduction` | `decimal(18,2)` | NOT NULL | Tổng các khoản khấu trừ khác / kỷ luật / truy thu |
+| `NightShiftAllowance` | `decimal(18,2)` | NOT NULL | Phụ cấp làm việc ca đêm |
+| `KpiPerformancePay` | `decimal(18,2)` | NOT NULL | Lương hiệu quả liên thông từ hệ số xếp loại KPI |
+| `AllowanceTotal` | `decimal(18,2)` | NOT NULL | Tổng phụ cấp cố định &amp; biến động |
+| `BonusTotal` | `decimal(18,2)` | NOT NULL | Tổng khen thưởng, phúc lợi &amp; thưởng kỳ |
+| `AdvanceDeduction` | `decimal(18,2)` | NOT NULL | Khấu trừ khoản tạm ứng lương trong tháng |
+| `OtherDeduction` | `decimal(18,2)` | NOT NULL | Tổng các khoản khấu trừ trách nhiệm / kỷ luật / truy thu |
 | `GrossSalary` | `decimal(18,2)` | NOT NULL | Tổng thu nhập trước khấu trừ |
 | `InsuranceDeduction` | `decimal(18,2)` | NOT NULL | Phần BHXH/BHYT/BHTN NLĐ đóng (`10.5%`, miễn thử việc & nghỉ >=14 ngày) |
 | `PersonalIncomeTaxAmount` | `decimal(18,2)` | NOT NULL | Thuế TNCN phải nộp |

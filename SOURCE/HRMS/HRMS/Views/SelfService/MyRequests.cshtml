@@ -1,0 +1,142 @@
+@model List<LeaveRequest>
+@{
+    ViewData["Title"] = "Trạng thái đơn từ cá nhân";
+    var delegation = ViewBag.ManagerDelegation as ApprovalDelegationItem;
+}
+
+<h4 class="fw-bold mb-3 text-primary">Gửi Đơn từ Trực tuyến &amp; Theo dõi Tiến độ Phê duyệt</h4>
+
+@if (delegation != null)
+{
+    <div class="alert alert-primary py-2 small">
+        <strong>Thông tin ủy quyền duyệt hiện hành:</strong> Quản lý trực tiếp <strong>@delegation.FromEmployeeName</strong> đang ủy quyền phê duyệt cho <strong>@delegation.ToEmployeeName</strong> đến hết ngày @delegation.ToDate.ToString("dd/MM/yyyy").
+    </div>
+}
+
+<div class="card shadow-sm p-3 mb-3">
+    <h6 class="fw-bold text-primary">Tạo Đơn từ Mới (Tự động đồng bộ vào Bảng công khi được phê duyệt)</h6>
+    <form asp-controller="LeaveRequests" asp-action="Create" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <input type="hidden" name="returnToEss" value="MyRequests" />
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Loại đơn từ</label>
+            <select name="requestType" class="form-select form-select-sm">
+                <option value="AnnualLeave">Nghỉ phép năm (hưởng nguyên lương)</option>
+                <option value="PersonalPaid">Nghỉ việc riêng hưởng lương</option>
+                <option value="SickLeave">Nghỉ ốm hưởng chế độ BHXH</option>
+                <option value="MaternityLeave">Nghỉ thai sản hưởng BHXH</option>
+                <option value="UnpaidLeave">Nghỉ không lương</option>
+                <option value="LateEarly">Xin đi muộn / về sớm</option>
+                <option value="AttendanceExplanation">Giải trình sai sót chấm công</option>
+                <option value="BusinessTrip">Đi công tác / Tiếp khách</option>
+                <option value="Overtime">Đăng ký làm thêm giờ (OT ≤ 40h/tháng)</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Từ ngày</label>
+            <input type="date" name="fromDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Đến ngày</label>
+            <input type="date" name="toDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Số ngày (hoặc giờ OT)</label>
+            <input type="number" step="0.5" name="totalDays" value="1" min="0.5" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Tệp minh chứng (nếu có)</label>
+            <input type="file" name="attachmentFile" accept=".pdf,.png,.jpg,.jpeg" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-7">
+            <label class="form-label small fw-semibold">Lý do / Chi tiết công việc</label>
+            <input name="reason" class="form-control form-control-sm" placeholder="Nêu rõ lý do xin nghỉ hoặc nội dung tăng ca / giải trình công..." required />
+        </div>
+        <div class="col-md-3">
+            <div class="form-check small">
+                <input class="form-check-input" type="checkbox" name="isCompensatoryOt" value="true" id="chkCompOt" />
+                <label class="form-check-label" for="chkCompOt">Quy đổi giờ OT sang Nghỉ bù</label>
+            </div>
+        </div>
+        <div class="col-md-2 text-end">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Gửi đơn duyệt</button>
+        </div>
+    </form>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Danh sách Đơn từ của tôi (@Model.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Loại đơn</th>
+                    <th>Thời gian &amp; Số lượng</th>
+                    <th>Lý do &amp; Minh chứng</th>
+                    <th>Cấp duyệt &amp; Phản hồi</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-secondary py-3">Chưa có đơn từ cá nhân.</td></tr>
+            }
+            else
+            {
+                foreach (var r in Model)
+                {
+                    <tr>
+                        <td class="fw-bold text-primary">#@r.LeaveRequestId</td>
+                        <td>
+                            <span class="badge badge-blue-soft">@r.RequestType</span>
+                            @if (r.IsCompensatoryOt)
+                            {
+                                <div class="small text-primary">Quy đổi nghỉ bù</div>
+                            }
+                        </td>
+                        <td class="small">
+                            <div>@r.FromDate.ToString("dd/MM/yyyy") – @r.ToDate.ToString("dd/MM/yyyy")</div>
+                            <strong>@r.TotalDays @(r.RequestType == "Overtime" ? "giờ" : "ngày")</strong>
+                        </td>
+                        <td class="small">
+                            <div>@r.Reason</div>
+                            @if (!string.IsNullOrEmpty(r.AttachmentPath))
+                            {
+                                <a href="@r.AttachmentPath" target="_blank">Xem minh chứng</a>
+                            }
+                        </td>
+                        <td class="small">
+                            <div>Tiến độ: <strong>Cấp @r.ApprovalStage (@r.RequestStatus)</strong></div>
+                            @if (r.ApproverEmployee != null)
+                            {
+                                <div class="text-secondary">Người duyệt: @r.ApproverEmployee.FullName</div>
+                            }
+                            @if (!string.IsNullOrEmpty(r.RejectReason))
+                            {
+                                <div class="text-primary fw-semibold">Lý do từ chối: @r.RejectReason</div>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @(r.RequestStatus == "Approved" ? "badge-blue-solid" : r.RequestStatus == "Rejected" ? "badge-blue-outline" : "badge-blue-soft")">
+                                @r.RequestStatus
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            @if (r.RequestStatus == "Pending" || r.RequestStatus == "PendingHrDirector")
+                            {
+                                <form asp-controller="LeaveRequests" asp-action="CancelPending" method="post">
+                                    <input type="hidden" name="id" value="@r.LeaveRequestId" />
+                                    <input type="hidden" name="returnToEss" value="MyRequests" />
+                                    <button type="submit" class="btn btn-sm btn-warning">Hủy đơn</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,9 +1,166 @@
 @{
-    ViewData["Title"] = "Trung tâm xuất báo cáo";
+    ViewData["Title"] = "Xem trước & Xuất báo cáo quản trị - pháp lý";
+    int month = ViewBag.Month ?? 11;
+    int year = ViewBag.Year ?? 2026;
+    int? selDept = ViewBag.DepartmentId;
+    string preview = ViewBag.PreviewType ?? "costcenter";
+    var depts = ViewBag.Departments as List<Department> ?? new();
+    var laborRows = ViewBag.LaborPreview as List<HRMS.Controllers.ReportsController.LaborPreviewRow>;
+    var bhxhRows = ViewBag.BhxhPreview as List<HRMS.Controllers.ReportsController.BhxhPreviewRow>;
+    var costRows = ViewBag.CostPreview as List<HRMS.Controllers.ReportsController.CostCenterRow>;
 }
-<h4 class="fw-bold mb-3">Xuất Báo cáo Quản trị &amp; Pháp lý</h4>
-<div class="row g-3">
-    <div class="col-md-4"><div class="card shadow-sm p-3 h-100"><h6 class="fw-bold">Báo cáo sử dụng lao động</h6><p class="small text-muted">Danh sách toàn bộ lao động, loại hợp đồng lao động, trạng thái làm việc.</p><a asp-action="ExportLaborUsage" class="btn btn-sm btn-success mt-auto">Tải Excel</a></div></div>
-    <div class="col-md-4"><div class="card shadow-sm p-3 h-100"><h6 class="fw-bold">Báo cáo BHXH (mẫu D02-LT)</h6><form asp-action="ExportInsurance" method="get" class="d-flex gap-1 mt-auto"><input type="number" name="month" value="11" min="1" max="12" class="form-control form-control-sm" /><input type="number" name="year" value="2026" class="form-control form-control-sm" /><button class="btn btn-sm btn-success">Tải Excel</button></form></div></div>
-    <div class="col-md-4"><div class="card shadow-sm p-3 h-100"><h6 class="fw-bold">Phân bổ quỹ lương theo phòng ban</h6><form asp-action="ExportPayrollAllocation" method="get" class="d-flex gap-1 mt-auto"><input type="number" name="month" value="11" min="1" max="12" class="form-control form-control-sm" /><input type="number" name="year" value="2026" class="form-control form-control-sm" /><button class="btn btn-sm btn-success">Tải Excel</button></form></div></div>
+
+<h4 class="fw-bold mb-3 text-primary">Xem trước &amp; Kết xuất Báo cáo Quản trị – Pháp lý</h4>
+
+<form method="get" class="card shadow-sm p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Tháng báo cáo</label>
+            <input type="number" name="month" value="@month" min="1" max="12" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Năm</label>
+            <input type="number" name="year" value="@year" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Lọc theo Đơn vị / Phòng ban</label>
+            <select name="departmentId" class="form-select form-select-sm">
+                <option value="">-- Toàn công ty --</option>
+                @foreach (var d in depts)
+                {
+                    <option value="@d.DepartmentId" selected="@(selDept == d.DepartmentId)">@d.DepartmentName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Mẫu xem trước</label>
+            <select name="previewType" class="form-select form-select-sm">
+                <option value="costcenter" selected="@(preview == "costcenter")">Phân bổ Quỹ lương</option>
+                <option value="labor" selected="@(preview == "labor")">Sử dụng Lao động</option>
+                <option value="bhxh" selected="@(preview == "bhxh")">BHXH (Mẫu D02-LT)</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-sm btn-primary w-100">Xem trước số liệu</button>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3 h-100 d-flex flex-column">
+            <h6 class="fw-bold text-primary">1. Báo cáo Tình hình Sử dụng Lao động</h6>
+            <p class="small text-secondary flex-grow-1">Tổng hợp toàn bộ hồ sơ nhân sự, đơn vị, chức danh, loại hợp đồng lao động và trạng thái công tác.</p>
+            <div class="d-flex gap-2">
+                <a asp-action="ExportCenter" asp-route-month="@month" asp-route-year="@year" asp-route-departmentId="@selDept" asp-route-previewType="labor" class="btn btn-sm btn-outline-primary">Xem trước</a>
+                <a asp-action="ExportLaborUsage" asp-route-departmentId="@selDept" class="btn btn-sm btn-primary flex-grow-1">Tải Excel (.xlsx)</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3 h-100 d-flex flex-column">
+            <h6 class="fw-bold text-primary">2. Báo cáo BHXH (Mẫu D02-LT)</h6>
+            <p class="small text-secondary flex-grow-1">Bảng kê biến động tăng/giảm/tạm dừng/điều chỉnh và số tiền trích nộp 21,5% DN + 10,5% NLĐ.</p>
+            <div class="d-flex gap-2">
+                <a asp-action="ExportCenter" asp-route-month="@month" asp-route-year="@year" asp-route-departmentId="@selDept" asp-route-previewType="bhxh" class="btn btn-sm btn-outline-primary">Xem trước</a>
+                <a asp-action="ExportInsurance" asp-route-month="@month" asp-route-year="@year" asp-route-departmentId="@selDept" class="btn btn-sm btn-primary flex-grow-1">Tải Excel (.xlsx)</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3 h-100 d-flex flex-column">
+            <h6 class="fw-bold text-primary">3. Phân bổ Quỹ lương theo Trung tâm Chi phí</h6>
+            <p class="small text-secondary flex-grow-1">Bảng hạch toán kế toán tổng quỹ Gross, BHXH DN 21,5%, BHXH NLĐ 10,5%, Thuế TNCN và Net theo mã Cost Center.</p>
+            <div class="d-flex gap-2">
+                <a asp-action="ExportCenter" asp-route-month="@month" asp-route-year="@year" asp-route-departmentId="@selDept" asp-route-previewType="costcenter" class="btn btn-sm btn-outline-primary">Xem trước</a>
+                <a asp-action="ExportPayrollAllocation" asp-route-month="@month" asp-route-year="@year" asp-route-departmentId="@selDept" class="btn btn-sm btn-primary flex-grow-1">Tải Excel (.xlsx)</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Khung Xem trước trực tiếp trên màn hình -->
+<div class="card shadow-sm">
+    @if (preview == "labor" && laborRows != null)
+    {
+        <div class="card-header bg-white fw-bold">Xem trước: Báo cáo Tình hình Sử dụng Lao động (@laborRows.Count lao động)</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Mã NV</th><th>Họ tên</th><th>Giới tính</th><th>Ngày sinh</th><th>Phòng ban</th><th>Chức danh</th><th>Loại HĐLĐ</th><th>Ngày vào</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                @foreach (var r in laborRows)
+                {
+                    <tr>
+                        <td class="fw-bold text-primary">@r.EmployeeCode</td>
+                        <td class="fw-semibold">@r.FullName</td>
+                        <td>@r.GenderText</td>
+                        <td>@r.DateOfBirthText</td>
+                        <td>@r.DepartmentName</td>
+                        <td>@r.PositionTitle</td>
+                        <td><span class="badge badge-blue-soft">@r.ContractType</span></td>
+                        <td>@r.HireDateText</td>
+                        <td><span class="badge badge-blue-solid">@r.WorkStatus</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    else if (preview == "bhxh" && bhxhRows != null)
+    {
+        <div class="card-header bg-white fw-bold">Xem trước: Bảng kê BHXH Mẫu D02-LT — Kỳ @month.ToString("D2")/@year (@bhxhRows.Count dòng)</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Họ tên</th><th>Mã số BHXH</th><th>Loại biến động</th><th class="text-end">Mức lương đóng</th><th class="text-end">DN đóng (21,5%)</th><th class="text-end">NLĐ đóng (10,5%)</th><th>Nơi KCB</th><th>Ghi chú</th></tr></thead>
+                <tbody>
+                @if (bhxhRows.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-secondary py-3">Chưa có biến động BHXH nào trong kỳ @month.ToString("D2")/@year.</td></tr>
+                }
+                @foreach (var r in bhxhRows)
+                {
+                    <tr>
+                        <td class="fw-semibold">@r.FullName</td>
+                        <td><code>@r.SocialInsuranceNumber</code></td>
+                        <td><span class="badge badge-blue-soft">@r.ChangeType</span></td>
+                        <td class="text-end">@r.InsuranceSalaryBase.ToString("N0")</td>
+                        <td class="text-end text-primary fw-semibold">@r.EmployerContribution.ToString("N0")</td>
+                        <td class="text-end">@r.EmployeeContribution.ToString("N0")</td>
+                        <td>@r.HospitalCode</td>
+                        <td class="small text-secondary">@r.Note</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    else if (costRows != null)
+    {
+        <div class="card-header bg-white fw-bold">Xem trước: Phân bổ Quỹ lương theo Trung tâm Chi phí — Kỳ @month.ToString("D2")/@year (@costRows.Count đơn vị)</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Mã Cost Center</th><th>Mã đơn vị</th><th>Phòng ban</th><th class="text-end">Số NV</th><th class="text-end">Tổng Gross</th><th class="text-end">DN BHXH (21,5%)</th><th class="text-end">NLĐ BHXH (10,5%)</th><th class="text-end">Thuế TNCN</th><th class="text-end">Tổng Net chi trả</th></tr></thead>
+                <tbody>
+                @if (costRows.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-secondary py-3">Chưa có dữ liệu tính lương cho kỳ @month.ToString("D2")/@year.</td></tr>
+                }
+                @foreach (var g in costRows)
+                {
+                    <tr>
+                        <td><code>@g.CostCenterCode</code></td>
+                        <td class="small">@g.DepartmentCode</td>
+                        <td class="fw-semibold">@g.DepartmentName</td>
+                        <td class="text-end">@g.EmployeeCount</td>
+                        <td class="text-end">@g.TotalGross.ToString("N0")</td>
+                        <td class="text-end">@g.EmployerInsurance.ToString("N0")</td>
+                        <td class="text-end">@g.EmployeeInsurance.ToString("N0")</td>
+                        <td class="text-end">@g.TotalPit.ToString("N0")</td>
+                        <td class="text-end fw-bold text-primary">@g.TotalNet.ToString("N0")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
 </div>

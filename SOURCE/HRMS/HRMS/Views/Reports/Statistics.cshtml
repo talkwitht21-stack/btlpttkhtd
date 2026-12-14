@@ -2,35 +2,210 @@
 @{
     ViewData["Title"] = "Thống kê quân số & biến động nhân sự";
     DateTime asOf = ViewBag.AsOfDate;
-    var byDept = (IEnumerable<dynamic>)ViewBag.ByDept;
-    var byStatus = (IEnumerable<dynamic>)ViewBag.ByStatus;
-    string deptLabels = JsonSerializer.Serialize(byDept.Select(x => (string)x.Name));
-    string deptCounts = JsonSerializer.Serialize(byDept.Select(x => (int)x.Count));
+    int? selDept = ViewBag.DepartmentId;
+    var depts = ViewBag.Departments as List<Department> ?? new();
+    var byDept = ViewBag.ByDept as List<HRMS.Controllers.ReportsController.LabelCountRow> ?? new();
+    var byStatus = ViewBag.ByStatus as List<HRMS.Controllers.ReportsController.LabelCountRow> ?? new();
+    var ageBands = ViewBag.AgeBands as List<HRMS.Controllers.ReportsController.LabelCountRow> ?? new();
+    var senBands = ViewBag.SeniorityBands as List<HRMS.Controllers.ReportsController.LabelCountRow> ?? new();
+    var turnoverRows = ViewBag.TurnoverRows as List<HRMS.Controllers.ReportsController.LabelCountRow> ?? new();
+    var quotaRows = ViewBag.QuotaRows as List<HRMS.Controllers.ReportsController.RecruitmentProgressRow> ?? new();
+    var costRows = ViewBag.CostRows as List<HRMS.Controllers.ReportsController.CostCenterRow> ?? new();
+    bool canViewCost = ViewBag.CanViewCost == true;
+
+    string deptLabels = JsonSerializer.Serialize(byDept.Select(x => x.Label));
+    string deptCounts = JsonSerializer.Serialize(byDept.Select(x => x.Count));
     string monthLabels = JsonSerializer.Serialize((List<string>)ViewBag.MonthLabels);
     string hires = JsonSerializer.Serialize((List<int>)ViewBag.Hires);
     string leavers = JsonSerializer.Serialize((List<int>)ViewBag.Leavers);
+    string ageLabels = JsonSerializer.Serialize(ageBands.Select(x => x.Label));
+    string ageCounts = JsonSerializer.Serialize(ageBands.Select(x => x.Count));
+    string senLabels = JsonSerializer.Serialize(senBands.Select(x => x.Label));
+    string senCounts = JsonSerializer.Serialize(senBands.Select(x => x.Count));
 }
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0">Thống kê Quân số &amp; Biến động Nhân sự</h4>
-    <form method="get" class="d-flex gap-2"><input type="date" name="asOfDate" value="@asOf.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><button class="btn btn-sm btn-primary">Xem quân số</button></form>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Thống kê Quân số, Cơ cấu, Biến động &amp; Định biên</h4>
+        <div class="small text-secondary">Số liệu tổng hợp đúng phạm vi dữ liệu được phân quyền tại ngày @asOf.ToString("dd/MM/yyyy").</div>
+    </div>
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="date" name="asOfDate" value="@asOf.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:145px" />
+        <select name="departmentId" class="form-select form-select-sm" style="width:210px">
+            <option value="">-- Tất cả đơn vị trong phạm vi --</option>
+            @foreach (var d in depts)
+            {
+                <option value="@d.DepartmentId" selected="@(selDept == d.DepartmentId)">@d.DepartmentName</option>
+            }
+        </select>
+        <button class="btn btn-sm btn-primary">Cập nhật thống kê</button>
+    </form>
 </div>
+
 <div class="row g-3 mb-3">
-    <div class="col-md-3"><div class="card shadow-sm p-3 border-start border-4 border-primary"><div class="small text-muted">QUÂN SỐ NGÀY @asOf.ToString("dd/MM/yyyy")</div><div class="fs-2 fw-bold text-primary">@ViewBag.Total</div></div></div>
+    <div class="col-md-3">
+        <div class="kpi-tile-accent h-100">
+            <div class="small opacity-75">TỔNG QUÂN SỐ TẠI NGÀY @asOf.ToString("dd/MM/yyyy")</div>
+            <div class="fs-2 fw-bold">@ViewBag.Total</div>
+            <div class="small opacity-75">Đi làm: @ViewBag.PresentToday • Nghỉ phép: @ViewBag.OnLeaveToday</div>
+        </div>
+    </div>
     @foreach (var s in byStatus)
     {
-        <div class="col-md-3"><div class="card shadow-sm p-3"><div class="small text-muted">@s.Name</div><div class="fs-4 fw-bold">@s.Count</div></div></div>
+        <div class="col-md-3">
+            <div class="kpi-tile h-100">
+                <div class="small text-secondary">Trạng thái: @s.Label</div>
+                <div class="fs-3 fw-bold text-primary">@s.Count</div>
+                <div class="small text-secondary">Nhân sự thuộc phạm vi</div>
+            </div>
+        </div>
     }
 </div>
-<div class="row g-3">
-    <div class="col-lg-6"><div class="card shadow-sm p-3"><h6 class="fw-bold">Quân số theo phòng ban</h6><canvas id="deptChart" height="200"></canvas></div></div>
-    <div class="col-lg-6"><div class="card shadow-sm p-3"><h6 class="fw-bold">Tuyển mới / Nghỉ việc 6 tháng gần nhất</h6><canvas id="flowChart" height="200"></canvas></div></div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold text-primary">1. Cơ cấu Quân số theo Phòng ban</h6>
+            <canvas id="deptChart" height="190"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold text-primary">2. Biến động Tuyển mới &amp; Nghỉ việc (6 tháng gần nhất)</h6>
+            <canvas id="flowChart" height="190"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold text-primary">3. Cơ cấu Độ tuổi Nhân sự</h6>
+            <canvas id="ageChart" height="170"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold text-primary">4. Cơ cấu Thâm niên Công tác</h6>
+            <canvas id="seniorityChart" height="170"></canvas>
+        </div>
+    </div>
 </div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Tỷ lệ Nghỉ việc (Turnover Rate 12 tháng) theo Đơn vị</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Đơn vị</th><th class="text-end">Số người nghỉ</th><th class="text-end">Tỷ lệ %</th></tr></thead>
+                    <tbody>
+                    @foreach (var t in turnoverRows)
+                    {
+                        <tr>
+                            <td class="small fw-semibold">@t.Label</td>
+                            <td class="text-end">@t.Count</td>
+                            <td class="text-end"><span class="badge @(t.RatePercent >= 15m ? "badge-blue-outline" : "badge-blue-soft")">@t.RatePercent%</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Tiến độ Tuyển dụng so với Định biên Phê duyệt</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Phòng ban</th><th>Chức danh</th><th class="text-end">Định biên</th><th class="text-end">Hiện có</th><th class="text-end">Đang tuyển</th><th class="text-end">Còn thiếu</th></tr></thead>
+                    <tbody>
+                    @foreach (var q in quotaRows)
+                    {
+                        <tr>
+                            <td class="small">@q.DepartmentName</td>
+                            <td class="small fw-semibold">@q.PositionTitle</td>
+                            <td class="text-end">@q.HeadcountLimit</td>
+                            <td class="text-end fw-bold text-primary">@q.CurrentActive</td>
+                            <td class="text-end">@q.ApprovedOpenings</td>
+                            <td class="text-end"><span class="badge @(q.VacancyGap > 0 ? "badge-blue-outline" : "badge-blue-solid")">@q.VacancyGap</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (canViewCost && costRows.Count > 0)
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold">Phân tích Quỹ lương theo Trung tâm Chi phí — Kỳ gần nhất @ViewBag.CostPeriodLabel</div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Trung tâm chi phí</th>
+                        <th>Phòng ban</th>
+                        <th class="text-end">Nhân sự</th>
+                        <th class="text-end">Tổng Gross</th>
+                        <th class="text-end">DN BHXH (21,5%)</th>
+                        <th class="text-end">Thuế TNCN</th>
+                        <th class="text-end">Tổng Net chi trả</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var c in costRows)
+                {
+                    <tr>
+                        <td><code>@c.CostCenterCode</code></td>
+                        <td class="fw-semibold">@c.DepartmentName</td>
+                        <td class="text-end">@c.EmployeeCount</td>
+                        <td class="text-end">@c.TotalGross.ToString("N0")</td>
+                        <td class="text-end">@c.EmployerInsurance.ToString("N0")</td>
+                        <td class="text-end">@c.TotalPit.ToString("N0")</td>
+                        <td class="text-end fw-bold text-primary">@c.TotalNet.ToString("N0")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
-        new Chart(document.getElementById('deptChart'), { type: 'doughnut', data: { labels: @Html.Raw(deptLabels), datasets: [{ data: @Html.Raw(deptCounts) }] } });
-        new Chart(document.getElementById('flowChart'), { type: 'bar', data: { labels: @Html.Raw(monthLabels), datasets: [
-            { label: 'Tuyển mới', data: @Html.Raw(hires), backgroundColor: '#2563eb' },
-            { label: 'Nghỉ việc', data: @Html.Raw(leavers), backgroundColor: '#ef4444' } ] } });
+        const bluePalette = ['#172554', '#1e3a8a', '#1d4ed8', '#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe'];
+        new Chart(document.getElementById('deptChart'), {
+            type: 'doughnut',
+            data: {
+                labels: @Html.Raw(deptLabels),
+                datasets: [{ data: @Html.Raw(deptCounts), backgroundColor: bluePalette, borderColor: '#ffffff', borderWidth: 2 }]
+            }
+        });
+        new Chart(document.getElementById('flowChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(monthLabels),
+                datasets: [
+                    { label: 'Tuyển mới', data: @Html.Raw(hires), backgroundColor: '#1d4ed8' },
+                    { label: 'Nghỉ việc', data: @Html.Raw(leavers), backgroundColor: '#93c5fd', borderColor: '#1e3a8a', borderWidth: 1.5 }
+                ]
+            }
+        });
+        new Chart(document.getElementById('ageChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(ageLabels),
+                datasets: [{ label: 'Số nhân sự', data: @Html.Raw(ageCounts), backgroundColor: '#2563eb' }]
+            }
+        });
+        new Chart(document.getElementById('seniorityChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(senLabels),
+                datasets: [{ label: 'Số nhân sự', data: @Html.Raw(senCounts), backgroundColor: '#1e3a8a' }]
+            }
+        });
     </script>
 }

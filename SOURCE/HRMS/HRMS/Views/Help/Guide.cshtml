@@ -1,27 +1,66 @@
 @{
-    ViewData["Title"] = "Hướng dẫn sử dụng & Nội quy quy chế";
+    ViewData["Title"] = "Hướng dẫn sử dụng theo vai trò";
+    string kw = ViewBag.Search ?? "";
+    string roleFilter = ViewBag.RoleFilter ?? "";
+
+    var sections = new[]
+    {
+        new { Role = "Nhân viên", Title = "Cổng Tự phục vụ (ESS)", Steps = "1. Chấm công GPS/Wi-Fi tại Bảng công cá nhân -> 2. Đăng ký nghỉ phép/tăng ca/giải trình tại Trạng thái đơn từ -> 3. Theo dõi Quỹ phép năm & Nghỉ bù -> 4. Kiểm tra và in Phiếu lương điện tử sau khi khóa sổ." },
+        new { Role = "Trưởng bộ phận", Title = "Quản lý Đơn vị & Phê duyệt Cấp 1", Steps = "1. Lập yêu cầu tuyển dụng hoặc Đề xuất tăng định biên -> 2. Phân ca hàng loạt cho phòng ban -> 3. Duyệt đơn từ cấp 1 hoặc Ủy quyền duyệt khi vắng mặt -> 4. Chấm điểm KPI chi tiết cho nhân sự thuộc quyền." },
+        new { Role = "Chuyên viên Nhân sự", Title = "Tổ chức, Tuyển dụng & Hồ sơ 360°", Steps = "1. Quản trị cây cơ cấu tổ chức & ngạch bậc lương -> 2. Sàng lọc ứng viên, xuất lịch phỏng vấn .ics, trình GĐNS duyệt Offer -> 3. Tiếp nhận nhân sự mới theo Checklist -> 4. Thẩm định người phụ thuộc, tái ký HĐLĐ và xác nhận chứng chỉ." },
+        new { Role = "Chuyên viên Tiền lương", Title = "Chấm công, Công thức, Thuế & BHXH", Steps = "1. Đồng bộ log máy chấm công & Trình khóa sổ bảng công -> 2. Cập nhật tham số biểu thuế, công thức & biến động lương tháng -> 3. Tính lương, rà soát Thuế TNCN -> 4. Quét biến động BHXH & đối soát 3 quỹ." },
+        new { Role = "Kế toán & Giám đốc", Title = "Phê duyệt 3 Cấp & Xuất Lệnh chi", Steps = "1. Giám đốc NS duyệt hợp đồng, Offer, quyết định, bảng công & lương Cấp 2 -> 2. Kế toán trưởng đối soát BHXH, Thuế TNCN & duyệt lương Cấp 1 -> 3. Ban Giám đốc duyệt định biên, lương Cấp 3 & khóa sổ." },
+        new { Role = "Quản trị viên", Title = "Phân quyền, Nhật ký & Sao lưu", Steps = "1. Cấu hình ma trận vai trò & phạm vi dữ liệu -> 2. Cấp mới/khóa tài khoản -> 3. Kiểm tra nhật ký truy vết (Giá trị cũ/mới) -> 4. Cấu hình ngày lễ, quy tắc làm tròn, mẫu in động, API Key và sao lưu phục hồi." }
+    };
+
+    var filtered = sections.Where(s =>
+        (string.IsNullOrEmpty(roleFilter) || s.Role.Contains(roleFilter, StringComparison.OrdinalIgnoreCase)) &&
+        (string.IsNullOrEmpty(kw) || s.Title.Contains(kw, StringComparison.OrdinalIgnoreCase) || s.Steps.Contains(kw, StringComparison.OrdinalIgnoreCase) || s.Role.Contains(kw, StringComparison.OrdinalIgnoreCase)))
+        .ToList();
 }
-<h4 class="fw-bold mb-3">Hướng dẫn sử dụng &amp; Nội quy quy chế</h4>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Hướng dẫn Sử dụng Hệ thống theo Vai trò</h4>
+        <div class="small text-secondary">Quy trình thao tác chuẩn cho 12 phân hệ nghiệp vụ trên Phần mềm Quản lý Nhân sự.</div>
+    </div>
+    <a asp-action="Policies" class="btn btn-sm btn-outline-primary">Mở Kho Nội quy &amp; Quy chế Công ty</a>
+</div>
+
+<form method="get" class="card shadow-sm p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Tìm nhanh thao tác nghiệp vụ</label>
+            <input name="search" value="@kw" class="form-control form-control-sm" placeholder="VD: phiếu lương, GPS, .ics, BHXH, khóa sổ..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Lọc theo nhóm vai trò</label>
+            <select name="roleFilter" class="form-select form-select-sm">
+                <option value="">-- Tất cả vai trò --</option>
+                @foreach (var r in sections.Select(x => x.Role))
+                {
+                    <option value="@r" selected="@(roleFilter == r)">@r</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-1">
+            <button class="btn btn-sm btn-primary w-100">Tìm hướng dẫn</button>
+            <a asp-action="Guide" class="btn btn-sm btn-outline-primary">Xóa lọc</a>
+        </div>
+    </div>
+</form>
+
 <div class="row g-3">
-    <div class="col-lg-6"><div class="card shadow-sm p-3 h-100">
-        <h6 class="fw-bold">Hướng dẫn nhanh theo vai trò</h6>
-        <ul class="small mb-0">
-            <li><strong>Nhân viên:</strong> Chấm công, gửi đơn nghỉ phép/làm thêm giờ, xem phiếu lương tại Cổng Tự phục vụ.</li>
-            <li><strong>Trưởng bộ phận:</strong> Lập yêu cầu tuyển dụng, duyệt đơn cấp 1, chấm điểm hiệu suất KPI.</li>
-            <li><strong>Chuyên viên Nhân sự:</strong> Quản lý hồ sơ, hợp đồng, tuyển dụng, tiếp nhận &amp; thủ tục nghỉ việc.</li>
-            <li><strong>Chuyên viên Tiền lương &amp; Phúc lợi:</strong> Khóa công → Chốt biến động BHXH → Tính lương → Trình duyệt.</li>
-            <li><strong>Giám đốc Nhân sự / Kế toán trưởng / Ban Giám đốc:</strong> Phê duyệt bảng lương tuần tự 3 cấp.</li>
-            <li><strong>Quản trị viên Hệ thống:</strong> Quản lý phân quyền, tài khoản, nhật ký hệ thống và sao lưu.</li>
-        </ul>
-    </div></div>
-    <div class="col-lg-6"><div class="card shadow-sm p-3 h-100">
-        <h6 class="fw-bold">Nội quy &amp; Quy chế lao động trích yếu</h6>
-        <ul class="small mb-0">
-            <li>Giờ làm việc chuẩn 08:00 - 17:00; công chuẩn 26 ngày/tháng.</li>
-            <li>Làm thêm giờ hưởng tối thiểu 150% (ngày thường), 200% (nghỉ tuần), 300% (lễ tết).</li>
-            <li>Phép năm 12 ngày/năm, cộng thêm 01 ngày cho mỗi 05 năm thâm niên.</li>
-            <li>Báo trước khi nghỉ việc: 45 ngày (HĐ không xác định thời hạn), 30 ngày (HĐ 12-36 tháng), 03 ngày làm việc (HĐ dưới 12 tháng).</li>
-            <li>Thông tin cá nhân nhạy cảm được bảo vệ theo Nghị định 13/2023/NĐ-CP.</li>
-        </ul>
-    </div></div>
+    @foreach (var item in filtered)
+    {
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 p-3">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                    <h6 class="fw-bold text-primary mb-0">@item.Title</h6>
+                    <span class="badge badge-blue-soft">@item.Role</span>
+                </div>
+                <p class="small mb-0 lh-base">@item.Steps</p>
+            </div>
+        </div>
+    }
 </div>

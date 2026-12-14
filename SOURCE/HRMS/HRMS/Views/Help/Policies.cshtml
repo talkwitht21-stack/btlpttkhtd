@@ -1,0 +1,106 @@
+@model List<CompanyPolicyDocumentItem>
+@{
+    ViewData["Title"] = "Nội quy & Quy chế công ty";
+    bool canManage = ViewBag.CanManagePolicies == true;
+    string? selCat = ViewBag.Category;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Kho Văn bản Nội quy Lao động &amp; Quy chế Công ty</h4>
+        <div class="small text-secondary">Văn bản áp dụng chính thức về thời giờ làm việc, lương thưởng, phép năm và bảo mật dữ liệu.</div>
+    </div>
+    <a asp-action="Guide" class="btn btn-sm btn-outline-primary">Quay lại Hướng dẫn sử dụng</a>
+</div>
+
+<form method="get" class="card shadow-sm p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Từ khóa tìm trong nội quy</label>
+            <input name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="VD: phép năm, OT 300%, thử việc..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Phân loại văn bản</label>
+            <select name="category" class="form-select form-select-sm">
+                <option value="">-- Tất cả phân loại --</option>
+                <option value="Nội quy lao động" selected="@(selCat == "Nội quy lao động")">Nội quy lao động</option>
+                <option value="Quy chế tiền lương" selected="@(selCat == "Quy chế tiền lương")">Quy chế tiền lương</option>
+                <option value="Chính sách bảo mật" selected="@(selCat == "Chính sách bảo mật")">Chính sách bảo mật</option>
+                <option value="Thỏa ước lao động" selected="@(selCat == "Thỏa ước lao động")">Thỏa ước lao động</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-1">
+            <button class="btn btn-sm btn-primary w-100">Tra cứu văn bản</button>
+            <a asp-action="Policies" class="btn btn-sm btn-outline-primary">Tất cả</a>
+        </div>
+    </div>
+</form>
+
+@if (canManage)
+{
+    <div class="card shadow-sm p-3 mb-3">
+        <h6 class="fw-bold text-primary">Ban hành / Cập nhật Văn bản Nội quy – Quy chế</h6>
+        <form asp-action="SavePolicy" method="post" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Số hiệu</label>
+                <input name="docCode" class="form-control form-control-sm" placeholder="QC-2027-01" required />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tiêu đề văn bản</label>
+                <input name="title" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Phân loại</label>
+                <select name="category" class="form-select form-select-sm">
+                    <option value="Nội quy lao động">Nội quy lao động</option>
+                    <option value="Quy chế tiền lương">Quy chế tiền lương</option>
+                    <option value="Chính sách bảo mật">Chính sách bảo mật</option>
+                    <option value="Thỏa ước lao động">Thỏa ước lao động</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Ngày hiệu lực</label>
+                <input type="date" name="effectiveDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tóm tắt ngắn</label>
+                <input name="summary" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Nội dung chi tiết</label>
+                <input name="fullContent" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-sm btn-primary w-100">Công bố</button>
+            </div>
+        </form>
+    </div>
+}
+
+<div class="row g-3">
+    @if (Model.Count == 0)
+    {
+        <div class="col-12"><div class="card p-4 text-center text-secondary">Không tìm thấy văn bản quy chế phù hợp.</div></div>
+    }
+    @foreach (var p in Model)
+    {
+        <div class="col-12">
+            <div class="card shadow-sm p-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-2">
+                    <div>
+                        <span class="badge badge-blue-solid me-2">@p.DocCode</span>
+                        <span class="fw-bold text-primary">@p.Title</span>
+                    </div>
+                    <div class="small text-secondary">
+                        <span class="badge badge-blue-soft">@p.Category</span> • Hiệu lực: <strong>@p.EffectiveDate.ToString("dd/MM/yyyy")</strong> • Cập nhật bởi: @p.UpdatedBy
+                    </div>
+                </div>
+                @if (!string.IsNullOrEmpty(p.Summary))
+                {
+                    <div class="small fw-semibold text-secondary mb-1">@p.Summary</div>
+                }
+                <p class="small mb-0 lh-base">@p.FullContent</p>
+            </div>
+        </div>
+    }
+</div>

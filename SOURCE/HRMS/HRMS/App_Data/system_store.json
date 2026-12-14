@@ -5,6 +5,12 @@
     "BhxhMaxCeiling": 50600000,
     "EmployerInsuranceRate": 21.5,
     "EmployeeInsuranceRate": 10.5,
+    "EmployerBhxhRate": 17.5,
+    "EmployerBhytRate": 3.0,
+    "EmployerBhtnRate": 1.0,
+    "EmployeeBhxhRate": 8.0,
+    "EmployeeBhytRate": 1.5,
+    "EmployeeBhtnRate": 1.0,
     "UnionFeeEmployeeRate": 1.0,
     "PersonalTaxDeduction": 15500000,
     "DependentTaxDeduction": 6200000,
@@ -12,64 +18,384 @@
     "OtNormalMultiplier": 1.5,
     "OtWeekendMultiplier": 2.0,
     "OtHolidayMultiplier": 3.0,
+    "MaxMonthlyOtHours": 40.0,
+    "MaxYearlyOtHours": 200.0,
+    "KpiTargetBasePay": 2000000,
     "SimulateNotificationFailure": false
   },
+  "RoundingConfig": {
+    "WorkUnitDecimalPlaces": 2,
+    "LateGraceMinutes": 5,
+    "MoneyRoundingUnit": 1,
+    "AutoBackupEnabled": true,
+    "AutoBackupTime": "23:30",
+    "LastAutoBackupAt": null,
+    "IntegrationApiKey": "TL-HRMS-OPENAPI-2026"
+  },
+  "Holidays": [
+    {
+      "Id": 1,
+      "HolidayDate": "2026-01-01T00:00:00",
+      "HolidayName": "T\u1EBFt D\u01B0\u01A1ng l\u1ECBch",
+      "IsPaidHoliday": true,
+      "OtMultiplier": 3.0
+    },
+    {
+      "Id": 2,
+      "HolidayDate": "2026-04-26T00:00:00",
+      "HolidayName": "Gi\u1ED7 T\u1ED5 H\u00F9ng V\u01B0\u01A1ng (10/3 \u00C2m l\u1ECBch)",
+      "IsPaidHoliday": true,
+      "OtMultiplier": 3.0
+    },
+    {
+      "Id": 3,
+      "HolidayDate": "2026-04-30T00:00:00",
+      "HolidayName": "Ng\u00E0y Chi\u1EBFn th\u1EAFng 30/4",
+      "IsPaidHoliday": true,
+      "OtMultiplier": 3.0
+    },
+    {
+      "Id": 4,
+      "HolidayDate": "2026-05-01T00:00:00",
+      "HolidayName": "Ng\u00E0y Qu\u1ED1c t\u1EBF Lao \u0111\u1ED9ng 1/5",
+      "IsPaidHoliday": true,
+      "OtMultiplier": 3.0
+    },
+    {
+      "Id": 5,
+      "HolidayDate": "2026-09-02T00:00:00",
+      "HolidayName": "Qu\u1ED1c kh\u00E1nh n\u01B0\u1EDBc CHXHCN Vi\u1EC7t Nam 2/9",
+      "IsPaidHoliday": true,
+      "OtMultiplier": 3.0
+    }
+  ],
+  "PrintTemplates": [
+    {
+      "TemplateCode": "CONTRACT",
+      "TemplateName": "M\u1EABu H\u1EE3p \u0111\u1ED3ng Lao \u0111\u1ED9ng \u0026 Ph\u1EE5 l\u1EE5c chu\u1EA9n",
+      "CompanyHeader": "C\u00D4NG TY C\u1ED4 PH\u1EA6N C\u00D4NG NGH\u1EC6 TH\u0102NG LONG",
+      "LegalBasisText": "C\u0103n c\u1EE9 B\u1ED9 lu\u1EADt Lao \u0111\u1ED9ng n\u01B0\u1EDBc CHXHCN Vi\u1EC7t Nam n\u0103m 2019 v\u00E0 Quy ch\u1EBF Qu\u1EA3n tr\u1ECB Nh\u00E2n s\u1EF1 C\u00F4ng ty;",
+      "FooterLeftTitle": "NG\u01AF\u1EDCI LAO \u0110\u1ED8NG",
+      "FooterRightTitle": "\u0110\u1EA0I DI\u1EC6N NG\u01AF\u1EDCI S\u1EEC D\u1EE4NG LAO \u0110\u1ED8NG",
+      "UpdatedAt": "2026-12-15T00:12:00.1684509+07:00"
+    },
+    {
+      "TemplateCode": "DECISION",
+      "TemplateName": "M\u1EABu Quy\u1EBFt \u0111\u1ECBnh Nh\u00E2n s\u1EF1 - L\u01B0\u01A1ng - Ph\u00FAc l\u1EE3i",
+      "CompanyHeader": "C\u00D4NG TY C\u1ED4 PH\u1EA6N C\u00D4NG NGH\u1EC6 TH\u0102NG LONG",
+      "LegalBasisText": "C\u0103n c\u1EE9 \u0110i\u1EC1u l\u1EC7 t\u1ED5 ch\u1EE9c ho\u1EA1t \u0111\u1ED9ng v\u00E0 Quy ch\u1EBF Ti\u1EC1n l\u01B0\u01A1ng - Th\u01B0\u1EDFng - Ph\u00FAc l\u1EE3i c\u1EE7a C\u00F4ng ty;",
+      "FooterLeftTitle": "N\u01A0I NH\u1EACN \u0026 L\u01AFU H\u1ED2 S\u01A0",
+      "FooterRightTitle": "TM. BAN L\u00C3NH \u0110\u1EA0O C\u00D4NG TY",
+      "UpdatedAt": "2026-12-15T00:12:00.1688675+07:00"
+    },
+    {
+      "TemplateCode": "OFFER",
+      "TemplateName": "M\u1EABu Th\u01B0 m\u1EDDi nh\u1EADn vi\u1EC7c (Offer Letter)",
+      "CompanyHeader": "C\u00D4NG TY C\u1ED4 PH\u1EA6N C\u00D4NG NGH\u1EC6 TH\u0102NG LONG",
+      "LegalBasisText": "Tr\u00E2n tr\u1ECDng th\u00F4ng b\u00E1o k\u1EBFt qu\u1EA3 tr\u00FAng tuy\u1EC3n v\u00E0 g\u1EEDi \u0111\u1EC1 ngh\u1ECB giao k\u1EBFt h\u1EE3p \u0111\u1ED3ng lao \u0111\u1ED9ng ch\u00EDnh th\u1EE9c nh\u01B0 sau:",
+      "FooterLeftTitle": "X\u00C1C NH\u1EACN C\u1EE6A \u1EE8NG VI\u00CAN",
+      "FooterRightTitle": "GI\u00C1M \u0110\u1ED0C NH\u00C2N S\u1EF0",
+      "UpdatedAt": "2026-12-15T00:12:00.1688686+07:00"
+    },
+    {
+      "TemplateCode": "HANDOVER",
+      "TemplateName": "M\u1EABu Bi\u00EAn b\u1EA3n b\u00E0n giao \u0026 T\u1EA5t to\u00E1n ngh\u1EC9 vi\u1EC7c",
+      "CompanyHeader": "C\u00D4NG TY C\u1ED4 PH\u1EA6N C\u00D4NG NGH\u1EC6 TH\u0102NG LONG",
+      "LegalBasisText": "C\u0103n c\u1EE9 quy \u0111\u1ECBnh ch\u1EA5m d\u1EE9t h\u1EE3p \u0111\u1ED3ng lao \u0111\u1ED9ng, b\u00E0n giao c\u00F4ng vi\u1EC7c, t\u00E0i s\u1EA3n v\u00E0 \u0111\u1ED1i chi\u1EBFu c\u00F4ng n\u1EE3 t\u00E0i ch\u00EDnh:",
+      "FooterLeftTitle": "NG\u01AF\u1EDCI B\u00C0N GIAO",
+      "FooterRightTitle": "X\u00C1C NH\u1EACN NH\u00C2N S\u1EF0 \u0026 T\u00C0I CH\u00CDNH",
+      "UpdatedAt": "2026-12-15T00:12:00.1688689+07:00"
+    }
+  ],
+  "OrgChangeHistory": [
+    {
+      "Id": 1,
+      "DepartmentCode": "CTY-TL",
+      "DepartmentName": "C\u00F4ng ty C\u1ED5 ph\u1EA7n C\u00F4ng ngh\u1EC7 Th\u0103ng Long",
+      "ChangeType": "Th\u00E0nh l\u1EADp ph\u00E1p nh\u00E2n",
+      "ChangeSummary": "Kh\u1EDFi t\u1EA1o \u0111\u01A1n v\u1ECB c\u1EA5p 1 Tr\u1EE5 s\u1EDF ch\u00EDnh V\u00F9ng I (H\u00E0 N\u1ED9i)",
+      "EffectiveDate": "2020-01-01T00:00:00",
+      "ActorUsername": "admin",
+      "CreatedAt": "2020-01-01T00:00:00"
+    },
+    {
+      "Id": 2,
+      "DepartmentCode": "PB-KTPM",
+      "DepartmentName": "Ph\u00F2ng K\u1EF9 thu\u1EADt Ph\u1EA7n m\u1EC1m",
+      "ChangeType": "Th\u00E0nh l\u1EADp ph\u00F2ng ban",
+      "ChangeSummary": "Thi\u1EBFt l\u1EADp Ph\u00F2ng K\u1EF9 thu\u1EADt Ph\u1EA7n m\u1EC1m tr\u1EF1c thu\u1ED9c Kh\u1ED1i C\u00F4ng ngh\u1EC7 \u0026 S\u1EA3n ph\u1EA9m (M\u00E3 TTCP: CC-TECH)",
+      "EffectiveDate": "2021-01-01T00:00:00",
+      "ActorUsername": "gdnhansu",
+      "CreatedAt": "2021-01-01T00:00:00"
+    }
+  ],
+  "SalaryGrades": [
+    {
+      "Id": 1,
+      "GradeCode": "Ng\u1EA1ch A",
+      "GradeName": "Ng\u1EA1ch L\u00E3nh \u0111\u1EA1o \u0110i\u1EC1u h\u00E0nh c\u1EA5p cao",
+      "ApplicableGroup": "T\u1ED5ng Gi\u00E1m \u0111\u1ED1c \u0026 Ph\u00F3 T\u1ED5ng Gi\u00E1m \u0111\u1ED1c",
+      "Step1Salary": 50000000,
+      "Step2Salary": 58000000,
+      "Step3Salary": 65000000,
+      "Step4Salary": 72000000,
+      "Step5Salary": 80000000
+    },
+    {
+      "Id": 2,
+      "GradeCode": "Ng\u1EA1ch B",
+      "GradeName": "Ng\u1EA1ch Gi\u00E1m \u0111\u1ED1c Kh\u1ED1i \u0026 Tr\u01B0\u1EDFng ph\u00F2ng",
+      "ApplicableGroup": "Gi\u00E1m \u0111\u1ED1c Nh\u00E2n s\u1EF1, K\u1EBF to\u00E1n tr\u01B0\u1EDFng, Tr\u01B0\u1EDFng ph\u00F2ng",
+      "Step1Salary": 30000000,
+      "Step2Salary": 35000000,
+      "Step3Salary": 40000000,
+      "Step4Salary": 45000000,
+      "Step5Salary": 52000000
+    },
+    {
+      "Id": 3,
+      "GradeCode": "Ng\u1EA1ch C",
+      "GradeName": "Ng\u1EA1ch K\u1EF9 s\u01B0 \u0026 Chuy\u00EAn vi\u00EAn cao c\u1EA5p",
+      "ApplicableGroup": "K\u1EF9 s\u01B0 Ph\u1EA7n m\u1EC1m ch\u00EDnh, Chuy\u00EAn vi\u00EAn C\u0026B ch\u00EDnh",
+      "Step1Salary": 20000000,
+      "Step2Salary": 23000000,
+      "Step3Salary": 26000000,
+      "Step4Salary": 30000000,
+      "Step5Salary": 35000000
+    },
+    {
+      "Id": 4,
+      "GradeCode": "Ng\u1EA1ch D",
+      "GradeName": "Ng\u1EA1ch Chuy\u00EAn vi\u00EAn \u0026 K\u1EF9 s\u01B0 ti\u00EAu chu\u1EA9n",
+      "ApplicableGroup": "Chuy\u00EAn vi\u00EAn NS, QA, K\u1EF9 s\u01B0 ph\u00E1t tri\u1EC3n",
+      "Step1Salary": 14000000,
+      "Step2Salary": 16000000,
+      "Step3Salary": 18000000,
+      "Step4Salary": 20500000,
+      "Step5Salary": 23000000
+    },
+    {
+      "Id": 5,
+      "GradeCode": "Ng\u1EA1ch E",
+      "GradeName": "Ng\u1EA1ch Nh\u00E2n vi\u00EAn nghi\u1EC7p v\u1EE5",
+      "ApplicableGroup": "Nh\u00E2n vi\u00EAn h\u00E0nh ch\u00EDnh, H\u1ED7 tr\u1EE3 v\u1EADn h\u00E0nh",
+      "Step1Salary": 9000000,
+      "Step2Salary": 10500000,
+      "Step3Salary": 12000000,
+      "Step4Salary": 13500000,
+      "Step5Salary": 15000000
+    },
+    {
+      "Id": 6,
+      "GradeCode": "Ng\u1EA1ch F",
+      "GradeName": "Ng\u1EA1ch T\u1EADp s\u1EF1 \u0026 H\u1ED7 tr\u1EE3 c\u01A1 s\u1EDF",
+      "ApplicableGroup": "C\u1ED9ng t\u00E1c vi\u00EAn, T\u1EADp s\u1EF1 \u0111\u00E0o t\u1EA1o ngh\u1EC1",
+      "Step1Salary": 6000000,
+      "Step2Salary": 7000000,
+      "Step3Salary": 8000000,
+      "Step4Salary": 9000000,
+      "Step5Salary": 10000000
+    }
+  ],
+  "QuotaProposals": [
+    {
+      "Id": 1,
+      "ProposalCode": "DB-2026-01",
+      "DepartmentId": 4,
+      "DepartmentName": "Ph\u00F2ng K\u1EF9 thu\u1EADt Ph\u1EA7n m\u1EC1m",
+      "PositionId": 7,
+      "PositionTitle": "K\u1EF9 s\u01B0 Ph\u00E1t tri\u1EC3n Ph\u1EA7n m\u1EC1m",
+      "CurrentLimit": 4,
+      "ProposedLimit": 6,
+      "Reason": "M\u1EDF r\u1ED9ng \u0111\u1ED9i ng\u0169 tri\u1EC3n khai n\u1EC1n t\u1EA3ng chuy\u1EC3n \u0111\u1ED5i s\u1ED1 doanh nghi\u1EC7p n\u0103m 2027",
+      "ProposedBy": "Tr\u1EA7n Qu\u1ED1c B\u1EA3o",
+      "HrDirectorComment": "Ph\u00F9 h\u1EE3p k\u1EBF ho\u1EA1ch nh\u00E2n l\u1EF1c Kh\u1ED1i C\u00F4ng ngh\u1EC7",
+      "RejectReason": null,
+      "Status": "PendingBoard",
+      "CreatedAt": "2026-12-13T00:12:00.1713636+07:00",
+      "ApprovedAt": null
+    }
+  ],
+  "EmployeeWorkHistory": [
+    {
+      "Id": 1,
+      "EmployeeId": 7,
+      "EffectiveDate": "2023-01-02T00:00:00",
+      "EventType": "Ti\u1EBFp nh\u1EADn ch\u00EDnh th\u1EE9c",
+      "DepartmentName": "Ph\u00F2ng K\u1EF9 thu\u1EADt Ph\u1EA7n m\u1EC1m",
+      "PositionTitle": "K\u1EF9 s\u01B0 Ph\u00E1t tri\u1EC3n Ph\u1EA7n m\u1EC1m",
+      "SalaryGradeStep": "Ng\u1EA1ch C - B\u1EADc 1",
+      "OfficialSalary": 22000000,
+      "ReferenceCode": "HD-2023-007A",
+      "Note": "K\u00FD H\u0110L\u0110 x\u00E1c \u0111\u1ECBnh th\u1EDDi h\u1EA1n l\u1EA7n 1"
+    },
+    {
+      "Id": 2,
+      "EmployeeId": 7,
+      "EffectiveDate": "2025-01-02T00:00:00",
+      "EventType": "T\u00E1i k\u00FD h\u1EE3p \u0111\u1ED3ng \u0026 N\u00E2ng b\u1EADc",
+      "DepartmentName": "Ph\u00F2ng K\u1EF9 thu\u1EADt Ph\u1EA7n m\u1EC1m",
+      "PositionTitle": "K\u1EF9 s\u01B0 Ph\u00E1t tri\u1EC3n Ph\u1EA7n m\u1EC1m",
+      "SalaryGradeStep": "Ng\u1EA1ch C - B\u1EADc 2",
+      "OfficialSalary": 24000000,
+      "ReferenceCode": "HD-2025-007B",
+      "Note": "K\u00FD H\u0110L\u0110 x\u00E1c \u0111\u1ECBnh th\u1EDDi h\u1EA1n l\u1EA7n 2"
+    },
+    {
+      "Id": 3,
+      "EmployeeId": 7,
+      "EffectiveDate": "2026-11-16T00:00:00",
+      "EventType": "Quy\u1EBFt \u0111\u1ECBnh n\u00E2ng b\u1EADc l\u01B0\u01A1ng",
+      "DepartmentName": "Ph\u00F2ng K\u1EF9 thu\u1EADt Ph\u1EA7n m\u1EC1m",
+      "PositionTitle": "K\u1EF9 s\u01B0 Ph\u00E1t tri\u1EC3n Ph\u1EA7n m\u1EC1m",
+      "SalaryGradeStep": "Ng\u1EA1ch C - B\u1EADc 3",
+      "OfficialSalary": 26000000,
+      "ReferenceCode": "QD-2026-011",
+      "Note": "\u0110\u1EA1t x\u1EBFp lo\u1EA1i hi\u1EC7u su\u1EA5t KPI h\u1EA1ng A"
+    }
+  ],
+  "ApprovalDelegations": [],
+  "TaxBrackets": [
+    {
+      "BracketNumber": 1,
+      "LowerBound": 0,
+      "UpperBound": 10000000,
+      "TaxRatePercent": 5
+    },
+    {
+      "BracketNumber": 2,
+      "LowerBound": 10000000,
+      "UpperBound": 30000000,
+      "TaxRatePercent": 10
+    },
+    {
+      "BracketNumber": 3,
+      "LowerBound": 30000000,
+      "UpperBound": 60000000,
+      "TaxRatePercent": 20
+    },
+    {
+      "BracketNumber": 4,
+      "LowerBound": 60000000,
+      "UpperBound": 100000000,
+      "TaxRatePercent": 30
+    },
+    {
+      "BracketNumber": 5,
+      "LowerBound": 100000000,
+      "UpperBound": null,
+      "TaxRatePercent": 35
+    }
+  ],
+  "MonthlyPayrollInputs": [
+    {
+      "Id": 1,
+      "EmployeeId": 7,
+      "PeriodMonth": 11,
+      "PeriodYear": 2026,
+      "VariableAllowance": 800000,
+      "PeriodBonus": 1000000,
+      "AdvanceAmount": 500000,
+      "ResponsibilityDeduction": 0,
+      "Note": "Ph\u1EE5 c\u1EA5p d\u1EF1 \u00E1n tr\u1EF1c h\u1EC7 th\u1ED1ng \u0026 kh\u1EA5u tr\u1EEB t\u1EA1m \u1EE9ng c\u00F4ng t\u00E1c",
+      "UpdatedBy": "tienluong",
+      "UpdatedAt": "2026-12-15T00:12:00.1730091+07:00"
+    }
+  ],
   "Notifications": [
     {
       "Id": 1,
       "RecipientRoleOrUsername": "nhansu",
       "Channel": "Email \u0026 Push",
       "Subject": "H\u1EC7 th\u1ED1ng HRMS \u0111\u00E3 s\u1EB5n s\u00E0ng ho\u1EA1t \u0111\u1ED9ng",
-      "Message": "D\u1EEF li\u1EC7u c\u00E1c ph\u00E2n h\u1EC7 nghi\u1EC7p v\u1EE5 nh\u00E2n s\u1EF1 v\u00E0 ti\u1EC1n l\u01B0\u01A1ng \u0111\u00E3 \u0111\u01B0\u1EE3c kh\u1EDFi t\u1EA1o \u0111\u1EA7y \u0111\u1EE7.",
+      "Message": "D\u1EEF li\u1EC7u 12 ph\u00E2n h\u1EC7 nghi\u1EC7p v\u1EE5 nh\u00E2n s\u1EF1, ch\u1EA5m c\u00F4ng, ti\u1EC1n l\u01B0\u01A1ng, thu\u1EBF v\u00E0 b\u1EA3o hi\u1EC3m \u0111\u00E3 \u0111\u01B0\u1EE3c kh\u1EDFi t\u1EA1o \u0111\u1EA7y \u0111\u1EE7.",
       "DeliveryStatus": "Sent",
       "IsRead": false,
-      "CreatedAt": "2026-12-14T17:34:58.7604413+07:00"
+      "CreatedAt": "2026-12-14T22:12:00.1812533+07:00"
     }
   ],
   "Criterias": [
     {
       "Id": 1,
       "Code": "KPI-01",
-      "Name": "Ho\u00E0n th\u00E0nh ti\u1EBFn \u0111\u1ED9 v\u00E0 ch\u1EA5t l\u01B0\u1EE3ng c\u00F4ng vi\u1EC7c",
+      "Name": "Ho\u00E0n th\u00E0nh ti\u1EBFn \u0111\u1ED9 v\u00E0 ch\u1EA5t l\u01B0\u1EE3ng c\u00F4ng vi\u1EC7c chuy\u00EAn m\u00F4n",
       "TargetGroup": "To\u00E0n c\u00F4ng ty",
+      "DepartmentId": null,
+      "PositionId": null,
       "WeightPercent": 50,
-      "Description": "\u0110\u00E1nh gi\u00E1 t\u1EF7 l\u1EC7 ho\u00E0n th\u00E0nh m\u1EE5c ti\u00EAu th\u00E1ng/qu\u00FD \u0111\u00FAng h\u1EA1n"
+      "Description": "\u0110\u00E1nh gi\u00E1 t\u1EF7 l\u1EC7 ho\u00E0n th\u00E0nh m\u1EE5c ti\u00EAu th\u00E1ng/qu\u00FD \u0111\u00FAng h\u1EA1n v\u00E0 \u0111\u1EA1t chu\u1EA9n ch\u1EA5t l\u01B0\u1EE3ng"
     },
     {
       "Id": 2,
       "Code": "KPI-02",
       "Name": "Tu\u00E2n th\u1EE7 k\u1EF7 lu\u1EADt lao \u0111\u1ED9ng v\u00E0 chuy\u00EAn c\u1EA7n",
       "TargetGroup": "To\u00E0n c\u00F4ng ty",
+      "DepartmentId": null,
+      "PositionId": null,
       "WeightPercent": 25,
-      "Description": "\u0110i l\u00E0m \u0111\u00FAng gi\u1EDD, tu\u00E2n th\u1EE7 quy tr\u00ECnh ph\u00EA duy\u1EC7t n\u1ED9i b\u1ED9"
+      "Description": "\u0110i l\u00E0m \u0111\u00FAng gi\u1EDD, tu\u00E2n th\u1EE7 quy tr\u00ECnh b\u00E1o c\u00E1o v\u00E0 b\u1EA3o m\u1EADt th\u00F4ng tin"
     },
     {
       "Id": 3,
       "Code": "KPI-03",
       "Name": "Ph\u1ED1i h\u1EE3p \u0111\u1ED9i nh\u00F3m v\u00E0 s\u00E1ng ki\u1EBFn c\u1EA3i ti\u1EBFn",
       "TargetGroup": "To\u00E0n c\u00F4ng ty",
+      "DepartmentId": null,
+      "PositionId": null,
       "WeightPercent": 25,
-      "Description": "H\u1ED7 tr\u1EE3 \u0111\u1ED3ng nghi\u1EC7p v\u00E0 \u0111\u00F3ng g\u00F3p c\u1EA3i ti\u1EBFn nghi\u1EC7p v\u1EE5"
+      "Description": "H\u1ED7 tr\u1EE3 \u0111\u1ED3ng nghi\u1EC7p v\u00E0 \u0111\u00F3ng g\u00F3p s\u00E1ng ki\u1EBFn t\u1ED1i \u01B0u quy tr\u00ECnh"
     }
   ],
   "Trainings": [
     {
       "Id": 1,
       "CourseCode": "DT-2026-01",
-      "CourseName": "\u0110\u00E0o t\u1EA1o H\u1ED9i nh\u1EADp Nh\u00E2n s\u1EF1 m\u1EDBi \u0026 An to\u00E0n th\u00F4ng tin N\u0110 13/2023",
+      "CourseName": "\u0110\u00E0o t\u1EA1o H\u1ED9i nh\u1EADp Nh\u00E2n s\u1EF1 m\u1EDBi \u0026 An to\u00E0n d\u1EEF li\u1EC7u c\u00E1 nh\u00E2n",
       "Trainer": "Ph\u00F2ng H\u00E0nh ch\u00EDnh - Nh\u00E2n s\u1EF1",
+      "BudgetAmount": 12000000,
       "StartDate": "2026-12-01T00:00:00",
       "EndDate": "2026-12-05T00:00:00",
-      "Status": "\u0110\u00E3 ho\u00E0n th\u00E0nh"
+      "ApprovalStatus": "Approved",
+      "Status": "\u0110\u00E3 ho\u00E0n th\u00E0nh",
+      "Enrollments": [
+        {
+          "EmployeeId": 8,
+          "EmployeeName": "B\u00F9i Quang Huy",
+          "AttendancePercent": 100,
+          "ExamScore": 92,
+          "CompletionStatus": "\u0110\u1EA1t",
+          "CertificateIssued": true
+        },
+        {
+          "EmployeeId": 10,
+          "EmployeeName": "Phan Gia Kh\u00E1nh",
+          "AttendancePercent": 100,
+          "ExamScore": 88,
+          "CompletionStatus": "\u0110\u1EA1t",
+          "CertificateIssued": true
+        }
+      ]
     },
     {
       "Id": 2,
       "CourseCode": "DT-2026-02",
       "CourseName": "K\u1EF9 n\u0103ng Qu\u1EA3n tr\u1ECB Hi\u1EC7u su\u1EA5t KPI/OKR d\u00E0nh cho Qu\u1EA3n l\u00FD c\u1EA5p trung",
       "Trainer": "Gi\u00E1m \u0111\u1ED1c Nh\u00E2n s\u1EF1",
+      "BudgetAmount": 25000000,
       "StartDate": "2026-12-15T00:00:00",
       "EndDate": "2026-12-20T00:00:00",
-      "Status": "\u0110ang tri\u1EC3n khai"
+      "ApprovalStatus": "Approved",
+      "Status": "\u0110ang tri\u1EC3n khai",
+      "Enrollments": [
+        {
+          "EmployeeId": 6,
+          "EmployeeName": "Tr\u1EA7n Qu\u1ED1c B\u1EA3o",
+          "AttendancePercent": 95,
+          "ExamScore": null,
+          "CompletionStatus": "\u0110ang h\u1ECDc",
+          "CertificateIssued": false
+        }
+      ]
     }
   ],
   "Certificates": [
@@ -79,7 +405,10 @@
       "EmployeeName": "Tr\u1EA7n Qu\u1ED1c B\u1EA3o",
       "CertificateName": "Ch\u1EE9ng ch\u1EC9 Ki\u1EBFn tr\u00FAc s\u01B0 Ph\u1EA7n m\u1EC1m Cloud Azure",
       "IssuedBy": "Microsoft",
-      "IssuedDate": "2026-06-15T00:00:00"
+      "IssuedDate": "2026-06-15T00:00:00",
+      "CourseCode": null,
+      "FilePath": null,
+      "VerificationStatus": "Verified"
     },
     {
       "Id": 2,
@@ -87,7 +416,21 @@
       "EmployeeName": "L\u00EA Ho\u00E0ng Nam",
       "CertificateName": "Ch\u1EE9ng ch\u1EC9 B\u1EA3o m\u1EADt D\u1EEF li\u1EC7u Doanh nghi\u1EC7p ISO 27001",
       "IssuedBy": "T\u00DCV Rheinland",
-      "IssuedDate": "2026-09-10T00:00:00"
+      "IssuedDate": "2026-09-10T00:00:00",
+      "CourseCode": null,
+      "FilePath": null,
+      "VerificationStatus": "Verified"
+    },
+    {
+      "Id": 3,
+      "EmployeeId": 8,
+      "EmployeeName": "B\u00F9i Quang Huy",
+      "CertificateName": "Ch\u1EE9ng nh\u1EADn ho\u00E0n th\u00E0nh \u0110\u00E0o t\u1EA1o H\u1ED9i nh\u1EADp \u0026 An to\u00E0n d\u1EEF li\u1EC7u",
+      "IssuedBy": "C\u00F4ng ty CP C\u00F4ng ngh\u1EC7 Th\u0103ng Long",
+      "IssuedDate": "2026-12-05T00:00:00",
+      "CourseCode": "DT-2026-01",
+      "FilePath": null,
+      "VerificationStatus": "Verified"
     }
   ],
   "InsuranceClaims": [
@@ -95,12 +438,16 @@
       "Id": 1,
       "EmployeeId": 9,
       "EmployeeName": "\u0110\u1EB7ng Thu Th\u1EA3o",
+      "SocialInsuranceNumber": "0123456709",
       "RegimeType": "Thai s\u1EA3n",
       "FromDate": "2026-12-01T00:00:00",
       "ToDate": "2026-12-31T00:00:00",
       "Days": 26,
-      "AllowanceAmount": 14000000,
-      "Status": "\u0110\u00E3 duy\u1EC7t h\u1ED3 s\u01A1 BHXH"
+      "BaseInsuranceSalary": 20000000,
+      "AllowanceAmount": 20000000,
+      "ReconciledByAccountant": true,
+      "RejectReason": null,
+      "Status": "\u0110\u00E3 \u0111\u1ED1i so\u00E1t thanh to\u00E1n"
     }
   ],
   "Tickets": [
@@ -110,16 +457,67 @@
       "CreatedByUsername": "nhanvien1",
       "CreatedByName": "L\u00EA Ho\u00E0ng Nam",
       "Category": "Ch\u1EA5m c\u00F4ng \u0026 Thi\u1EBFt b\u1ECB",
+      "Priority": "Cao",
       "Subject": "Xin \u0111\u1ED3ng b\u1ED9 l\u1EA1i v\u00E2n tay m\u00E1y ch\u1EA5m c\u00F4ng t\u1EA7ng 3",
-      "Content": "S\u00E1ng ng\u00E0y 10/12 m\u00E1y v\u00E2n tay s\u1EA3nh A b\u00E1o m\u1EDD, nh\u1EDD IT ki\u1EC3m tra gi\u00FAp.",
+      "Content": "S\u00E1ng ng\u00E0y 10/12 m\u00E1y v\u00E2n tay s\u1EA3nh A b\u00E1o m\u1EDD, nh\u1EDD b\u1ED9 ph\u1EADn k\u1EF9 thu\u1EADt ki\u1EC3m tra gi\u00FAp.",
+      "AttachmentPath": null,
       "Status": "\u0110\u00E3 gi\u1EA3i quy\u1EBFt",
       "AdminReply": "\u0110\u00E3 \u0111\u1ED3ng b\u1ED9 l\u1EA1i m\u1EABu sinh tr\u1EAFc h\u1ECDc l\u00EAn thi\u1EBFt b\u1ECB s\u1EA3nh A.",
-      "CreatedAt": "2026-12-11T19:34:58.7601243+07:00",
-      "UpdatedAt": "2026-12-12T19:34:58.7601623+07:00"
+      "Messages": [
+        {
+          "SenderName": "L\u00EA Ho\u00E0ng Nam",
+          "SenderRole": "Nh\u00E2n vi\u00EAn",
+          "MessageText": "S\u00E1ng ng\u00E0y 10/12 m\u00E1y v\u00E2n tay s\u1EA3nh A b\u00E1o m\u1EDD, nh\u1EDD b\u1ED9 ph\u1EADn k\u1EF9 thu\u1EADt ki\u1EC3m tra gi\u00FAp.",
+          "SentAt": "2026-12-12T00:12:00.1793959+07:00"
+        },
+        {
+          "SenderName": "Qu\u1EA3n tr\u1ECB vi\u00EAn H\u1EC7 th\u1ED1ng",
+          "SenderRole": "Qu\u1EA3n tr\u1ECB k\u1EF9 thu\u1EADt",
+          "MessageText": "\u0110\u00E3 \u0111\u1ED3ng b\u1ED9 l\u1EA1i m\u1EABu sinh tr\u1EAFc h\u1ECDc l\u00EAn thi\u1EBFt b\u1ECB s\u1EA3nh A, b\u1EA1n ki\u1EC3m tra l\u1EA1i nh\u00E9.",
+          "SentAt": "2026-12-13T00:12:00.1795027+07:00"
+        }
+      ],
+      "CreatedAt": "2026-12-12T00:12:00.1796319+07:00",
+      "UpdatedAt": "2026-12-13T00:12:00.1797362+07:00"
+    }
+  ],
+  "Policies": [
+    {
+      "Id": 1,
+      "DocCode": "NQ-LD-2026",
+      "Title": "N\u1ED9i quy Lao \u0111\u1ED9ng C\u00F4ng ty C\u1ED5 ph\u1EA7n C\u00F4ng ngh\u1EC7 Th\u0103ng Long",
+      "Category": "N\u1ED9i quy lao \u0111\u1ED9ng",
+      "EffectiveDate": "2026-01-01T00:00:00",
+      "Summary": "Quy \u0111\u1ECBnh th\u1EDDi gi\u1EDD l\u00E0m vi\u1EC7c, th\u1EDDi gi\u1EDD ngh\u1EC9 ng\u01A1i, tr\u1EADt t\u1EF1 t\u1EA1i n\u01A1i l\u00E0m vi\u1EC7c v\u00E0 k\u1EF7 lu\u1EADt lao \u0111\u1ED9ng.",
+      "FullContent": "\u0110i\u1EC1u 1: Th\u1EDDi gi\u1EDD l\u00E0m vi\u1EC7c chu\u1EA9n 08 gi\u1EDD/ng\u00E0y t\u1EEB Th\u1EE9 Hai \u0111\u1EBFn Th\u1EE9 B\u1EA3y. Gi\u1EDD h\u00E0nh ch\u00EDnh t\u1EEB 08:00 \u0111\u1EBFn 17:00 (ngh\u1EC9 tr\u01B0a 12:00 - 13:00). \u0110i\u1EC1u 2: Ng\u01B0\u1EDDi lao \u0111\u1ED9ng c\u00F3 \u0111\u1EE7 12 th\u00E1ng l\u00E0m vi\u1EC7c \u0111\u01B0\u1EE3c ngh\u1EC9 ph\u00E9p n\u0103m h\u01B0\u1EDFng nguy\u00EAn l\u01B0\u01A1ng 12 ng\u00E0y, c\u1EE9 \u0111\u1EE7 05 n\u0103m th\u00E2m ni\u00EAn \u0111\u01B0\u1EE3c c\u1ED9ng th\u00EAm 01 ng\u00E0y ph\u00E9p. Ph\u00E9p t\u1ED3n n\u0103m tr\u01B0\u1EDBc \u0111\u01B0\u1EE3c s\u1EED d\u1EE5ng \u0111\u1EBFn h\u1EBFt ng\u00E0y 31/03 n\u0103m k\u1EBF ti\u1EBFp.",
+      "UpdatedBy": "Ph\u00F2ng H\u00E0nh ch\u00EDnh - Nh\u00E2n s\u1EF1"
+    },
+    {
+      "Id": 2,
+      "DocCode": "QC-TL-2026",
+      "Title": "Quy ch\u1EBF Ti\u1EC1n l\u01B0\u01A1ng, Th\u01B0\u1EDFng KPI v\u00E0 Ph\u00FAc l\u1EE3i n\u0103m 2026",
+      "Category": "Quy ch\u1EBF ti\u1EC1n l\u01B0\u01A1ng",
+      "EffectiveDate": "2026-01-01T00:00:00",
+      "Summary": "Quy \u0111\u1ECBnh h\u1EC7 th\u1ED1ng thang b\u1EA3ng l\u01B0\u01A1ng 6 ng\u1EA1ch (A-F), ph\u1EE5 c\u1EA5p, l\u00E0m th\u00EAm gi\u1EDD, tr\u00EDch n\u1ED9p BHXH v\u00E0 thu\u1EBF TNCN.",
+      "FullContent": "\u0110i\u1EC1u 1: L\u01B0\u01A1ng th\u1EED vi\u1EC7c t\u1ED1i thi\u1EC3u b\u1EB1ng 85% m\u1EE9c l\u01B0\u01A1ng ch\u00EDnh th\u1EE9c c\u1EE7a v\u1ECB tr\u00ED tuy\u1EC3n d\u1EE5ng. \u0110i\u1EC1u 2: L\u00E0m th\u00EAm gi\u1EDD ng\u00E0y th\u01B0\u1EDDng h\u01B0\u1EDFng 150%, ng\u00E0y ngh\u1EC9 h\u00E0ng tu\u1EA7n h\u01B0\u1EDFng 200%, ng\u00E0y l\u1EC5 t\u1EBFt h\u01B0\u1EDFng 300%; ca \u0111\u00EAm \u0111\u01B0\u1EE3c h\u01B0\u1EDFng th\u00EAm ph\u1EE5 c\u1EA5p t\u1ED1i thi\u1EC3u 30% \u0111\u01A1n gi\u00E1 gi\u1EDD. \u0110i\u1EC1u 3: L\u01B0\u01A1ng hi\u1EC7u qu\u1EA3 g\u1EAFn v\u1EDBi x\u1EBFp lo\u1EA1i KPI \u0111\u1ECBnh k\u1EF3 (H\u1EA1ng A: 120%, H\u1EA1ng B: 100%, H\u1EA1ng C: 85%, H\u1EA1ng D: 0%).",
+      "UpdatedBy": "Ph\u00F2ng H\u00E0nh ch\u00EDnh - Nh\u00E2n s\u1EF1"
+    },
+    {
+      "Id": 3,
+      "DocCode": "QC-BM-2026",
+      "Title": "Quy \u0111\u1ECBnh B\u1EA3o v\u1EC7 D\u1EEF li\u1EC7u c\u00E1 nh\u00E2n Ng\u01B0\u1EDDi lao \u0111\u1ED9ng",
+      "Category": "Ch\u00EDnh s\u00E1ch b\u1EA3o m\u1EADt",
+      "EffectiveDate": "2026-01-01T00:00:00",
+      "Summary": "Quy \u0111\u1ECBnh m\u00E3 h\u00F3a d\u1EEF li\u1EC7u \u0111\u1ECBnh danh v\u00E0 t\u00E0i kho\u1EA3n ng\u00E2n h\u00E0ng theo Ngh\u1ECB \u0111\u1ECBnh 13/2023/N\u0110-CP.",
+      "FullContent": "To\u00E0n b\u1ED9 s\u1ED1 C\u0103n c\u01B0\u1EDBc c\u00F4ng d\u00E2n, S\u1ED1 t\u00E0i kho\u1EA3n ng\u00E2n h\u00E0ng v\u00E0 th\u00F4ng tin thu nh\u1EADp c\u00E1 nh\u00E2n \u0111\u01B0\u1EE3c m\u00E3 h\u00F3a chu\u1EA9n AES-256 tr\u00EAn c\u01A1 s\u1EDF d\u1EEF li\u1EC7u v\u00E0 ph\u00E2n quy\u1EC1n nghi\u00EAm ng\u1EB7t theo ph\u1EA1m vi tr\u00E1ch nhi\u1EC7m c\u00F4ng vi\u1EC7c.",
+      "UpdatedBy": "Ph\u00F2ng H\u00E0nh ch\u00EDnh - Nh\u00E2n s\u1EF1"
     }
   ],
   "OtpTokens": [],
   "FinalizedInsurancePeriods": [
+    "2026-11"
+  ],
+  "AccountantReconciledInsurancePeriods": [
     "2026-11"
   ]
 }

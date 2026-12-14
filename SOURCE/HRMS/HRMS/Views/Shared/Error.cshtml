@@ -2,8 +2,8 @@
     ViewData["Title"] = "Thông báo hệ thống";
 }
 <div class="card shadow-sm border-0 p-4 text-center my-4">
-    <h4 class="fw-bold text-danger">Đã xảy ra sự cố hoặc không tìm thấy trang yêu cầu (Mã: @(ViewBag.StatusCode ?? 500))</h4>
-    <p class="text-muted">Vui lòng kiểm tra lại đường dẫn chức năng hoặc quay về Bảng điều khiển trung tâm.</p>
+    <h4 class="fw-bold text-primary">Đã xảy ra sự cố hoặc không tìm thấy trang yêu cầu (Mã: @(ViewBag.StatusCode ?? 500))</h4>
+    <p class="text-secondary">Vui lòng kiểm tra lại đường dẫn chức năng hoặc quay về Bảng điều khiển trung tâm.</p>
     <div>
         <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Về Trang chủ</a>
     </div>

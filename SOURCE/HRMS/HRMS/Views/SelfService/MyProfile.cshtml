@@ -1,73 +1,204 @@
 @model Employee
 @{
-    ViewData["Title"] = "Hồ sơ, Công & Phép cá nhân";
-    var att = ViewBag.Attendance as List<AttendanceRecord> ?? new();
-    var reqs = ViewBag.Requests as List<LeaveRequest> ?? new();
+    ViewData["Title"] = "Hồ sơ cá nhân 360°";
+    var workHistory = ViewBag.WorkHistory as List<EmployeeWorkHistoryItem> ?? new();
+    var certs = ViewBag.Certificates as List<CertificateItem> ?? new();
     var schedule = ViewBag.Schedule as List<AttendanceRecord> ?? new();
     decimal ent = ViewBag.LeaveEntitlement;
     decimal used = ViewBag.LeaveUsed;
     var pending = ViewBag.Pending as PendingProfileUpdateDto;
 }
-<h4 class="fw-bold mb-3">Cổng Tự phục vụ ESS — @Model.FullName (@Model.EmployeeCode)</h4>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Hồ sơ Cá nhân 360° — @Model.FullName (@Model.EmployeeCode)</h4>
+        <div class="small text-secondary">
+            @Model.Department?.DepartmentName • @Model.Position?.PositionTitle •
+            <span class="badge badge-blue-soft">@Model.SalaryGradeCode - Bậc @Model.SalaryStepNumber</span>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="MyAttendance" class="btn btn-sm btn-outline-primary">Bảng công của tôi</a>
+        <a asp-action="MyPayslips" class="btn btn-sm btn-primary">Phiếu lương điện tử</a>
+    </div>
+</div>
 
 <div class="row g-3 mb-3">
     <div class="col-lg-6">
         <div class="card shadow-sm h-100 p-3">
-            <h6 class="fw-bold border-bottom pb-2">Hồ sơ cá nhân</h6>
-            <div class="row small g-1">
-                <div class="col-5 text-muted">Phòng ban / Chức danh:</div><div class="col-7">@Model.Department?.DepartmentName — @Model.Position?.PositionTitle</div>
-                <div class="col-5 text-muted">CCCD / TK ngân hàng:</div><div class="col-7"><code>@ViewBag.MaskedCccd</code> / <code>@ViewBag.MaskedBank</code></div>
-                <div class="col-5 text-muted">Mã số thuế / BHXH:</div><div class="col-7">@(Model.TaxCode ?? "—") / @(Model.InsuranceProfile?.SocialInsuranceNumber ?? "—")</div>
-                <div class="col-5 text-muted">Điện thoại / Địa chỉ:</div><div class="col-7">@Model.PhoneNumber • @Model.Address</div>
-                <div class="col-5 text-muted">Người phụ thuộc đã duyệt:</div><div class="col-7">@Model.Dependents.Count(d => d.IsApproved) người</div>
+            <h6 class="fw-bold border-bottom pb-2 text-primary">1. Thông tin Cơ bản, Pháp lý &amp; Tự cập nhật</h6>
+            <div class="row small g-2">
+                <div class="col-5 text-secondary">Học vấn / Chuyên ngành:</div>
+                <div class="col-7 fw-semibold">@Model.EducationDegree @(string.IsNullOrEmpty(Model.MajorName) ? "" : $"— {Model.MajorName}")</div>
+                <div class="col-5 text-secondary">Số CCCD / TK ngân hàng:</div>
+                <div class="col-7"><code>@ViewBag.MaskedCccd</code> / <code>@ViewBag.MaskedBank</code> (@(Model.BankName ?? "—"))</div>
+                <div class="col-5 text-secondary">Mã số thuế / Sổ BHXH:</div>
+                <div class="col-7">
+                    @(Model.TaxCode ?? "Chưa cấp") / @(Model.InsuranceProfile?.SocialInsuranceNumber ?? "Chưa tham gia")
+                    @if (Model.InsuranceProfile?.CardExpiryDate.HasValue == true)
+                    {
+                        <span class="text-secondary">(Hạn BHYT: @Model.InsuranceProfile.CardExpiryDate.Value.ToString("dd/MM/yyyy"))</span>
+                    }
+                </div>
+                <div class="col-5 text-secondary">Điện thoại / Địa chỉ:</div>
+                <div class="col-7">@Model.PhoneNumber • @Model.Address</div>
+                <div class="col-5 text-secondary">Ngày vào làm / Trạng thái:</div>
+                <div class="col-7 fw-semibold">@Model.HireDate.ToString("dd/MM/yyyy") (@Model.WorkStatus)</div>
             </div>
+
             @if (pending != null)
             {
-                <div class="alert alert-warning py-1 small mt-2 mb-0">Đang có đề xuất cập nhật <strong>chờ HR duyệt</strong> (SĐT: @pending.PhoneNumber).</div>
+                <div class="alert alert-warning py-2 small mt-2 mb-0">
+                    <strong>Đang chờ Nhân sự phê duyệt:</strong> SĐT mới <strong>@pending.PhoneNumber</strong>, Địa chỉ <strong>@pending.Address</strong>.
+                    @if (!string.IsNullOrEmpty(pending.NewDocumentPath))
+                    {
+                        <a href="@pending.NewDocumentPath" target="_blank" class="ms-1 fw-bold">Xem chứng từ đính kèm</a>
+                    }
+                </div>
             }
-            <form asp-action="RequestProfileUpdate" method="post" class="row g-1 mt-2">
-                <div class="col-4"><input name="phoneNumber" value="@Model.PhoneNumber" class="form-control form-control-sm" /></div>
-                <div class="col-5"><input name="address" value="@Model.Address" class="form-control form-control-sm" /></div>
-                <div class="col-3"><select name="maritalStatus" class="form-select form-select-sm"><option value="Single" selected="@(Model.MaritalStatus == "Single")">Độc thân</option><option value="Married" selected="@(Model.MaritalStatus == "Married")">Đã kết hôn</option></select></div>
-                <div class="col-12 text-end"><button class="btn btn-sm btn-outline-primary">Gửi đề xuất cập nhật (Chờ HR duyệt)</button></div>
+
+            <form asp-action="RequestProfileUpdate" method="post" enctype="multipart/form-data" class="row g-2 mt-2 pt-2 border-top">
+                <div class="col-12 small fw-semibold text-primary">Đề xuất cập nhật thông tin liên hệ (kèm ảnh CCCD/tài liệu minh chứng)</div>
+                <div class="col-md-4"><input name="phoneNumber" value="@Model.PhoneNumber" class="form-control form-control-sm" placeholder="SĐT mới" required /></div>
+                <div class="col-md-5"><input name="address" value="@Model.Address" class="form-control form-control-sm" placeholder="Địa chỉ mới" /></div>
+                <div class="col-md-3">
+                    <select name="maritalStatus" class="form-select form-select-sm">
+                        <option value="Single" selected="@(Model.MaritalStatus == "Single")">Độc thân</option>
+                        <option value="Married" selected="@(Model.MaritalStatus == "Married")">Đã kết hôn</option>
+                    </select>
+                </div>
+                <div class="col-md-6"><input type="file" name="documentFile" accept=".pdf,.png,.jpg,.jpeg" class="form-control form-control-sm" /></div>
+                <div class="col-md-6 text-end"><button type="submit" class="btn btn-sm btn-primary w-100">Gửi đề xuất cho HR duyệt</button></div>
             </form>
         </div>
     </div>
+
     <div class="col-lg-6">
-        <div class="card shadow-sm h-100 p-3">
-            <h6 class="fw-bold border-bottom pb-2">Quỹ phép năm &amp; Lịch ca sắp tới</h6>
-            <div class="fs-5">Còn lại: <strong class="text-success">@Math.Max(0, ent - used) ngày</strong> <span class="small text-muted">(Tổng @ent - Đã nghỉ @used)</span></div>
-            <div class="small mt-2">
-                @if (schedule.Count == 0) { <span class="text-muted">Chưa có lịch phân ca tương lai.</span> }
-                @foreach (var s in schedule) { <div>@s.WorkDate.ToString("dd/MM (ddd)") — @s.Shift?.ShiftName</div> }
+        <div class="card shadow-sm h-100 p-3 d-flex flex-column">
+            <h6 class="fw-bold border-bottom pb-2 text-primary">2. Tóm tắt Quỹ phép &amp; Người phụ thuộc Giảm trừ gia cảnh</h6>
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <div class="kpi-tile">
+                        <div class="small text-secondary">Phép khả dụng còn lại</div>
+                        <div class="fs-5 fw-bold text-primary">@Math.Max(0, ent - used) ngày</div>
+                        <div class="small text-secondary">Tổng @ent ngày • Đã nghỉ @used</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="kpi-tile">
+                        <div class="small text-secondary">Phép nghỉ bù tăng ca</div>
+                        <div class="fs-5 fw-bold text-primary">@Model.CompensatoryLeaveDays ngày</div>
+                        <div class="small text-secondary">Phép tồn Q1: @Model.CarryOverLeaveDays ngày</div>
+                    </div>
+                </div>
             </div>
-            <form asp-controller="Attendance" asp-action="WebPunch" method="post" class="mt-auto pt-2">
-                <button class="btn btn-sm btn-success">Chấm công hôm nay</button>
-                <a asp-controller="LeaveRequests" asp-action="Index" class="btn btn-sm btn-outline-primary">Gửi đơn từ</a>
-            </form>
+
+            <div class="small fw-semibold text-primary mt-1 mb-1">Người phụ thuộc đã khai báo (@Model.Dependents.Count)</div>
+            <div class="table-responsive flex-grow-1" style="max-height:140px;overflow:auto;">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Họ tên</th><th>Quan hệ</th><th>Hiệu lực</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                    @if (Model.Dependents.Count == 0)
+                    {
+                        <tr><td colspan="4" class="text-secondary text-center">Chưa khai báo người phụ thuộc.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var d in Model.Dependents)
+                        {
+                            <tr>
+                                <td class="fw-semibold small">@d.FullName</td>
+                                <td class="small">@d.Relationship</td>
+                                <td class="small">@d.EffectiveFrom.ToString("dd/MM/yyyy")</td>
+                                <td><span class="badge @(d.IsApproved ? "badge-blue-solid" : "badge-blue-soft")">@(d.IsApproved ? "Đã duyệt" : d.ApprovalStatus)</span></td>
+                            </tr>
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-2 pt-2 border-top d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <a asp-controller="Dependents" asp-action="Index" class="btn btn-sm btn-outline-primary">Khai báo Người phụ thuộc</a>
+                <a asp-action="MyLeaveBalance" class="btn btn-sm btn-outline-primary">Chi tiết Quỹ phép năm</a>
+            </div>
         </div>
     </div>
 </div>
 
 <div class="row g-3">
-    <div class="col-lg-7">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-bold">Bảng công cá nhân tháng @ViewBag.Month/@ViewBag.Year</div>
-            <div class="table-responsive" style="max-height:320px;overflow:auto">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">3. Quá trình Công tác &amp; Hợp đồng Lao động</div>
+            <div class="table-responsive">
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>Ngày</th><th>Vào - Ra</th><th>Muộn</th><th>Công</th><th>OT</th></tr></thead>
-                    <tbody>@foreach (var a in att){<tr><td>@a.WorkDate.ToString("dd/MM")</td><td>@(a.CheckInTime?.ToString("HH:mm") ?? "--") - @(a.CheckOutTime?.ToString("HH:mm") ?? "--")</td><td>@a.LateMinutes p</td><td>@a.WorkUnit</td><td>@a.OvertimeHours</td></tr>}</tbody>
+                    <thead><tr><th>Ngày</th><th>Sự kiện / Hợp đồng</th><th>Chức danh / Đơn vị</th><th>Số tham chiếu</th></tr></thead>
+                    <tbody>
+                    @foreach (var c in Model.LaborContracts.OrderByDescending(x => x.StartDate))
+                    {
+                        <tr>
+                            <td class="small">@c.StartDate.ToString("dd/MM/yyyy")</td>
+                            <td><span class="badge badge-blue-solid">HĐ @c.ContractType</span></td>
+                            <td class="small">@Model.Position?.PositionTitle (@c.ContractStatus)</td>
+                            <td><code>@c.ContractNumber</code></td>
+                        </tr>
+                    }
+                    @foreach (var h in workHistory)
+                    {
+                        <tr>
+                            <td class="small">@h.EffectiveDate.ToString("dd/MM/yyyy")</td>
+                            <td><span class="badge badge-blue-soft">@h.EventType</span></td>
+                            <td class="small">@h.DepartmentName — @h.SalaryGradeStep</td>
+                            <td><code>@h.ReferenceCode</code></td>
+                        </tr>
+                    }
+                    </tbody>
                 </table>
             </div>
         </div>
     </div>
-    <div class="col-lg-5">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-bold">Trạng thái đơn từ của tôi</div>
-            <table class="table table-sm mb-0">
-                <thead><tr><th>Loại</th><th>Thời gian</th><th>TT</th></tr></thead>
-                <tbody>@foreach (var r in reqs){<tr><td>@r.RequestType</td><td class="small">@r.FromDate.ToString("dd/MM") - @r.ToDate.ToString("dd/MM")</td><td><span class="badge bg-secondary">@r.RequestStatus</span></td></tr>}</tbody>
-            </table>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold">4. Chứng chỉ Đào tạo &amp; Lịch ca Sắp tới</span>
+                <a asp-controller="Trainings" asp-action="Index" class="btn btn-sm btn-outline-primary">Khai báo chứng chỉ mới</a>
+            </div>
+            <div class="card-body p-2">
+                <div class="small fw-semibold text-primary mb-1">Văn bằng / Chứng chỉ cá nhân (@certs.Count)</div>
+                <table class="table table-sm mb-3">
+                    <thead><tr><th>Chứng chỉ</th><th>Đơn vị cấp</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                    @if (certs.Count == 0)
+                    {
+                        <tr><td colspan="3" class="text-secondary text-center">Chưa có chứng chỉ đào tạo.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var cert in certs)
+                        {
+                            <tr>
+                                <td class="small fw-semibold">@cert.CertificateName</td>
+                                <td class="small">@cert.IssuedBy (@cert.IssuedDate.ToString("dd/MM/yyyy"))</td>
+                                <td><span class="badge @(cert.VerificationStatus == "Verified" ? "badge-blue-solid" : "badge-blue-soft")">@cert.VerificationStatus</span></td>
+                            </tr>
+                        }
+                    }
+                    </tbody>
+                </table>
+
+                <div class="small fw-semibold text-primary mb-1">Ca làm việc dự kiến tiếp theo</div>
+                <div class="small">
+                    @if (schedule.Count == 0)
+                    {
+                        <span class="text-secondary">Chưa có lịch phân ca tương lai — áp dụng giờ hành chính mặc định.</span>
+                    }
+                    @foreach (var s in schedule)
+                    {
+                        <div class="border-bottom py-1">@s.WorkDate.ToString("dd/MM/yyyy (dddd)") — <strong>@s.Shift?.ShiftName</strong> (@s.Shift?.StartTime.ToString(@"hh\:mm") – @s.Shift?.EndTime.ToString(@"hh\:mm"))</div>
+                    }
+                </div>
+            </div>
         </div>
     </div>
 </div>

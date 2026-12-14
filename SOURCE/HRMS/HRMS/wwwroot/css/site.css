@@ -74,6 +74,26 @@
     --bs-link-color: #1d4ed8;
     --bs-link-hover-color: #1e3a8a;
     --bs-heading-color: #172554;
+    --bs-code-color: #1e40af;
+}
+
+code {
+    color: var(--hrms-blue-800);
+    background-color: var(--hrms-blue-50);
+    padding: 0.1rem 0.32rem;
+    border-radius: 4px;
+}
+
+.dropdown-menu {
+    background-color: var(--hrms-white);
+    border: 1px solid var(--hrms-blue-300);
+    color: var(--hrms-blue-950);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: var(--hrms-blue-50);
+    color: var(--hrms-blue-900);
 }
 
 body.hrms-body {

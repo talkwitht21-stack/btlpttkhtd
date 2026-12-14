@@ -1,1 +1,60 @@
-[]
+[
+  {
+    "ContainingType": "HRMS.Controllers.IntegrationApiController",
+    "Method": "PushAttendanceLogs",
+    "RelativePath": "api/integration/attendance-logs",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "payload",
+        "Type": "HRMS.Controllers.IntegrationApiController\u002BAttendanceLogBatchDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "HRMS.Controllers.IntegrationApiController",
+    "Method": "GetBankPaymentBatch",
+    "RelativePath": "api/integration/bank-payment-batch",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "month",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "year",
+        "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "HRMS.Controllers.IntegrationApiController",
+    "Method": "GetPayrollAllocation",
+    "RelativePath": "api/integration/payroll-allocation",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "month",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "year",
+        "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  }
+]

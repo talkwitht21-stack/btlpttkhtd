@@ -1,0 +1,112 @@
+@model List<LeaveRequest>
+@{
+    ViewData["Title"] = "Quỹ phép năm & Nghỉ bù cá nhân";
+    int year = ViewBag.Year;
+    var emp = ViewBag.Employee as Employee;
+    int seniorityYears = ViewBag.SeniorityYears;
+    int seniorityBonus = ViewBag.SeniorityBonus;
+    decimal accrued = ViewBag.AccruedMonthly;
+    bool carryOverActive = ViewBag.CarryOverActive == true;
+    decimal activeCarryOver = ViewBag.ActiveCarryOver;
+    decimal usedAnnual = ViewBag.UsedAnnual;
+    decimal pendingAnnual = ViewBag.PendingAnnual;
+    decimal remainingAnnual = ViewBag.RemainingAnnual;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0 text-primary">Quỹ Phép năm, Thâm niên &amp; Nghỉ bù Cá nhân — Năm @year</h4>
+        <div class="small text-secondary">
+            Ngày vào làm: <strong>@emp?.HireDate.ToString("dd/MM/yyyy")</strong> • Thâm niên: <strong>@seniorityYears năm</strong> (+1 ngày/5 năm) •
+            Phép tồn năm trước chỉ hiệu lực hết 31/03 hàng năm.
+        </div>
+    </div>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <input type="number" name="year" value="@year" class="form-control form-control-sm" style="width:95px" />
+        <button class="btn btn-sm btn-outline-primary">Xem năm</button>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="kpi-tile h-100">
+            <div class="small text-secondary">Phép cộng dồn theo tháng</div>
+            <div class="fs-4 fw-bold text-primary">@accrued</div>
+            <div class="small text-secondary">1 ngày / tháng làm việc</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="kpi-tile h-100">
+            <div class="small text-secondary">Phép thâm niên</div>
+            <div class="fs-4 fw-bold text-primary">+@seniorityBonus</div>
+            <div class="small text-secondary">@seniorityYears năm thâm niên</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="kpi-tile h-100">
+            <div class="small text-secondary">Phép tồn năm trước</div>
+            <div class="fs-4 fw-bold text-primary">@activeCarryOver</div>
+            <div class="small text-secondary">@(carryOverActive ? "Còn hạn Q1 (≤31/03)" : $"Đã hết hạn sau Q1 ({emp?.CarryOverLeaveDays})")</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="kpi-tile h-100">
+            <div class="small text-secondary">Phép nghỉ bù OT</div>
+            <div class="fs-4 fw-bold text-primary">@emp?.CompensatoryLeaveDays</div>
+            <div class="small text-secondary">Quy đổi từ đơn OT nghỉ bù</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="kpi-tile h-100">
+            <div class="small text-secondary">Đã sử dụng / Chờ duyệt</div>
+            <div class="fs-4 fw-bold text-primary">@usedAnnual / @pendingAnnual</div>
+            <div class="small text-secondary">Ngày phép năm @year</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="kpi-tile-accent h-100">
+            <div class="small opacity-75">CÒN LẠI KHẢ DỤNG</div>
+            <div class="fs-3 fw-bold">@remainingAnnual</div>
+            <div class="small opacity-75">Ngày có thể đăng ký</div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-bold">Lịch sử Sử dụng Phép &amp; Đơn Nghỉ năm @year (@Model.Count)</span>
+        <a asp-action="MyRequests" class="btn btn-sm btn-primary">Đăng ký Nghỉ phép / Nghỉ bù mới</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Loại đơn</th>
+                    <th>Từ ngày – Đến ngày</th>
+                    <th>Số ngày / giờ</th>
+                    <th>Lý do</th>
+                    <th>Trạng thái duyệt</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-secondary py-3">Chưa phát sinh đơn nghỉ trong năm @year.</td></tr>
+            }
+            else
+            {
+                foreach (var l in Model)
+                {
+                    <tr>
+                        <td><span class="badge badge-blue-soft">@l.RequestType</span></td>
+                        <td class="small fw-semibold">@l.FromDate.ToString("dd/MM/yyyy") – @l.ToDate.ToString("dd/MM/yyyy")</td>
+                        <td class="fw-bold text-primary">@l.TotalDays</td>
+                        <td class="small">@l.Reason</td>
+                        <td><span class="badge @(l.RequestStatus == "Approved" ? "badge-blue-solid" : "badge-blue-outline")">@l.RequestStatus</span></td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
