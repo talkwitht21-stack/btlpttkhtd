@@ -1,0 +1,223 @@
+﻿@model List<InsuranceAdjustment>
+@{
+    ViewData["Title"] = "Lập danh sách biến động & Trích nộp BHXH";
+    int month = ViewBag.Month;
+    int year = ViewBag.Year;
+    bool isFinalized = ViewBag.IsFinalized == true;
+    bool canEdit = ViewBag.CanEdit == true;
+    bool canApprove = ViewBag.CanApprove == true;
+    var missingEmps = ViewBag.MissingProfileEmployees as List<Employee> ?? new();
+    var allProfiles = ViewBag.AllProfiles as List<InsuranceProfile> ?? new();
+    var contribs = ViewBag.Contributions as List<HRMS.Controllers.InsuranceController.ContributionRow> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Lập Danh sách Biến động &amp; Trích nộp Bảo hiểm 32%</h4>
+        <div class="text-muted small">
+            Kỳ kê khai: <strong>Tháng @month.ToString("D2")/@year</strong> • Trần đóng 20x mức tham chiếu = <strong>50.600.000 VND/tháng</strong> (NĐ 161/2026/NĐ-CP) •
+            Trạng thái: <span class="badge @(isFinalized ? "bg-success" : "bg-warning text-dark")">@(isFinalized ? "Đã chốt danh sách" : "Đang mở kê khai")</span>
+        </div>
+    </div>
+    <a asp-action="Profiles" class="btn btn-sm btn-outline-primary">Quản lý Sổ BHXH &amp; Chế độ</a>
+</div>
+
+@if (missingEmps.Count > 0)
+{
+    <div class="alert alert-danger py-2 small">
+        <strong>Cảnh báo thiếu thông tin bảo hiểm:</strong> Có @missingEmps.Count nhân sự chính thức chưa cập nhật đủ Mã số BHXH (10 số) hoặc Nơi đăng ký KCB ban đầu:
+        @string.Join(", ", missingEmps.Select(e => $"{e.EmployeeCode} - {e.FullName}"))
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-4">
+        <form method="get" class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold">1. Chọn Tháng Kê khai</h6>
+            <div class="row g-2 align-items-end">
+                <div class="col-4">
+                    <label class="form-label small">Tháng</label>
+                    <input type="number" name="month" value="@month" min="1" max="12" class="form-control form-control-sm" />
+                </div>
+                <div class="col-4">
+                    <label class="form-label small">Năm</label>
+                    <input type="number" name="year" value="@year" class="form-control form-control-sm" />
+                </div>
+                <div class="col-4">
+                    <button type="submit" class="btn btn-outline-primary btn-sm w-100">Xem kỳ</button>
+                </div>
+            </div>
+            @if (canEdit)
+            {
+                <hr class="my-2" />
+                <button type="submit" form="frmScan" class="btn btn-primary btn-sm w-100">
+                    Quét tự động biến động BHXH
+                </button>
+            }
+        </form>
+        <form id="frmScan" asp-action="ScanFluctuations" method="post">
+            <input type="hidden" name="month" value="@month" />
+            <input type="hidden" name="year" value="@year" />
+        </form>
+    </div>
+
+    @if (canEdit)
+    {
+        <div class="col-lg-8">
+            <div class="card shadow-sm p-3 h-100">
+                <h6 class="fw-bold">2. Bổ sung Thủ công Nhân sự Biến động</h6>
+                <form asp-action="AddManual" method="post" class="row g-2 align-items-end">
+                    <input type="hidden" name="month" value="@month" />
+                    <input type="hidden" name="year" value="@year" />
+                    <div class="col-md-4">
+                        <label class="form-label small">Sổ BHXH Nhân viên</label>
+                        <select name="insuranceProfileId" class="form-select form-select-sm">
+                            @foreach (var p in allProfiles)
+                            {
+                                <option value="@p.InsuranceProfileId">@p.SocialInsuranceNumber - @p.Employee?.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Loại biến động</label>
+                        <select name="changeType" class="form-select form-select-sm">
+                            <option value="Increase">Báo tăng (Increase)</option>
+                            <option value="Decrease">Báo giảm (Decrease)</option>
+                            <option value="Suspend">Tạm dừng ≥14 ngày (Suspend)</option>
+                            <option value="Adjust">Điều chỉnh mức đóng (Adjust)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Mức lương đóng</label>
+                        <input type="number" name="insuranceSalaryBase" value="18000000" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-outline-success btn-sm w-100">Thêm vào danh sách</button>
+                    </div>
+                    <input type="hidden" name="note" value="Điều chỉnh bổ sung thủ công" />
+                </form>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Danh sách Biến động BHXH tháng -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-bold">Danh sách Biến động BHXH Tháng @month.ToString("D2")/@year (@Model.Count bản ghi)</span>
+        <div class="d-flex gap-2">
+            @if (canEdit && Model.Any(a => a.AdjustmentStatus == "Draft"))
+            {
+                <form asp-action="SubmitForApproval" method="post">
+                    <input type="hidden" name="month" value="@month" />
+                    <input type="hidden" name="year" value="@year" />
+                    <button type="submit" class="btn btn-sm btn-primary">Lưu &amp; Trình duyệt</button>
+                </form>
+            }
+            @if (canApprove && !isFinalized)
+            {
+                <form asp-action="DecideList" method="post">
+                    <input type="hidden" name="month" value="@month" />
+                    <input type="hidden" name="year" value="@year" />
+                    <input type="hidden" name="approve" value="true" />
+                    <button type="submit" class="btn btn-sm btn-success">Phê duyệt chốt danh sách</button>
+                </form>
+                @if (Model.Any(a => a.AdjustmentStatus == "PendingApproval"))
+                {
+                    <form asp-action="DecideList" method="post" class="d-flex gap-1">
+                        <input type="hidden" name="month" value="@month" />
+                        <input type="hidden" name="year" value="@year" />
+                        <input type="hidden" name="approve" value="false" />
+                        <input type="text" name="rejectReason" placeholder="Lý do từ chối..." class="form-control form-control-sm" style="width:140px;" required />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                    </form>
+                }
+            }
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Nhân viên</th>
+                    <th>Mã số BHXH / KCB</th>
+                    <th>Nhóm biến động</th>
+                    <th class="text-end">Mức lương căn cứ</th>
+                    <th>Tỷ lệ (DN / NLĐ)</th>
+                    <th>Ghi chú</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Loại trừ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-3">Chưa có bản ghi biến động trong kỳ. Nhấn "Quét tự động biến động BHXH" hoặc "Phê duyệt chốt danh sách" nếu kỳ không phát sinh biến động.</td></tr>
+                }
+                else
+                {
+                    foreach (var a in Model)
+                    {
+                        bool missingCode = a.InsuranceProfile == null || a.InsuranceProfile.SocialInsuranceNumber.Length != 10 || string.IsNullOrWhiteSpace(a.InsuranceProfile.HospitalCode);
+                        <tr class="@(missingCode ? "table-danger" : "")">
+                            <td class="fw-semibold">@a.InsuranceProfile?.Employee?.EmployeeCode - @a.InsuranceProfile?.Employee?.FullName</td>
+                            <td>
+                                <code>@a.InsuranceProfile?.SocialInsuranceNumber</code>
+                                <span class="small text-muted">(@a.InsuranceProfile?.HospitalCode)</span>
+                            </td>
+                            <td><span class="badge bg-info-subtle text-dark border">@a.ChangeType</span></td>
+                            <td class="text-end fw-bold">@a.InsuranceSalaryBase.ToString("N0")</td>
+                            <td class="small">@a.EmployerRate% / @a.EmployeeRate%</td>
+                            <td class="small">@a.Note</td>
+                            <td><span class="badge @(a.AdjustmentStatus == "Finalized" ? "bg-success" : "bg-secondary")">@a.AdjustmentStatus</span></td>
+                            <td class="text-end">
+                                @if (canEdit && a.AdjustmentStatus == "Draft")
+                                {
+                                    <form asp-action="RemoveItem" method="post">
+                                        <input type="hidden" name="id" value="@a.InsuranceAdjustmentId" />
+                                        <input type="hidden" name="month" value="@month" />
+                                        <input type="hidden" name="year" value="@year" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Bảng tổng hợp trích nộp bảo hiểm định kỳ 32% -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Bảng Tính toán Trích nộp Bảo hiểm Định kỳ Tháng @month.ToString("D2")/@year — Tổng 32%</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã NV</th>
+                    <th>Họ và tên</th>
+                    <th class="text-end">Quỹ lương đóng BHXH</th>
+                    <th class="text-end">Doanh nghiệp đóng (21,5%)</th>
+                    <th class="text-end">Người lao động đóng (10,5%)</th>
+                    <th>Ghi chú chế độ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in contribs)
+                {
+                    <tr>
+                        <td class="fw-bold">@r.Employee.EmployeeCode</td>
+                        <td>@r.Employee.FullName</td>
+                        <td class="text-end">@r.BaseSalary.ToString("N0")</td>
+                        <td class="text-end text-primary fw-semibold">@r.EmployerAmount.ToString("N0")</td>
+                        <td class="text-end text-danger fw-semibold">@r.EmployeeAmount.ToString("N0")</td>
+                        <td class="small text-muted">@r.StatusNote</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+

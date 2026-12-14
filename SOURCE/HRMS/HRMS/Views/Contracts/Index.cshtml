@@ -1,0 +1,221 @@
+@model List<LaborContract>
+@{
+    ViewData["Title"] = "Quản lý hợp đồng lao động";
+    var employees = ViewBag.Employees as List<Employee> ?? new();
+    var activeContracts = ViewBag.ActiveContracts as List<LaborContract> ?? new();
+    bool canApprove = ViewBag.CanApprove == true;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Quản lý Hợp đồng Lao động &amp; Phụ lục</h4>
+        <div class="text-muted small">Kiểm soát lương thử việc tối thiểu 85%, tối đa 02 hợp đồng xác định thời hạn &amp; quét cảnh báo sắp hết hạn</div>
+    </div>
+    <form asp-action="RunExpiryScan" method="post">
+        <button type="submit" class="btn btn-sm btn-warning fw-semibold">
+            Quét HĐ sắp hết hạn
+        </button>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <!-- Form Lập HĐLĐ mới -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">1. Lập Hợp đồng Lao động mới</div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" class="row g-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Nhân viên</label>
+                        <select name="EmployeeId" class="form-select form-select-sm">
+                            @foreach (var e in employees)
+                            {
+                                <option value="@e.EmployeeId">@e.EmployeeCode - @e.FullName (@e.Position?.PositionTitle)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Số hợp đồng</label>
+                        <input type="text" name="ContractNumber" class="form-control form-control-sm" placeholder="HD-2026-020" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Loại hợp đồng</label>
+                        <select name="ContractType" class="form-select form-select-sm">
+                            <option value="FixedTerm">Xác định thời hạn (≤36T)</option>
+                            <option value="Indefinite">Không xác định thời hạn</option>
+                            <option value="Probation">Hợp đồng Thử việc</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Ngày bắt đầu</label>
+                        <input type="date" name="StartDate" value="@DateTime.Today.AddDays(30).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Ngày kết thúc</label>
+                        <input type="date" name="EndDate" value="@DateTime.Today.AddMonths(13).ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Lương chính thức</label>
+                        <input type="number" name="OfficialSalary" value="20000000" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Lương thử việc (≥85%)</label>
+                        <input type="number" name="ProbationSalary" value="17000000" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Lương đóng BHXH</label>
+                        <input type="number" name="InsuranceSalary" value="20000000" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Phụ cấp cố định</label>
+                        <input type="number" name="AllowanceAmount" value="1500000" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end gap-1">
+                        <button type="submit" name="submitMode" value="Draft" class="btn btn-outline-secondary btn-sm w-50">Lưu nháp</button>
+                        <button type="submit" name="submitMode" value="Submit" class="btn btn-primary btn-sm w-50">Trình duyệt</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Lập Phụ lục HĐ -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">2. Tạo Phụ lục Hợp đồng</div>
+            <div class="card-body">
+                <form asp-action="CreateAppendix" method="post" class="row g-2">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Chọn HĐLĐ gốc đang hiệu lực</label>
+                        <select name="parentContractId" class="form-select form-select-sm">
+                            @foreach (var ac in activeContracts)
+                            {
+                                <option value="@ac.ContractId">@ac.ContractNumber - @ac.Employee?.FullName (Hiện tại: @ac.OfficialSalary.ToString("N0"))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Số phụ lục</label>
+                        <input type="text" name="appendixNumber" class="form-control form-control-sm" placeholder="PL01-HD-2026" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Ngày hiệu lực phụ lục</label>
+                        <input type="date" name="effectiveDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Lương chính thức mới</label>
+                        <input type="number" name="newOfficialSalary" value="28000000" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Phụ cấp mới</label>
+                        <input type="number" name="newAllowanceAmount" value="2500000" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-12 text-end mt-2">
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Trình duyệt Phụ lục</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bộ lọc danh sách HĐLĐ -->
+<form method="get" class="card shadow-sm p-2 mb-3">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <select name="contractType" class="form-select form-select-sm">
+                <option value="">-- Tất cả loại hợp đồng --</option>
+                <option value="Probation" selected="@(ViewBag.ContractType == "Probation")">Thử việc</option>
+                <option value="FixedTerm" selected="@(ViewBag.ContractType == "FixedTerm")">Xác định thời hạn</option>
+                <option value="Indefinite" selected="@(ViewBag.ContractType == "Indefinite")">Không xác định thời hạn</option>
+                <option value="Appendix" selected="@(ViewBag.ContractType == "Appendix")">Phụ lục hợp đồng</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả trạng thái --</option>
+                <option value="Draft" selected="@(ViewBag.Status == "Draft")">Bản nháp</option>
+                <option value="PendingApproval" selected="@(ViewBag.Status == "PendingApproval")">Chờ duyệt</option>
+                <option value="Active" selected="@(ViewBag.Status == "Active")">Đang hiệu lực</option>
+                <option value="ExpiringSoon" selected="@(ViewBag.Status == "ExpiringSoon")">Sắp hết hạn (≤15/30 ngày)</option>
+                <option value="Expired" selected="@(ViewBag.Status == "Expired")">Hết hiệu lực</option>
+                <option value="Rejected" selected="@(ViewBag.Status == "Rejected")">Bị từ chối</option>
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Lọc danh sách</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Tất cả</a>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Số HĐ / Phụ lục</th>
+                    <th>Nhân viên</th>
+                    <th>Loại</th>
+                    <th>Thời hạn hiệu lực</th>
+                    <th class="text-end">Mức lương / Phụ cấp</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr class="@(c.IsExpiringSoon ? "table-warning" : "")">
+                        <td class="fw-bold">
+                            @c.ContractNumber
+                            @if (c.ParentContract != null)
+                            {
+                                <div class="small text-muted">Gốc: @c.ParentContract.ContractNumber</div>
+                            }
+                        </td>
+                        <td>@c.Employee?.EmployeeCode - @c.Employee?.FullName</td>
+                        <td><span class="badge bg-light text-dark border">@c.ContractType</span></td>
+                        <td class="small">
+                            @c.StartDate.ToString("dd/MM/yyyy") → @(c.EndDate?.ToString("dd/MM/yyyy") ?? "Vô thời hạn")
+                        </td>
+                        <td class="text-end small">
+                            <div class="fw-bold">@c.OfficialSalary.ToString("N0")</div>
+                            @if (c.ProbationSalary.HasValue)
+                            {
+                                <div class="text-info">TV: @c.ProbationSalary.Value.ToString("N0")</div>
+                            }
+                            <div class="text-muted">PC: @c.AllowanceAmount.ToString("N0")</div>
+                        </td>
+                        <td>
+                            <span class="badge @(c.ContractStatus == "Active" ? "bg-success" : c.ContractStatus == "PendingApproval" ? "bg-primary" : c.ContractStatus == "Rejected" ? "bg-danger" : "bg-secondary")">
+                                @c.ContractStatus
+                            </span>
+                            @if (c.IsExpiringSoon)
+                            {
+                                <span class="badge bg-warning text-dark">Sắp hết hạn</span>
+                            }
+                            @if (!string.IsNullOrEmpty(c.RejectReason))
+                            {
+                                <div class="small text-danger">Lý do: @c.RejectReason</div>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Print" asp-route-id="@c.ContractId" class="btn btn-sm btn-outline-secondary">In PDF</a>
+                            @if (canApprove && c.ContractStatus == "PendingApproval")
+                            {
+                                <form asp-action="Approve" asp-route-id="@c.ContractId" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-success">Phê duyệt</button>
+                                </form>
+                                <form asp-action="Reject" asp-route-id="@c.ContractId" method="post" class="d-inline-flex gap-1 ms-1">
+                                    <input type="text" name="rejectReason" placeholder="Lý do từ chối..." class="form-control form-control-sm" style="width:120px;" required />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

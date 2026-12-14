@@ -1,0 +1,119 @@
+@model Employee
+@{
+    ViewData["Title"] = "Thêm mới hồ sơ nhân viên";
+    var departments = ViewBag.Departments as List<Department> ?? new();
+    var positions = ViewBag.Positions as List<Position> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">Thêm mới Hồ sơ Nhân viên</h4>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Quay lại danh sách</a>
+</div>
+
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="card shadow-sm p-4">
+    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">1. Thông tin cơ bản &amp; Định danh cá nhân</h6>
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã nhân viên (Tự sinh)</label>
+            <input type="text" value="@ViewBag.GeneratedCode" class="form-control form-control-sm bg-light" readonly />
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+            <input asp-for="FullName" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Ngày sinh (≥ 18 tuổi) <span class="text-danger">*</span></label>
+            <input asp-for="DateOfBirth" type="date" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Giới tính</label>
+            <select asp-for="Gender" class="form-select form-select-sm">
+                <option value="Male">Nam</option>
+                <option value="Female">Nữ</option>
+                <option value="Other">Khác</option>
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Số CCCD (12 chữ số - Mã hóa AES-256) <span class="text-danger">*</span></label>
+            <input type="text" name="plainNationalId" value="@ViewBag.PlainNationalId" maxlength="12" class="form-control form-control-sm" placeholder="001099012345" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Số điện thoại <span class="text-danger">*</span></label>
+            <input asp-for="PhoneNumber" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Email công việc <span class="text-danger">*</span></label>
+            <input asp-for="WorkEmail" type="email" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-8">
+            <label class="form-label small fw-semibold">Địa chỉ cư trú</label>
+            <input asp-for="Address" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Tình trạng hôn nhân</label>
+            <select asp-for="MaritalStatus" class="form-select form-select-sm">
+                <option value="Single">Độc thân</option>
+                <option value="Married">Đã kết hôn</option>
+            </select>
+        </div>
+    </div>
+
+    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">2. Thông tin công việc</h6>
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Phòng ban <span class="text-danger">*</span></label>
+            <select asp-for="DepartmentId" class="form-select form-select-sm">
+                @foreach (var d in departments)
+                {
+                    <option value="@d.DepartmentId">@d.DepartmentCode - @d.DepartmentName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Chức danh <span class="text-danger">*</span></label>
+            <select asp-for="PositionId" class="form-select form-select-sm">
+                @foreach (var p in positions)
+                {
+                    <option value="@p.PositionId">@p.PositionCode - @p.PositionTitle</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Ngày vào làm <span class="text-danger">*</span></label>
+            <input asp-for="HireDate" type="date" class="form-control form-control-sm" required />
+        </div>
+    </div>
+
+    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">3. Tài chính, Thuế, BHXH &amp; Tệp đính kèm (≤ 5 MB)</h6>
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã số thuế (10 hoặc 13 số)</label>
+            <input asp-for="TaxCode" class="form-control form-control-sm" placeholder="8123456789" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Số TK Ngân hàng (Mã hóa AES-256)</label>
+            <input type="text" name="plainBankAccount" value="@ViewBag.PlainBankAccount" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Tên ngân hàng</label>
+            <input asp-for="BankName" class="form-control form-control-sm" placeholder="Vietcombank" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Số sổ BHXH (10 chữ số)</label>
+            <input type="text" name="socialInsuranceNumber" value="@ViewBag.SocialInsuranceNumber" maxlength="10" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Ảnh thẻ (.jpg / .png ≤ 5 MB)</label>
+            <input type="file" name="avatarFile" accept=".jpg,.jpeg,.png" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Bản scan CCCD / Bằng cấp (.jpg / .png / .pdf ≤ 5 MB)</label>
+            <input type="file" name="documentFile" accept=".jpg,.jpeg,.png,.pdf" class="form-control form-control-sm" />
+        </div>
+    </div>
+
+    <div class="text-end">
+        <button type="submit" class="btn btn-primary px-4">Lưu hồ sơ nhân viên</button>
+    </div>
+</form>

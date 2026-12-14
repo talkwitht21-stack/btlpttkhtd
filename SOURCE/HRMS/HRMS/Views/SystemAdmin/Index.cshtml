@@ -1,0 +1,71 @@
+@{
+    ViewData["Title"] = "Sao lưu & Tác vụ định kỳ";
+    var files = ViewBag.BackupFiles as List<System.IO.FileInfo> ?? new();
+    bool simulateOutage = ViewBag.SimulateOutage == true;
+}
+
+<h4 class="fw-bold mb-3">Sao lưu Hệ thống &amp; Tác vụ Tự động</h4>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold">Sao lưu Cơ sở dữ liệu</h6>
+            <p class="small text-muted">Tạo bản sao lưu vật lý <code>.bak</code> cho toàn bộ cơ sở dữ liệu <code>HRMSDb</code> vào thư mục an toàn <code>App_Data/Backups</code>.</p>
+            <form asp-action="CreateBackup" method="post" class="mt-auto">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Thực hiện Sao lưu ngay</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold">Tác vụ tự động định kỳ</h6>
+            <p class="small text-muted">Kích hoạt tức thời: Quét hợp đồng lao động sắp hết hạn, khóa tài khoản nghỉ việc đúng hạn 24:00, chuyển cấp duyệt đơn quá 48h &amp; gửi lại hàng đợi thông báo.</p>
+            <form asp-action="RunScheduledJobsNow" method="post" class="mt-auto">
+                <button type="submit" class="btn btn-success btn-sm w-100">Chạy tác vụ định kỳ ngay</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold">Cấu hình kết nối Email &amp; Thông báo</h6>
+            <p class="small text-muted">Hiện tại: <strong>@(simulateOutage ? "Đang tạm gián đoạn (Hàng đợi gửi lại)" : "Hoạt động bình thường")</strong>. Dùng để kiểm thử cơ chế hàng đợi gửi lại khi dịch vụ email gián đoạn.</p>
+            <form asp-action="ToggleNotificationOutage" method="post" class="mt-auto">
+                <button type="submit" class="btn @(simulateOutage ? "btn-warning" : "btn-outline-warning text-dark") btn-sm w-100">
+                    @(simulateOutage ? "Khôi phục kết nối gửi thông báo" : "Bật giả lập gián đoạn gửi thông báo")
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Danh sách tệp Sao lưu CSDL gần đây</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Tên tệp sao lưu</th>
+                    <th>Thời gian tạo</th>
+                    <th>Dung lượng</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (files.Count == 0)
+                {
+                    <tr><td colspan="3" class="text-center text-muted py-3">Chưa có tệp sao lưu nào. Hãy nhấn "Thực hiện Sao lưu ngay".</td></tr>
+                }
+                else
+                {
+                    foreach (var f in files)
+                    {
+                        <tr>
+                            <td class="fw-semibold"><code>@f.Name</code></td>
+                            <td>@f.CreationTime.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td>@((f.Length / 1024.0).ToString("N1")) KB</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

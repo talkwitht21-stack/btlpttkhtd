@@ -1,0 +1,50 @@
+@model List<NotificationItem>
+@{
+    ViewData["Title"] = "Trung tâm Thông báo điện tử";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">Nhật ký Dịch vụ Email &amp; Thông báo đẩy</h4>
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Người nhận</th>
+                    <th>Tiêu đề</th>
+                    <th>Nội dung</th>
+                    <th>Trạng thái gửi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Chưa có thông báo nào.</td></tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-nowrap small">@item.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td><span class="badge bg-secondary">@item.RecipientRoleOrUsername</span></td>
+                            <td class="fw-semibold">@item.Subject</td>
+                            <td class="small">@item.Message</td>
+                            <td>
+                                @if (item.DeliveryStatus == "Sent")
+                                {
+                                    <span class="badge bg-success">Đã gửi</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Retry Queue</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

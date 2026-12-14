@@ -1,0 +1,19 @@
+@model List<Employee>
+@{
+    ViewData["Title"] = "Danh bạ nội bộ";
+}
+<h4 class="fw-bold mb-3">Danh bạ nội bộ</h4>
+<form method="get" class="card shadow-sm p-2 mb-3">
+    <div class="d-flex gap-2"><input name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="Tìm theo họ tên, email, phòng ban..." /><button class="btn btn-sm btn-primary">Tìm</button></div>
+</form>
+<div class="card shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Họ tên</th><th>Phòng ban</th><th>Chức danh</th><th>Điện thoại</th><th>Email</th></tr></thead>
+        <tbody>
+        @foreach (var e in Model)
+        {
+            <tr><td class="fw-semibold">@e.FullName</td><td>@e.Department?.DepartmentName</td><td>@e.Position?.PositionTitle</td><td>@e.PhoneNumber</td><td>@e.WorkEmail</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

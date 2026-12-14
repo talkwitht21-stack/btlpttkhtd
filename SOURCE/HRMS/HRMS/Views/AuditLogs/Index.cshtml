@@ -1,0 +1,81 @@
+@model List<AuditLog>
+@{
+    ViewData["Title"] = "Nhật ký hệ thống";
+    var tables = ViewBag.Tables as List<string> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Nhật ký Kiểm toán Hệ thống</h4>
+        <div class="text-muted small">Chế độ chỉ ghi thêm (Append-only) được bảo vệ bởi Trigger SQL Server theo Nghị định 13/2023/NĐ-CP</div>
+    </div>
+    <form asp-action="VerifyImmutability" method="post">
+        <button type="submit" class="btn btn-sm btn-outline-danger">
+            Kiểm chứng Trigger chống sửa/xóa
+        </button>
+    </form>
+</div>
+
+<form method="get" class="card shadow-sm p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Từ khóa (Hành động / Khóa bản ghi / Nội dung)</label>
+            <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Bảng tác động</label>
+            <select name="table" class="form-select form-select-sm">
+                <option value="">-- Tất cả bảng --</option>
+                @foreach (var t in tables)
+                {
+                    <option value="@t" selected="@(ViewBag.Table == t)">@t</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Lọc nhật ký</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Đặt lại</a>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>#ID</th>
+                    <th>Thời gian (UTC+7)</th>
+                    <th>Người thực hiện</th>
+                    <th>Hành động</th>
+                    <th>Bảng / Khóa</th>
+                    <th>Giá trị cũ → Mới</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model)
+                {
+                    <tr>
+                        <td class="text-muted">@log.LogId</td>
+                        <td class="text-nowrap small">@log.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td class="fw-semibold small">@(log.UserAccount?.Username ?? "SYSTEM")</td>
+                        <td><span class="badge bg-secondary">@log.ActionName</span></td>
+                        <td class="small"><code>@log.TargetTable</code> (#@log.RecordKey)</td>
+                        <td class="small" style="max-width:360px;">
+                            @if (!string.IsNullOrEmpty(log.OldValue))
+                            {
+                                <div class="text-danger text-truncate" title="@log.OldValue">Cũ: @log.OldValue</div>
+                            }
+                            @if (!string.IsNullOrEmpty(log.NewValue))
+                            {
+                                <div class="text-success text-truncate" title="@log.NewValue">Mới: @log.NewValue</div>
+                            }
+                        </td>
+                        <td class="small text-muted">@log.IpAddress</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

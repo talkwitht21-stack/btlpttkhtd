@@ -1,0 +1,114 @@
+@model Employee
+@{
+    ViewData["Title"] = "Chỉnh sửa hồ sơ nhân viên";
+    var departments = ViewBag.Departments as List<Department> ?? new();
+    var positions = ViewBag.Positions as List<Position> ?? new();
+    bool canEditAdmin = ViewBag.CanEditAdmin == true;
+    bool canEditFinance = ViewBag.CanEditFinance == true;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Chỉnh sửa Hồ sơ: @Model.EmployeeCode - @Model.FullName</h4>
+        <div class="small text-muted">
+            Phân tách quyền cập nhật theo bộ phận: Hành chính/Công việc (@(canEditAdmin ? "Được phép sửa" : "Chỉ đọc")) • Tài chính/Thuế/BHXH (@(canEditFinance ? "Được phép sửa" : "Chỉ đọc"))
+        </div>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.EmployeeId" class="btn btn-sm btn-outline-secondary">Quay lại chi tiết</a>
+</div>
+
+<form asp-action="Edit" asp-route-id="@Model.EmployeeId" method="post" enctype="multipart/form-data" class="card shadow-sm p-4">
+    <input type="hidden" asp-for="EmployeeId" />
+
+    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">1. Nhóm thông tin Hành chính &amp; Công việc (Bộ phận Nhân sự)</h6>
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Họ và tên</label>
+            <input asp-for="FullName" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Ngày sinh</label>
+            <input asp-for="DateOfBirth" type="date" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Giới tính</label>
+            <select asp-for="Gender" class="form-select form-select-sm" disabled="@(!canEditAdmin)">
+                <option value="Male">Nam</option>
+                <option value="Female">Nữ</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Số CCCD (12 chữ số)</label>
+            <input type="text" name="plainNationalId" value="@ViewBag.PlainNationalId" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Số điện thoại</label>
+            <input asp-for="PhoneNumber" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Email công việc</label>
+            <input asp-for="WorkEmail" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Ngày vào làm</label>
+            <input asp-for="HireDate" type="date" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Phòng ban</label>
+            <select asp-for="DepartmentId" class="form-select form-select-sm" disabled="@(!canEditAdmin)">
+                @foreach (var d in departments)
+                {
+                    <option value="@d.DepartmentId">@d.DepartmentCode - @d.DepartmentName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Chức danh</label>
+            <select asp-for="PositionId" class="form-select form-select-sm" disabled="@(!canEditAdmin)">
+                @foreach (var p in positions)
+                {
+                    <option value="@p.PositionId">@p.PositionCode - @p.PositionTitle</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-8">
+            <label class="form-label small fw-semibold">Địa chỉ</label>
+            <input asp-for="Address" class="form-control form-control-sm" readonly="@(!canEditAdmin)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Tệp đính kèm mới (≤ 5 MB)</label>
+            <input type="file" name="documentFile" accept=".jpg,.jpeg,.png,.pdf" class="form-control form-control-sm" disabled="@(!canEditAdmin)" />
+        </div>
+    </div>
+
+    <h6 class="fw-bold text-success border-bottom pb-2 mb-3">2. Nhóm thông tin Tài chính, Thuế, Ngân hàng &amp; BHXH (Bộ phận Tiền lương C&amp;B)</h6>
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã số thuế (10/13 số)</label>
+            <input asp-for="TaxCode" class="form-control form-control-sm" readonly="@(!canEditFinance)" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Số TK ngân hàng</label>
+            <input type="text" name="plainBankAccount" value="@ViewBag.PlainBankAccount" class="form-control form-control-sm" readonly="@(!canEditFinance)" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Tên ngân hàng</label>
+            <input asp-for="BankName" class="form-control form-control-sm" readonly="@(!canEditFinance)" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Mã số sổ BHXH (10 số)</label>
+            <input type="text" name="socialInsuranceNumber" value="@ViewBag.SocialInsuranceNumber" class="form-control form-control-sm" readonly="@(!canEditFinance)" />
+        </div>
+        <div class="col-md-4">
+            <div class="form-check mt-2">
+                <input asp-for="IsNonResident" class="form-check-input" disabled="@(!canEditFinance)" />
+                <label asp-for="IsNonResident" class="form-check-label small">Cá nhân không cư trú (Thuế TNCN 20%)</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-end">
+        <button type="submit" class="btn btn-primary px-4">Lưu thay đổi</button>
+    </div>
+</form>

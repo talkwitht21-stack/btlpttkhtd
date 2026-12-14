@@ -1,0 +1,36 @@
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Thống kê quân số & biến động nhân sự";
+    DateTime asOf = ViewBag.AsOfDate;
+    var byDept = (IEnumerable<dynamic>)ViewBag.ByDept;
+    var byStatus = (IEnumerable<dynamic>)ViewBag.ByStatus;
+    string deptLabels = JsonSerializer.Serialize(byDept.Select(x => (string)x.Name));
+    string deptCounts = JsonSerializer.Serialize(byDept.Select(x => (int)x.Count));
+    string monthLabels = JsonSerializer.Serialize((List<string>)ViewBag.MonthLabels);
+    string hires = JsonSerializer.Serialize((List<int>)ViewBag.Hires);
+    string leavers = JsonSerializer.Serialize((List<int>)ViewBag.Leavers);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">Thống kê Quân số &amp; Biến động Nhân sự</h4>
+    <form method="get" class="d-flex gap-2"><input type="date" name="asOfDate" value="@asOf.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><button class="btn btn-sm btn-primary">Xem quân số</button></form>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card shadow-sm p-3 border-start border-4 border-primary"><div class="small text-muted">QUÂN SỐ NGÀY @asOf.ToString("dd/MM/yyyy")</div><div class="fs-2 fw-bold text-primary">@ViewBag.Total</div></div></div>
+    @foreach (var s in byStatus)
+    {
+        <div class="col-md-3"><div class="card shadow-sm p-3"><div class="small text-muted">@s.Name</div><div class="fs-4 fw-bold">@s.Count</div></div></div>
+    }
+</div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card shadow-sm p-3"><h6 class="fw-bold">Quân số theo phòng ban</h6><canvas id="deptChart" height="200"></canvas></div></div>
+    <div class="col-lg-6"><div class="card shadow-sm p-3"><h6 class="fw-bold">Tuyển mới / Nghỉ việc 6 tháng gần nhất</h6><canvas id="flowChart" height="200"></canvas></div></div>
+</div>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        new Chart(document.getElementById('deptChart'), { type: 'doughnut', data: { labels: @Html.Raw(deptLabels), datasets: [{ data: @Html.Raw(deptCounts) }] } });
+        new Chart(document.getElementById('flowChart'), { type: 'bar', data: { labels: @Html.Raw(monthLabels), datasets: [
+            { label: 'Tuyển mới', data: @Html.Raw(hires), backgroundColor: '#2563eb' },
+            { label: 'Nghỉ việc', data: @Html.Raw(leavers), backgroundColor: '#ef4444' } ] } });
+    </script>
+}

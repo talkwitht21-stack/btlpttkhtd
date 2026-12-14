@@ -1,0 +1,157 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="piVuf7oLfMnXDT5qibhW">
+    <mxGraphModel dx="1224" dy="717" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=center;fontStyle=1;fontSize=14;fillColor=#F8FAFC;strokeColor=#1E3A8A;strokeWidth=2.2;fontColor=#1E3A8A;spacingTop=12;" value="&amp;lt;&amp;lt;system&amp;gt;&amp;gt; PKG-02: Quản lý hồ sơ nhân sự" vertex="1">
+          <mxGeometry height="700" width="510" x="1145" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-2" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFE4E6;strokeColor=#BE123C;fontStyle=1;fontSize=10.5;" value="ACT-07&#xa;Ban Giám đốc &amp;&#xa;Lãnh đạo cấp cao" vertex="1">
+          <mxGeometry height="60" width="36" x="960" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-3" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontStyle=1;fontSize=10.5;" value="ACT-01&#xa;Nhân viên&#xa;(Tác nhân cơ sở)" vertex="1">
+          <mxGeometry height="60" width="36" x="960" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-4" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E0F2FE;strokeColor=#0369A1;fontStyle=1;fontSize=10.5;" value="ACT-03&#xa;Chuyên viên NS&#xa;Tổng hợp &amp; Tuyển dụng" vertex="1">
+          <mxGeometry height="60" width="36" x="960" y="780" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-5" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E0E7FF;strokeColor=#4338CA;fontStyle=1;fontSize=10.5;" value="ACT-05&#xa;Giám đốc&#xa;Nhân sự" vertex="1">
+          <mxGeometry height="60" width="36" x="810" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-6" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#CCFBF1;strokeColor=#0F766E;fontStyle=1;fontSize=10.5;" value="ACT-04&#xa;Chuyên viên&#xa;Tiền lương &amp; Phúc lợi" vertex="1">
+          <mxGeometry height="60" width="36" x="810" y="815" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-7" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E0F2FE;strokeColor=#0284C7;fontStyle=1;fontSize=10.5;" value="ACT-02&#xa;Quản lý cấp trung &amp;&#xa;Trưởng bộ phận" vertex="1">
+          <mxGeometry height="60" width="36" x="885" y="985" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-8" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-2" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-9" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-4" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-10" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-5" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-11" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-6" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-12" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-7" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-13" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#F1F5F9;strokeColor=#334155;fontStyle=1;fontSize=11;" value="ACT-11&#xa;Dịch vụ Thư điện tử&#xa;&amp; Thông báo đẩy" vertex="1">
+          <mxGeometry height="66" width="38" x="1830" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-14" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#F1F5F9;strokeColor=#475569;fontStyle=1;fontSize=11;" value="ACT-10&#xa;Bộ định thời tự động&#xa;của hệ thống" vertex="1">
+          <mxGeometry height="66" width="38" x="1830" y="930" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-15" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;fontStyle=1;strokeWidth=1.6;" value="UC-07: Thiết lập cơ cấu tổ chức" vertex="1">
+          <mxGeometry height="46" width="330" x="1235" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-16" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontSize=12;fontStyle=1;strokeWidth=1.4;" value="UC-08: Quản lý định biên nhân sự" vertex="1">
+          <mxGeometry height="46" width="330" x="1235" y="543" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-17" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontSize=12;fontStyle=1;strokeWidth=1.4;" value="UC-10: Quản lý thông tin người phụ thuộc" vertex="1">
+          <mxGeometry height="46" width="330" x="1235" y="636" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-18" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;fontStyle=1;strokeWidth=1.6;" value="UC-09: Quản lý hồ sơ nhân viên" vertex="1">
+          <mxGeometry height="46" width="330" x="1235" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-19" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;fontStyle=1;strokeWidth=1.6;" value="UC-11: Quản lý hợp đồng lao động" vertex="1">
+          <mxGeometry height="46" width="330" x="1235" y="843" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-20" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;fontStyle=1;strokeWidth=1.6;" value="UC-12: Ban hành quyết định nhân sự" vertex="1">
+          <mxGeometry height="46" width="330" x="1235" y="935" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-21" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;fontStyle=1;strokeWidth=1.6;" value="UC-13: Xử lý thủ tục nghỉ việc" vertex="1">
+          <mxGeometry height="46" width="330" x="1235" y="1025" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-22" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-16" style="rounded=0;html=1;dashed=1;endArrow=open;endFill=0;endSize=10;strokeColor=#1E40AF;strokeWidth=1.3;fontSize=10;fontStyle=1;labelBackgroundColor=#F8FAFC;" target="xWc9JLdo_scyjbSIh5kR-15" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-23" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-17" style="rounded=0;html=1;dashed=1;endArrow=open;endFill=0;endSize=10;strokeColor=#1E40AF;strokeWidth=1.3;fontSize=10;fontStyle=1;labelBackgroundColor=#F8FAFC;" target="xWc9JLdo_scyjbSIh5kR-18" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-24" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-19" style="rounded=0;html=1;dashed=1;endArrow=open;endFill=0;endSize=10;strokeColor=#1E40AF;strokeWidth=1.3;fontSize=10;fontStyle=1;labelBackgroundColor=#F8FAFC;" target="xWc9JLdo_scyjbSIh5kR-18" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-25" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-2" style="rounded=0;endArrow=none;html=1;strokeColor=#BE123C;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-26" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-2" style="rounded=0;endArrow=none;html=1;strokeColor=#BE123C;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-27" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-3" style="rounded=0;endArrow=none;html=1;strokeColor=#1D4ED8;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-28" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-3" style="rounded=0;endArrow=none;html=1;strokeColor=#1D4ED8;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-29" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-3" style="rounded=0;endArrow=none;html=1;strokeColor=#1D4ED8;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-30" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-4" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-31" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-4" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-32" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-4" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-33" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-4" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-34" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-4" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-35" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-4" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-36" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-4" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-37" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-5" style="rounded=0;endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-38" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-5" style="rounded=0;endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-39" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-5" style="rounded=0;endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-40" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-5" style="rounded=0;endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-41" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-5" style="rounded=0;endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-42" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-6" style="rounded=0;endArrow=none;html=1;strokeColor=#0F766E;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-43" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-6" style="rounded=0;endArrow=none;html=1;strokeColor=#0F766E;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-44" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-6" style="rounded=0;endArrow=none;html=1;strokeColor=#0F766E;strokeWidth=1.3;" target="xWc9JLdo_scyjbSIh5kR-21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-45" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-7" style="rounded=0;endArrow=none;html=1;strokeColor=#0284C7;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-46" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-19" style="rounded=0;endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-47" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-19" style="rounded=0;endArrow=none;html=1;strokeColor=#475569;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-48" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-20" style="rounded=0;endArrow=none;html=1;strokeColor=#475569;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xWc9JLdo_scyjbSIh5kR-49" edge="1" parent="1" source="xWc9JLdo_scyjbSIh5kR-21" style="rounded=0;endArrow=none;html=1;strokeColor=#475569;strokeWidth=1.4;" target="xWc9JLdo_scyjbSIh5kR-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

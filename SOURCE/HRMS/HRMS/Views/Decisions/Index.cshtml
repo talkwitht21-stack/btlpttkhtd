@@ -1,0 +1,149 @@
+@model List<RewardDiscipline>
+@{
+    ViewData["Title"] = "Ban hành quyết định nhân sự & Phúc lợi";
+    var employees = ViewBag.Employees as List<Employee> ?? new();
+    var depts = ViewBag.Departments as List<Department> ?? new();
+    var positions = ViewBag.Positions as List<Position> ?? new();
+    bool isHrDir = ViewBag.IsHrDirector == true;
+    bool isBoard = ViewBag.IsBoard == true;
+}
+
+<h4 class="fw-bold mb-3">Ban hành Quyết định Nhân sự, Khen thưởng, Kỷ luật &amp; Phúc lợi</h4>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-white fw-bold">Soạn thảo Quyết định mới (Bổ nhiệm / Điều chuyển / Nâng lương / Thưởng / Kỷ luật / Tạm đình chỉ)</div>
+    <div class="card-body">
+        <form asp-action="Create" method="post" class="row g-2">
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Số quyết định</label>
+                <input type="text" name="DecisionNumber" class="form-control form-control-sm" placeholder="QD-2026-025" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Nhân viên áp dụng</label>
+                <select name="EmployeeId" class="form-select form-select-sm">
+                    @foreach (var e in employees)
+                    {
+                        <option value="@e.EmployeeId">@e.EmployeeCode - @e.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Loại quyết định</label>
+                <select name="DecisionType" class="form-select form-select-sm">
+                    <option value="Reward">Khen thưởng (Cộng lương)</option>
+                    <option value="Welfare">Chế độ Phúc lợi</option>
+                    <option value="SalaryAdjustment">Điều chỉnh bậc lương</option>
+                    <option value="Appointment">Bổ nhiệm chức vụ (Trình BGĐ)</option>
+                    <option value="Transfer">Điều chuyển phòng ban</option>
+                    <option value="Discipline">Kỷ luật khấu trừ</option>
+                    <option value="Suspension">Tạm đình chỉ công tác</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Ngày hiệu lực</label>
+                <input type="date" name="EffectiveDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Số tiền thưởng/phạt</label>
+                <input type="number" name="Amount" value="2000000" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Phòng ban mới (nếu điều chuyển)</label>
+                <select name="NewDepartmentId" class="form-select form-select-sm">
+                    <option value="">-- Giữ nguyên --</option>
+                    @foreach (var d in depts)
+                    {
+                        <option value="@d.DepartmentId">@d.DepartmentName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Chức danh mới (nếu bổ nhiệm)</label>
+                <select name="NewPositionId" class="form-select form-select-sm">
+                    <option value="">-- Giữ nguyên --</option>
+                    @foreach (var p in positions)
+                    {
+                        <option value="@p.PositionId">@p.PositionTitle</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Lương mới (nếu nâng lương)</label>
+                <input type="number" name="NewSalary" class="form-control form-control-sm" placeholder="VD: 28000000" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Nội dung / Lý do ban hành</label>
+                <input type="text" name="Reason" class="form-control form-control-sm" placeholder="Nhập căn cứ ban hành..." required />
+            </div>
+            <div class="col-12 d-flex justify-content-between align-items-center mt-2">
+                <div class="form-check">
+                    <input type="checkbox" name="IsTaxable" value="true" checked class="form-check-input" id="chkTax" />
+                    <label for="chkTax" class="form-check-label small">Khoản tiền chịu thuế TNCN</label>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" name="submitAction" value="Draft" class="btn btn-sm btn-outline-secondary">Lưu bản nháp</button>
+                    <button type="submit" name="submitAction" value="Submit" class="btn btn-sm btn-primary">Trình duyệt ban hành</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Số QĐ</th>
+                    <th>Nhân viên</th>
+                    <th>Loại QĐ</th>
+                    <th>Ngày hiệu lực</th>
+                    <th class="text-end">Số tiền / Lương mới</th>
+                    <th>Lý do</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td class="fw-bold">@r.DecisionNumber</td>
+                        <td>@r.Employee?.EmployeeCode - @r.Employee?.FullName</td>
+                        <td><span class="badge bg-info-subtle text-dark border">@r.DecisionType</span></td>
+                        <td class="small">@r.EffectiveDate.ToString("dd/MM/yyyy")</td>
+                        <td class="text-end small fw-semibold">
+                            @if (r.NewSalary.HasValue)
+                            {
+                                <div>Lương mới: @r.NewSalary.Value.ToString("N0")</div>
+                            }
+                            else
+                            {
+                                <div>@r.Amount.ToString("N0") VND</div>
+                            }
+                        </td>
+                        <td class="small">@r.Reason</td>
+                        <td>
+                            <span class="badge @(r.DecisionStatus == "Approved" ? "bg-success" : r.DecisionStatus == "Rejected" ? "bg-danger" : "bg-warning text-dark")">
+                                @r.DecisionStatus
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Print" asp-route-id="@r.DecisionId" class="btn btn-sm btn-outline-secondary">PDF</a>
+                            @if ((r.DecisionStatus == "PendingHrDirector" && (isHrDir || isBoard)) || (r.DecisionStatus == "PendingBoard" && isBoard))
+                            {
+                                <form asp-action="Approve" asp-route-id="@r.DecisionId" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-success">Ký duyệt</button>
+                                </form>
+                                <form asp-action="Reject" asp-route-id="@r.DecisionId" method="post" class="d-inline">
+                                    <input type="hidden" name="rejectReason" value="Chưa đủ hồ sơ minh chứng" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

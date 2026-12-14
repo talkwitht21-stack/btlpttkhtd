@@ -1,0 +1,25 @@
+@model List<PayrollDetail>
+@{
+    ViewData["Title"] = "Phiếu lương điện tử của tôi";
+}
+<h4 class="fw-bold mb-3">Phiếu lương điện tử bảo mật</h4>
+<div class="card shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Kỳ lương</th><th class="text-end">Tổng thu nhập (Gross)</th><th class="text-end">Thực lĩnh (Net)</th><th class="text-end">Xem</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="4" class="text-center text-muted py-4">Chưa có phiếu lương nào được phát hành (chỉ hiển thị kỳ lương đã khóa sổ).</td></tr>
+        }
+        @foreach (var d in Model)
+        {
+            <tr>
+                <td class="fw-bold">Tháng @d.PayrollPeriod?.PeriodMonth.ToString("D2")/@d.PayrollPeriod?.PeriodYear</td>
+                <td class="text-end">@d.GrossSalary.ToString("N0")</td>
+                <td class="text-end fw-bold text-success">@d.NetSalary.ToString("N0")</td>
+                <td class="text-end"><a asp-action="Payslip" asp-route-detailId="@d.PayrollDetailId" class="btn btn-sm btn-outline-primary">Xem phiếu lương</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

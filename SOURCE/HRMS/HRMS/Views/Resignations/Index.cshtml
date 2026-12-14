@@ -1,0 +1,112 @@
+@model List<LeaveRequest>
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Xử lý thủ tục nghỉ việc";
+    var me = ViewBag.CurrentEmployee as Employee;
+    var activeEmps = ViewBag.ActiveEmployees as List<Employee> ?? new();
+    bool isHr = ViewBag.IsHr == true;
+}
+
+<h4 class="fw-bold mb-3">Xử lý Thủ tục Nghỉ việc</h4>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold">Nộp Đơn xin nghỉ việc trực tuyến (Thời hạn báo trước quy định: 45 / 30 / 3 ngày)</div>
+    <div class="card-body">
+        <form asp-action="Submit" method="post" class="row g-2 align-items-end">
+            @if (isHr)
+            {
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Nhân sự nghỉ việc</label>
+                    <select name="targetEmployeeId" class="form-select form-select-sm">
+                        @foreach (var e in activeEmps)
+                        {
+                            <option value="@e.EmployeeId" selected="@(me?.EmployeeId == e.EmployeeId)">@e.EmployeeCode - @e.FullName</option>
+                        }
+                    </select>
+                </div>
+            }
+            else if (me != null)
+            {
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Người nộp đơn</label>
+                    <input type="text" value="@me.EmployeeCode - @me.FullName" class="form-control form-control-sm bg-light" readonly />
+                </div>
+            }
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Ngày làm việc cuối mong muốn</label>
+                <input type="date" name="lastWorkingDate" value="@DateTime.Today.AddDays(32).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Lý do nghỉ việc</label>
+                <input type="text" name="reason" class="form-control form-control-sm" placeholder="Thay đổi định hướng nghề nghiệp cá nhân..." required />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Gửi đơn nghỉ việc</button>
+            </div>
+            <div class="col-12 mt-2">
+                <div class="form-check">
+                    <input type="checkbox" name="compensationConsent" value="true" class="form-check-input" id="chkUrgent" />
+                    <label for="chkUrgent" class="form-check-label small text-secondary">
+                        Tôi đồng ý với điều khoản bồi thường vi phạm thời hạn báo trước theo Bộ luật Lao động 2019 (chỉ chọn khi ngày nghỉ ngắn hơn thời hạn báo trước quy định).
+                    </label>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Danh sách Hồ sơ Nghỉ việc &amp; Tiến độ Bàn giao / Tất toán</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã HS</th>
+                    <th>Nhân viên</th>
+                    <th>Phòng ban</th>
+                    <th>Ngày cuối</th>
+                    <th>Cờ báo trước</th>
+                    <th>Trạng thái quy trình</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Chưa có hồ sơ xin nghỉ việc nào.</td></tr>
+                }
+                else
+                {
+                    foreach (var r in Model)
+                    {
+                        var dto = JsonSerializer.Deserialize<OffboardingDto>(r.OffboardingJson ?? "{}") ?? new();
+                        <tr>
+                            <td class="fw-bold">#@r.LeaveRequestId</td>
+                            <td>@r.Employee?.EmployeeCode - @r.Employee?.FullName</td>
+                            <td class="small">@r.Employee?.Department?.DepartmentName</td>
+                            <td class="fw-semibold">@r.ToDate.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (dto.IsUrgentResignation)
+                                {
+                                    <span class="badge bg-danger">[Nghỉ gấp] (@dto.ActualNoticeDays/@dto.RequiredNoticeDays ngày)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Đúng hạn (@dto.ActualNoticeDays ngày)</span>
+                                }
+                            </td>
+                            <td><span class="badge bg-primary">@r.RequestStatus</span></td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@r.LeaveRequestId" class="btn btn-sm btn-outline-primary">Xử lý quy trình</a>
+                                @if (r.RequestStatus == "Completed")
+                                {
+                                    <a asp-action="Print" asp-route-id="@r.LeaveRequestId" class="btn btn-sm btn-outline-secondary">In QĐ PDF</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

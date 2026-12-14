@@ -1,0 +1,112 @@
+@model List<AttendanceRecord>
+@{
+    ViewData["Title"] = "Đồng bộ & Điều chỉnh chấm công";
+    bool locked = ViewBag.IsPeriodLocked == true;
+    bool canAdjust = ViewBag.CanAdjust == true;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Đồng bộ Máy chấm công &amp; Điều chỉnh Công</h4>
+        <div class="text-muted small">
+            Kỳ đang xem: <strong>Tháng @ViewBag.Month/@ViewBag.Year</strong> • Trạng thái:
+            <span class="badge @(locked ? "bg-danger" : "bg-success")">@(locked ? "Đã khóa sổ (Đóng băng chỉnh sửa)" : "Đang mở")</span>
+        </div>
+    </div>
+    <form asp-action="WebPunch" method="post">
+        <button type="submit" class="btn btn-success btn-sm fw-semibold">
+            Chấm công Vào / Ra hôm nay (Web/GPS)
+        </button>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-5">
+        <form method="get" class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold">Chọn kỳ chấm công</h6>
+            <div class="row g-2 align-items-end">
+                <div class="col-4">
+                    <label class="form-label small">Tháng</label>
+                    <input type="number" name="month" value="@ViewBag.Month" min="1" max="12" class="form-control form-control-sm" />
+                </div>
+                <div class="col-4">
+                    <label class="form-label small">Năm</label>
+                    <input type="number" name="year" value="@ViewBag.Year" class="form-control form-control-sm" />
+                </div>
+                <div class="col-4">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Xem dữ liệu</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    @if (canAdjust)
+    {
+        <div class="col-lg-7">
+            <form asp-action="SyncDeviceCsv" method="post" class="card shadow-sm p-3 h-100">
+                <h6 class="fw-bold">Đồng bộ Log Máy chấm công sinh trắc học (CSV: MãNV,Ngày,Vào,Ra,GiờOT)</h6>
+                <div class="d-flex gap-2">
+                    <textarea name="csvLines" rows="2" class="form-control form-control-sm" placeholder="NV-2023-0007,2026-12-13,08:00,19:00,2">NV-2023-0007,2026-12-14,08:02,19:00,2</textarea>
+                    <button type="submit" class="btn btn-outline-primary btn-sm text-nowrap">Đồng bộ dữ liệu</button>
+                </div>
+            </form>
+        </div>
+    }
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Ngày</th>
+                    <th>Nhân viên</th>
+                    <th>Ca</th>
+                    <th>Vào - Ra</th>
+                    <th>Muộn</th>
+                    <th>Công / OT / Loại ngày</th>
+                    @if (canAdjust)
+                    {
+                        <th class="text-end">Điều chỉnh công</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@a.WorkDate.ToString("dd/MM/yyyy")</td>
+                        <td>@a.Employee?.EmployeeCode - @a.Employee?.FullName</td>
+                        <td class="small">@a.Shift?.ShiftCode</td>
+                        <td class="small">@(a.CheckInTime?.ToString("HH:mm") ?? "--") - @(a.CheckOutTime?.ToString("HH:mm") ?? "--")</td>
+                        <td class="small @(a.LateMinutes > 0 ? "text-danger fw-bold" : "")">@a.LateMinutes p</td>
+                        <td class="small">
+                            <strong>@a.WorkUnit</strong> công • OT: <strong>@a.OvertimeHours h</strong> (@a.DayType)
+                            @if (!string.IsNullOrEmpty(a.AdjustReason))
+                            {
+                                <div class="text-muted">Giải trình: @a.AdjustReason</div>
+                            }
+                        </td>
+                        @if (canAdjust)
+                        {
+                            <td class="text-end">
+                                <form asp-action="Adjust" method="post" class="d-inline-flex gap-1 align-items-center">
+                                    <input type="hidden" name="recordId" value="@a.AttendanceRecordId" />
+                                    <input type="number" step="0.5" name="workUnit" value="@a.WorkUnit" class="form-control form-control-sm" style="width:62px;" title="Ngày công" />
+                                    <input type="number" step="0.5" name="overtimeHours" value="@a.OvertimeHours" class="form-control form-control-sm" style="width:62px;" title="Giờ OT" />
+                                    <select name="dayType" class="form-select form-select-sm" style="width:95px;">
+                                        <option value="Normal" selected="@(a.DayType == "Normal")">150% Thường</option>
+                                        <option value="Weekend" selected="@(a.DayType == "Weekend")">200% Nghỉ</option>
+                                        <option value="Holiday" selected="@(a.DayType == "Holiday")">300% Lễ</option>
+                                    </select>
+                                    <input type="text" name="adjustReason" placeholder="Lý do..." class="form-control form-control-sm" style="width:110px;" />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Lưu</button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

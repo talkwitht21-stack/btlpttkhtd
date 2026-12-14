@@ -1,0 +1,9 @@
+@{
+    ViewData["Title"] = "Trung tâm xuất báo cáo";
+}
+<h4 class="fw-bold mb-3">Xuất Báo cáo Quản trị &amp; Pháp lý</h4>
+<div class="row g-3">
+    <div class="col-md-4"><div class="card shadow-sm p-3 h-100"><h6 class="fw-bold">Báo cáo sử dụng lao động</h6><p class="small text-muted">Danh sách toàn bộ lao động, loại hợp đồng lao động, trạng thái làm việc.</p><a asp-action="ExportLaborUsage" class="btn btn-sm btn-success mt-auto">Tải Excel</a></div></div>
+    <div class="col-md-4"><div class="card shadow-sm p-3 h-100"><h6 class="fw-bold">Báo cáo BHXH (mẫu D02-LT)</h6><form asp-action="ExportInsurance" method="get" class="d-flex gap-1 mt-auto"><input type="number" name="month" value="11" min="1" max="12" class="form-control form-control-sm" /><input type="number" name="year" value="2026" class="form-control form-control-sm" /><button class="btn btn-sm btn-success">Tải Excel</button></form></div></div>
+    <div class="col-md-4"><div class="card shadow-sm p-3 h-100"><h6 class="fw-bold">Phân bổ quỹ lương theo phòng ban</h6><form asp-action="ExportPayrollAllocation" method="get" class="d-flex gap-1 mt-auto"><input type="number" name="month" value="11" min="1" max="12" class="form-control form-control-sm" /><input type="number" name="year" value="2026" class="form-control form-control-sm" /><button class="btn btn-sm btn-success">Tải Excel</button></form></div></div>
+</div>

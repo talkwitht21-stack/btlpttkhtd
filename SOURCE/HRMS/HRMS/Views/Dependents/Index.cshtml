@@ -1,0 +1,96 @@
+@model List<Dependent>
+@{
+    ViewData["Title"] = "Quản lý người phụ thuộc";
+    var employees = ViewBag.Employees as List<Employee> ?? new();
+    bool canApprove = ViewBag.CanApprove == true;
+}
+
+<h4 class="fw-bold mb-3">Quản lý Người phụ thuộc Giảm trừ Gia cảnh</h4>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-white fw-bold">Đăng ký Người phụ thuộc mới (Mức giảm trừ: 6.200.000 VND/tháng)</div>
+    <div class="card-body">
+        <form asp-action="Create" method="post" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Nhân viên</label>
+                <select name="EmployeeId" class="form-select form-select-sm">
+                    @foreach (var e in employees)
+                    {
+                        <option value="@e.EmployeeId">@e.EmployeeCode - @e.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Họ tên NPT</label>
+                <input type="text" name="FullName" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Số CCCD / Mã định danh</label>
+                <input type="text" name="NationalIdNumber" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Quan hệ</label>
+                <select name="Relationship" class="form-select form-select-sm">
+                    <option value="Con">Con</option>
+                    <option value="Cha/Mẹ">Cha / Mẹ</option>
+                    <option value="Vợ/Chồng">Vợ / Chồng</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Hiệu lực từ</label>
+                <input type="date" name="EffectiveFrom" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Nhân viên</th>
+                    <th>Họ tên Người phụ thuộc</th>
+                    <th>Mã định danh</th>
+                    <th>Quan hệ</th>
+                    <th>Thời gian giảm trừ</th>
+                    <th>Trạng thái</th>
+                    @if (canApprove)
+                    {
+                        <th class="text-end">Phê duyệt</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@d.Employee?.EmployeeCode - @d.Employee?.FullName</td>
+                        <td>@d.FullName</td>
+                        <td><code>@d.NationalIdNumber</code></td>
+                        <td>@d.Relationship</td>
+                        <td class="small">@d.EffectiveFrom.ToString("dd/MM/yyyy") → @(d.EffectiveTo?.ToString("dd/MM/yyyy") ?? "Đang áp dụng")</td>
+                        <td>
+                            <span class="badge @(d.IsApproved ? "bg-success" : "bg-warning text-dark")">
+                                @(d.IsApproved ? "Đã duyệt giảm trừ" : "Chờ HR thẩm định")
+                            </span>
+                        </td>
+                        @if (canApprove)
+                        {
+                            <td class="text-end">
+                                <form asp-action="ToggleApprove" asp-route-id="@d.DependentId" method="post">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                                        @(d.IsApproved ? "Hủy duyệt" : "Duyệt giảm trừ")
+                                    </button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

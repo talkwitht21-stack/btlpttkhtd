@@ -1,0 +1,154 @@
+@model List<SalaryFormula>
+@{
+    ViewData["Title"] = "Tham số & Công thức tính lương";
+    var prm = ViewBag.Parameters as PayrollParametersDto ?? new();
+    var clone = ViewBag.CloneSource as SalaryFormula;
+    bool canApprove = ViewBag.CanApprove == true;
+}
+
+<h4 class="fw-bold mb-3">Thiết lập Tham số Pháp lý &amp; Cấu hình Công thức Tính lương Động</h4>
+
+<div class="row g-3 mb-4">
+    <!-- Tham số tính lương -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">1. Bộ Tham số Pháp lý Động năm 2026</div>
+            <div class="card-body">
+                <form asp-action="SaveParameters" method="post" class="row g-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Lương tối thiểu vùng (VND)</label>
+                        <input type="number" name="RegionalMinWage" value="@prm.RegionalMinWage" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Trần đóng BHXH 20x (NĐ 161)</label>
+                        <input type="number" name="BhxhMaxCeiling" value="@prm.BhxhMaxCeiling" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Giảm trừ bản thân (Luật 2025)</label>
+                        <input type="number" name="PersonalTaxDeduction" value="@prm.PersonalTaxDeduction" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Giảm trừ mỗi NPT</label>
+                        <input type="number" name="DependentTaxDeduction" value="@prm.DependentTaxDeduction" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">NLĐ đóng BH (%)</label>
+                        <input type="number" step="0.1" name="EmployeeInsuranceRate" value="@prm.EmployeeInsuranceRate" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">DN đóng BH (%)</label>
+                        <input type="number" step="0.1" name="EmployerInsuranceRate" value="@prm.EmployerInsuranceRate" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Công chuẩn tháng</label>
+                        <input type="number" step="0.5" name="StandardWorkDays" value="@prm.StandardWorkDays" class="form-control form-control-sm" />
+                    </div>
+                    <input type="hidden" name="BhxhReferenceLevel" value="@prm.BhxhReferenceLevel" />
+                    <input type="hidden" name="UnionFeeEmployeeRate" value="@prm.UnionFeeEmployeeRate" />
+                    <input type="hidden" name="OtNormalMultiplier" value="@prm.OtNormalMultiplier" />
+                    <input type="hidden" name="OtWeekendMultiplier" value="@prm.OtWeekendMultiplier" />
+                    <input type="hidden" name="OtHolidayMultiplier" value="@prm.OtHolidayMultiplier" />
+                    <div class="col-12 text-end mt-2">
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Lưu bộ tham số</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Công thức lương động -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">2. Trình soạn thảo &amp; Kiểm thử Công thức Tính lương Động</div>
+            <div class="card-body">
+                <div class="small text-muted mb-2">
+                    Biến hỗ trợ: <code>LUONG_THOI_GIAN</code>, <code>LUONG_TANG_CA</code>, <code>PHU_CAP</code>, <code>THUONG</code>, <code>LUONG_CB</code>, <code>CONG_CHUAN</code>, <code>CONG_THUC_TE</code>
+                </div>
+                <form asp-action="TestOrSubmitFormula" method="post" class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Mã công thức</label>
+                        <input type="text" name="FormulaCode" value="@(clone != null ? clone.FormulaCode + "-V2" : "")" class="form-control form-control-sm" placeholder="CT-KHOI-CN-2026" />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Tên công thức</label>
+                        <input type="text" name="FormulaName" value="@(clone?.FormulaName ?? "")" class="form-control form-control-sm" placeholder="Công thức lương khối chuyên môn" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Nhóm áp dụng</label>
+                        <select name="TargetGroup" class="form-select form-select-sm">
+                            <option value="All">Toàn công ty</option>
+                            <option value="Official">Chính thức</option>
+                            <option value="Probation">Thử việc</option>
+                        </select>
+                    </div>
+                    <div class="col-md-9">
+                        <label class="form-label small fw-semibold">Biểu thức tính Tổng thu nhập Gross</label>
+                        <input type="text" name="ExpressionText" value="@(clone?.ExpressionText ?? "LUONG_THOI_GIAN + LUONG_TANG_CA + PHU_CAP + THUONG")" class="form-control form-control-sm font-monospace" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Hiệu lực từ</label>
+                        <input type="date" name="EffectiveFrom" value="2026-01-01" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+                        <button type="submit" name="actionMode" value="Test" class="btn btn-sm btn-outline-success">
+                            Kiểm thử cú pháp &amp; Chạy giả lập
+                        </button>
+                        <button type="submit" name="actionMode" value="Submit" class="btn btn-sm btn-primary">
+                            Lưu &amp; Gửi phê duyệt ban hành
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Danh mục Công thức Tính lương &amp; Phiên bản Hiệu lực</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã CT</th>
+                    <th>Tên công thức</th>
+                    <th>Nhóm</th>
+                    <th>Biểu thức</th>
+                    <th>Hiệu lực từ</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Model)
+                {
+                    <tr>
+                        <td class="fw-bold">@f.FormulaCode</td>
+                        <td>@f.FormulaName</td>
+                        <td><span class="badge bg-light text-dark border">@f.TargetGroup</span></td>
+                        <td><code>@f.ExpressionText</code></td>
+                        <td class="small">@f.EffectiveFrom.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <span class="badge @(f.FormulaStatus == "Active" ? "bg-success" : f.FormulaStatus == "PendingApproval" ? "bg-warning text-dark" : "bg-secondary")">
+                                @f.FormulaStatus
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Index" asp-route-cloneId="@f.FormulaId" class="btn btn-sm btn-outline-secondary">Nhân bản</a>
+                            @if (canApprove && f.FormulaStatus == "PendingApproval")
+                            {
+                                <form asp-action="DecideFormula" asp-route-id="@f.FormulaId" method="post" class="d-inline">
+                                    <input type="hidden" name="approve" value="true" />
+                                    <button type="submit" class="btn btn-sm btn-success">Phê duyệt</button>
+                                </form>
+                                <form asp-action="DecideFormula" asp-route-id="@f.FormulaId" method="post" class="d-inline">
+                                    <input type="hidden" name="approve" value="false" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

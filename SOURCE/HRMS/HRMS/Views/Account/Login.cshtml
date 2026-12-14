@@ -1,0 +1,45 @@
+@{
+    ViewData["Title"] = "Đăng nhập hệ thống";
+}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-lg border-0 p-4">
+            <div class="text-center mb-3">
+                <h4 class="fw-bold mb-1 text-primary">THĂNG LONG HRMS</h4>
+                <div class="text-muted small">Phần mềm Quản lý Nhân sự Doanh nghiệp</div>
+            </div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger py-2 small">@ViewBag.Error</div>
+            }
+
+            <form asp-action="Login" method="post">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Tên đăng nhập</label>
+                    <input type="text" name="username" value="@ViewBag.Username" class="form-control" placeholder="Ví dụ: admin, nhansu, tienluong..." required autofocus />
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <label class="form-label fw-semibold small">Mật khẩu</label>
+                        <a asp-action="ForgotPassword" class="small text-decoration-none">Quên mật khẩu?</a>
+                    </div>
+                    <input type="password" name="password" class="form-control" placeholder="Nhập mật khẩu..." required />
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
+                    Đăng nhập hệ thống
+                </button>
+            </form>
+
+            <hr class="my-3" />
+            <div class="bg-light rounded p-2 small text-secondary">
+                <div class="fw-bold text-dark mb-1">Tài khoản dùng thử (Mật khẩu: <code>123456</code>):</div>
+                <div><code>admin</code> (Quản trị viên) | <code>giamdoc</code> (Ban Giám đốc)</div>
+                <div><code>gdnhansu</code> (Giám đốc NS) | <code>ketoan</code> (Kế toán trưởng)</div>
+                <div><code>nhansu</code> (Chuyên viên NS) | <code>tienluong</code> (Tiền lương C&amp;B)</div>
+                <div><code>truongphong</code> (Trưởng bộ phận) | <code>nhanvien1</code> (Nhân viên)</div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,91 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="Tong_Quan_11.drawio">
+    <mxGraphModel dx="1170" dy="711" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sys" parent="1" vertex="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=center;fontStyle=1;fontSize=14;fillColor=#F8FAFC;strokeColor=#1E3A8A;strokeWidth=2.2;fontColor=#1E3A8A;spacingTop=12;" value="&lt;&lt;system&gt;&gt; PKG-11: Xuất báo cáo">
+          <mxGeometry as="geometry" x="390" y="30" width="510" height="590" />
+        </mxCell>
+        <mxCell id="ACT-01" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontStyle=1;fontSize=10.5;" value="ACT-01&#10;Nhân viên&#10;(Tác nhân cơ sở)">
+          <mxGeometry as="geometry" x="65" y="285" width="36" height="62" />
+        </mxCell>
+        <mxCell id="ACT-03" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E0F2FE;strokeColor=#0369A1;fontStyle=1;fontSize=10.5;" value="ACT-03&#10;Chuyên viên NS&#10;Tổng hợp &amp; Tuyển dụng">
+          <mxGeometry as="geometry" x="225" y="65" width="36" height="62" />
+        </mxCell>
+        <mxCell id="ACT-07" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FEE2E2;strokeColor=#BE123C;fontStyle=1;fontSize=10.5;" value="ACT-07&#10;Ban Giám đốc &amp;&#10;Lãnh đạo cấp cao">
+          <mxGeometry as="geometry" x="225" y="185" width="36" height="62" />
+        </mxCell>
+        <mxCell id="ACT-05" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E0E7FF;strokeColor=#4338CA;fontStyle=1;fontSize=10.5;" value="ACT-05&#10;Giám đốc&#10;Nhân sự">
+          <mxGeometry as="geometry" x="225" y="305" width="36" height="62" />
+        </mxCell>
+        <mxCell id="ACT-04" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#CCFBF1;strokeColor=#0F766E;fontStyle=1;fontSize=10.5;" value="ACT-04&#10;Chuyên viên&#10;Tiền lương &amp; Phúc lợi">
+          <mxGeometry as="geometry" x="225" y="425" width="36" height="62" />
+        </mxCell>
+        <mxCell id="ACT-06" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FEF3C7;strokeColor=#B45309;fontStyle=1;fontSize=10.5;" value="ACT-06&#10;Kế toán trưởng &amp;&#10;Chuyên viên Kế toán">
+          <mxGeometry as="geometry" x="225" y="545" width="36" height="62" />
+        </mxCell>
+        <mxCell id="ACT-12" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#F1F5F9;strokeColor=#334155;fontStyle=1;fontSize=10.5;" value="ACT-12&#10;Hệ thống Ngân hàng &amp;&#10;Phần mềm Kế toán">
+          <mxGeometry as="geometry" x="1035" y="290" width="38" height="64" />
+        </mxCell>
+        <mxCell id="UC-52" parent="1" vertex="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontSize=12;fontStyle=1;strokeWidth=1.4;" value="UC-52: Xuất báo cáo sử dụng lao động">
+          <mxGeometry as="geometry" x="475" y="216" width="340" height="50" />
+        </mxCell>
+        <mxCell id="UC-53" parent="1" vertex="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontSize=12;fontStyle=1;strokeWidth=1.4;" value="UC-53: Xuất báo cáo bảo hiểm xã hội">
+          <mxGeometry as="geometry" x="475" y="316" width="340" height="50" />
+        </mxCell>
+        <mxCell id="UC-54" parent="1" vertex="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontSize=12;fontStyle=1;strokeWidth=1.4;" value="UC-54: Xuất báo cáo phân bổ quỹ lương">
+          <mxGeometry as="geometry" x="475" y="416" width="340" height="50" />
+        </mxCell>
+        <mxCell id="inh_1" parent="1" edge="1" source="ACT-03" target="ACT-01" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="inh_2" parent="1" edge="1" source="ACT-07" target="ACT-01" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="inh_3" parent="1" edge="1" source="ACT-05" target="ACT-01" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="inh_4" parent="1" edge="1" source="ACT-04" target="ACT-01" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="inh_5" parent="1" edge="1" source="ACT-06" target="ACT-01" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_6" parent="1" edge="1" source="ACT-03" target="UC-52" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_7" parent="1" edge="1" source="ACT-05" target="UC-52" style="rounded=0;endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_8" parent="1" edge="1" source="ACT-07" target="UC-52" style="rounded=0;endArrow=none;html=1;strokeColor=#BE123C;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_9" parent="1" edge="1" source="ACT-03" target="UC-53" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_10" parent="1" edge="1" source="ACT-04" target="UC-53" style="rounded=0;endArrow=none;html=1;strokeColor=#0F766E;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_11" parent="1" edge="1" source="ACT-06" target="UC-53" style="rounded=0;endArrow=none;html=1;strokeColor=#B45309;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_12" parent="1" edge="1" source="ACT-04" target="UC-54" style="rounded=0;endArrow=none;html=1;strokeColor=#0F766E;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_13" parent="1" edge="1" source="ACT-05" target="UC-54" style="rounded=0;endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_14" parent="1" edge="1" source="ACT-06" target="UC-54" style="rounded=0;endArrow=none;html=1;strokeColor=#B45309;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_15" parent="1" edge="1" source="ACT-07" target="UC-54" style="rounded=0;endArrow=none;html=1;strokeColor=#BE123C;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_16" parent="1" edge="1" source="UC-54" target="ACT-12" style="rounded=0;endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

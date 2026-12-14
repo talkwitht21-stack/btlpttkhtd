@@ -1,0 +1,30 @@
+@model LeaveRequest
+@{
+    ViewData["Title"] = "Quyết định chấm dứt HĐLĐ & Biên bản bàn giao";
+    var dto = ViewBag.Offboarding as OffboardingDto ?? new();
+}
+<div class="d-flex justify-content-between mb-3 no-print">
+    <a asp-action="Details" asp-route-id="@Model.LeaveRequestId" class="btn btn-sm btn-outline-secondary">Quay lại hồ sơ</a>
+    <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">In / Lưu PDF</button>
+</div>
+<div class="print-sheet shadow-sm">
+    <div class="text-center mb-4">
+        <div class="fw-bold">CÔNG TY CỔ PHẦN CÔNG NGHỆ THĂNG LONG</div>
+        <h4 class="fw-bold mt-3">QUYẾT ĐỊNH CHẤM DỨT HỢP ĐỒNG LAO ĐỘNG</h4>
+        <div>Số: <strong>@(dto.DecisionNumber ?? $"QDTV-{Model.LeaveRequestId}")</strong></div>
+    </div>
+    <p><strong>Điều 1.</strong> Chấm dứt Hợp đồng lao động đối với Ông/Bà <strong>@Model.Employee?.FullName</strong> (Mã NV: @Model.Employee?.EmployeeCode, Đơn vị: @Model.Employee?.Department?.DepartmentName) kể từ sau ngày <strong>@Model.ToDate.ToString("dd/MM/yyyy")</strong>.</p>
+    <p><strong>Điều 2.</strong> Bảng tổng hợp tất toán quyền lợi tài chính (thanh toán trong 14 ngày làm việc theo Điều 48 BLLĐ 2019):</p>
+    <ul>
+        <li>Tiền lương ngày công thực tế kỳ cuối (@dto.FinalMonthWorkDays ngày): <strong>@dto.SalaryPayable.ToString("N0") VND</strong></li>
+        <li>Thanh toán phép năm chưa nghỉ (@dto.UnusedLeaveDays ngày): <strong>@dto.UnusedLeavePayable.ToString("N0") VND</strong></li>
+        <li>Trợ cấp thôi việc (@dto.YearsOfServiceForSeverance năm × 1/2 lương BQ 6 tháng): <strong>@dto.SeveranceAllowance.ToString("N0") VND</strong></li>
+        <li>Khấu trừ công nợ: <strong>@dto.DebtDeduction.ToString("N0") VND</strong></li>
+        <li><strong>TỔNG THỰC NHẬN TẤT TOÁN: @dto.TotalNetSettlement.ToString("N0") VND</strong></li>
+    </ul>
+    <p><strong>Điều 3.</strong> Xác nhận Biên bản bàn giao: Đã hoàn tất 100% (@dto.Checklist.Count/@dto.Checklist.Count hạng mục công việc và tài sản).</p>
+    <div class="row text-center mt-5">
+        <div class="col-6"><strong>NGƯỜI LAO ĐỘNG</strong><div class="mt-5">@Model.Employee?.FullName</div></div>
+        <div class="col-6"><strong>GIÁM ĐỐC NHÂN SỰ</strong><div class="mt-5">Đã ký duyệt điện tử</div></div>
+    </div>
+</div>

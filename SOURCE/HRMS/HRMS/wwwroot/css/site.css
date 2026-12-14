@@ -1,0 +1,512 @@
+/* =========================================================================
+   HỆ THỐNG GIAO DIỆN ĐƠN SẮC XANH DƯƠNG - TRẮNG (STRICT BLUE & WHITE THEME)
+   Phần mềm Quản lý Nhân sự Công ty (HRMS) - Tuyệt đối chỉ sử dụng Xanh & Trắng
+   ========================================================================= */
+
+:root,
+[data-bs-theme="light"] {
+    --hrms-blue-950: #172554;
+    --hrms-blue-900: #1e3a8a;
+    --hrms-blue-800: #1e40af;
+    --hrms-blue-700: #1d4ed8;
+    --hrms-blue-600: #2563eb;
+    --hrms-blue-500: #3b82f6;
+    --hrms-blue-400: #60a5fa;
+    --hrms-blue-300: #93c5fd;
+    --hrms-blue-200: #bfdbfe;
+    --hrms-blue-100: #dbeafe;
+    --hrms-blue-50: #eff6ff;
+    --hrms-white: #ffffff;
+    --hrms-muted-blue: #3b5b8c;
+
+    /* Khóa toàn bộ biến màu gốc của Bootstrap về hệ màu Xanh dương & Trắng */
+    --bs-blue: #1d4ed8;
+    --bs-primary: #1d4ed8;
+    --bs-primary-rgb: 29, 78, 216;
+    --bs-secondary: #3b5b8c;
+    --bs-secondary-rgb: 59, 91, 140;
+    --bs-success: #1d4ed8;
+    --bs-success-rgb: 29, 78, 216;
+    --bs-info: #2563eb;
+    --bs-info-rgb: 37, 99, 235;
+    --bs-warning: #1e40af;
+    --bs-warning-rgb: 30, 64, 175;
+    --bs-danger: #1e3a8a;
+    --bs-danger-rgb: 30, 58, 138;
+    --bs-light: #eff6ff;
+    --bs-light-rgb: 239, 246, 255;
+    --bs-dark: #172554;
+    --bs-dark-rgb: 23, 37, 84;
+
+    --bs-primary-text-emphasis: #1e3a8a;
+    --bs-secondary-text-emphasis: #1e3a8a;
+    --bs-success-text-emphasis: #1e3a8a;
+    --bs-info-text-emphasis: #1e40af;
+    --bs-warning-text-emphasis: #1e3a8a;
+    --bs-danger-text-emphasis: #172554;
+    --bs-light-text-emphasis: #1e3a8a;
+    --bs-dark-text-emphasis: #172554;
+
+    --bs-primary-bg-subtle: #dbeafe;
+    --bs-secondary-bg-subtle: #eff6ff;
+    --bs-success-bg-subtle: #dbeafe;
+    --bs-info-bg-subtle: #eff6ff;
+    --bs-warning-bg-subtle: #dbeafe;
+    --bs-danger-bg-subtle: #eff6ff;
+    --bs-light-bg-subtle: #ffffff;
+    --bs-dark-bg-subtle: #dbeafe;
+
+    --bs-primary-border-subtle: #93c5fd;
+    --bs-secondary-border-subtle: #bfdbfe;
+    --bs-success-border-subtle: #93c5fd;
+    --bs-info-border-subtle: #93c5fd;
+    --bs-warning-border-subtle: #60a5fa;
+    --bs-danger-border-subtle: #1e3a8a;
+    --bs-light-border-subtle: #bfdbfe;
+    --bs-dark-border-subtle: #93c5fd;
+
+    --bs-body-bg: #eff6ff;
+    --bs-body-color: #172554;
+    --bs-emphasis-color: #172554;
+    --bs-secondary-color: #3b5b8c;
+    --bs-tertiary-bg: #eff6ff;
+    --bs-border-color: #bfdbfe;
+    --bs-link-color: #1d4ed8;
+    --bs-link-hover-color: #1e3a8a;
+    --bs-heading-color: #172554;
+}
+
+body.hrms-body {
+    background-color: var(--hrms-blue-50);
+    color: var(--hrms-blue-950);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+}
+
+.hrms-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* ==================== SIDEBAR XANH ĐẬM - CHỮ TRẮNG ==================== */
+.hrms-sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, var(--hrms-blue-900) 0%, var(--hrms-blue-700) 100%);
+    color: var(--hrms-white);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    border-right: 1px solid var(--hrms-blue-800);
+}
+
+.sidebar-brand {
+    padding: 1.05rem 1.15rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    background-color: rgba(23, 37, 84, 0.28);
+}
+
+.brand-sub {
+    font-size: 0.74rem;
+    color: var(--hrms-blue-100);
+}
+
+.sidebar-menu {
+    padding: 0.75rem 0.65rem 1.75rem;
+}
+
+.menu-section {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--hrms-blue-200);
+    padding: 0.9rem 0.65rem 0.32rem;
+    text-transform: uppercase;
+}
+
+.menu-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.46rem 0.72rem;
+    border-radius: 6px;
+    color: var(--hrms-white);
+    text-decoration: none;
+    font-size: 0.865rem;
+    margin-bottom: 2px;
+    transition: all 0.15s ease;
+    opacity: 0.92;
+}
+
+.menu-link:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: var(--hrms-white);
+    opacity: 1;
+}
+
+.menu-link.active {
+    background-color: var(--hrms-white);
+    color: var(--hrms-blue-900);
+    font-weight: 700;
+    opacity: 1;
+}
+
+/* ==================== KHUNG CHÍNH & THANH ĐẦU TRANG ==================== */
+.hrms-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.hrms-topbar {
+    background: var(--hrms-white);
+    border-bottom: 2px solid var(--hrms-blue-200);
+    padding: 0.68rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.auth-wrapper {
+    min-height: 100vh;
+    background: linear-gradient(135deg, var(--hrms-blue-950) 0%, var(--hrms-blue-700) 100%);
+    display: flex;
+    align-items: center;
+}
+
+/* ==================== THẺ, BẢNG, BIỂU MẪU XANH - TRẮNG ==================== */
+.card {
+    background-color: var(--hrms-white);
+    border: 1px solid var(--hrms-blue-200);
+    border-radius: 10px;
+}
+
+.card-header {
+    background-color: var(--hrms-white);
+    border-bottom: 1px solid var(--hrms-blue-200);
+    color: var(--hrms-blue-900);
+}
+
+.modal-content {
+    background-color: var(--hrms-white);
+    border: 2px solid var(--hrms-blue-300);
+    color: var(--hrms-blue-950);
+}
+
+.modal-header,
+.modal-footer {
+    border-color: var(--hrms-blue-200);
+    background-color: var(--hrms-blue-50);
+}
+
+.form-control,
+.form-select {
+    background-color: var(--hrms-white);
+    border: 1px solid var(--hrms-blue-300);
+    color: var(--hrms-blue-950);
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--hrms-blue-700);
+    box-shadow: 0 0 0 0.2rem rgba(29, 78, 216, 0.18);
+    color: var(--hrms-blue-950);
+}
+
+.form-check-input:checked {
+    background-color: var(--hrms-blue-700);
+    border-color: var(--hrms-blue-700);
+}
+
+.table {
+    --bs-table-color: #172554;
+    --bs-table-bg: #ffffff;
+    --bs-table-border-color: #dbeafe;
+    --bs-table-striped-bg: #f5f9ff;
+    --bs-table-striped-color: #172554;
+    --bs-table-hover-bg: #eff6ff;
+    --bs-table-hover-color: #172554;
+    color: var(--hrms-blue-950);
+}
+
+.table thead th,
+.table-light,
+.table-light > th,
+.table-light > td {
+    background-color: var(--hrms-blue-50) !important;
+    color: var(--hrms-blue-900) !important;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    border-bottom: 2px solid var(--hrms-blue-200) !important;
+}
+
+.table-primary,
+.table-info,
+.table-success,
+.table-warning,
+.table-danger,
+.table-secondary {
+    --bs-table-bg: #eff6ff !important;
+    --bs-table-color: #1e3a8a !important;
+    background-color: var(--hrms-blue-50) !important;
+    color: var(--hrms-blue-900) !important;
+}
+
+/* ==================== HỆ THỐNG NÚT BẤM CHỈ XANH & TRẮNG ==================== */
+.btn-primary,
+.btn-success,
+.btn-info,
+.btn-dark {
+    background-color: var(--hrms-blue-700) !important;
+    border-color: var(--hrms-blue-700) !important;
+    color: var(--hrms-white) !important;
+}
+
+.btn-primary:hover,
+.btn-success:hover,
+.btn-info:hover,
+.btn-dark:hover {
+    background-color: var(--hrms-blue-900) !important;
+    border-color: var(--hrms-blue-900) !important;
+    color: var(--hrms-white) !important;
+}
+
+.btn-secondary,
+.btn-light,
+.btn-outline-primary,
+.btn-outline-secondary,
+.btn-outline-success,
+.btn-outline-info,
+.btn-outline-dark {
+    background-color: var(--hrms-white) !important;
+    border: 1.5px solid var(--hrms-blue-600) !important;
+    color: var(--hrms-blue-800) !important;
+}
+
+.btn-secondary:hover,
+.btn-light:hover,
+.btn-outline-primary:hover,
+.btn-outline-secondary:hover,
+.btn-outline-success:hover,
+.btn-outline-info:hover,
+.btn-outline-dark:hover {
+    background-color: var(--hrms-blue-100) !important;
+    border-color: var(--hrms-blue-800) !important;
+    color: var(--hrms-blue-950) !important;
+}
+
+/* Nút cảnh báo / từ chối / khóa: nền Trắng, viền Xanh Navy đậm 2px để phân biệt rõ thao tác */
+.btn-warning,
+.btn-danger,
+.btn-outline-warning,
+.btn-outline-danger {
+    background-color: var(--hrms-white) !important;
+    border: 2px solid var(--hrms-blue-900) !important;
+    color: var(--hrms-blue-900) !important;
+    font-weight: 600;
+}
+
+.btn-warning:hover,
+.btn-danger:hover,
+.btn-outline-warning:hover,
+.btn-outline-danger:hover {
+    background-color: var(--hrms-blue-900) !important;
+    border-color: var(--hrms-blue-900) !important;
+    color: var(--hrms-white) !important;
+}
+
+/* ==================== HUY HIỆU (BADGES) & HỘP THÔNG BÁO (ALERTS) ==================== */
+.badge.bg-primary,
+.badge.bg-success,
+.badge.bg-dark,
+.badge-blue-solid {
+    background-color: var(--hrms-blue-700) !important;
+    color: var(--hrms-white) !important;
+    border: 1px solid var(--hrms-blue-700) !important;
+}
+
+.badge.bg-info,
+.badge.bg-secondary,
+.badge.bg-light,
+.badge.bg-primary-subtle,
+.badge.bg-success-subtle,
+.badge.bg-info-subtle,
+.badge.bg-secondary-subtle,
+.badge-blue-soft {
+    background-color: var(--hrms-blue-100) !important;
+    color: var(--hrms-blue-900) !important;
+    border: 1px solid var(--hrms-blue-300) !important;
+}
+
+.badge.bg-warning,
+.badge.bg-danger,
+.badge.bg-warning-subtle,
+.badge.bg-danger-subtle,
+.badge-blue-outline {
+    background-color: var(--hrms-white) !important;
+    color: var(--hrms-blue-900) !important;
+    border: 1.5px solid var(--hrms-blue-900) !important;
+    font-weight: 700;
+}
+
+.alert,
+.alert-primary,
+.alert-info,
+.alert-success,
+.alert-secondary,
+.alert-light {
+    background-color: var(--hrms-blue-50) !important;
+    color: var(--hrms-blue-950) !important;
+    border: 1px solid var(--hrms-blue-300) !important;
+    border-left: 4px solid var(--hrms-blue-600) !important;
+}
+
+.alert-warning,
+.alert-danger {
+    background-color: var(--hrms-white) !important;
+    color: var(--hrms-blue-900) !important;
+    border: 1.5px solid var(--hrms-blue-800) !important;
+    border-left: 5px solid var(--hrms-blue-900) !important;
+}
+
+/* ==================== VĂN BẢN, VIỀN & NỀN TIỆN ÍCH ==================== */
+.text-primary,
+.text-success,
+.text-info {
+    color: var(--hrms-blue-700) !important;
+}
+
+.text-warning,
+.text-danger,
+.text-dark {
+    color: var(--hrms-blue-900) !important;
+}
+
+.text-muted,
+.text-secondary {
+    color: var(--hrms-muted-blue) !important;
+}
+
+.bg-light {
+    background-color: var(--hrms-blue-50) !important;
+}
+
+.bg-dark,
+.bg-primary {
+    background-color: var(--hrms-blue-800) !important;
+    color: var(--hrms-white) !important;
+}
+
+.border,
+.border-top,
+.border-bottom,
+.border-start,
+.border-end,
+.border-primary,
+.border-secondary,
+.border-success,
+.border-info,
+.border-warning,
+.border-danger {
+    border-color: var(--hrms-blue-200) !important;
+}
+
+.nav-tabs {
+    border-bottom: 2px solid var(--hrms-blue-200);
+}
+
+.nav-tabs .nav-link {
+    color: var(--hrms-muted-blue);
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.nav-tabs .nav-link:hover {
+    border-color: var(--hrms-blue-200);
+    color: var(--hrms-blue-800);
+}
+
+.nav-tabs .nav-link.active {
+    background-color: var(--hrms-blue-700);
+    border-color: var(--hrms-blue-700);
+    color: var(--hrms-white);
+}
+
+.progress {
+    background-color: var(--hrms-blue-100);
+}
+
+.progress-bar {
+    background-color: var(--hrms-blue-700) !important;
+}
+
+/* ==================== CÂY TỔ CHỨC, LƯỚI PHÂN CA & TRANG IN A4 ==================== */
+.org-tree ul {
+    list-style: none;
+    padding-left: 1.25rem;
+    border-left: 2px dashed var(--hrms-blue-300);
+    margin-left: 0.4rem;
+}
+
+.org-tree > ul {
+    border-left: none;
+    padding-left: 0;
+}
+
+.kpi-tile {
+    background: var(--hrms-white);
+    border: 1px solid var(--hrms-blue-200);
+    border-left: 4px solid var(--hrms-blue-700);
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+}
+
+.kpi-tile-accent {
+    background: linear-gradient(135deg, var(--hrms-blue-900) 0%, var(--hrms-blue-700) 100%);
+    color: var(--hrms-white);
+    border: none;
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+}
+
+.roster-cell {
+    min-width: 82px;
+    font-size: 0.75rem;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.print-sheet {
+    background: var(--hrms-white);
+    color: var(--hrms-blue-950);
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2.2rem;
+    border: 1px solid var(--hrms-blue-300);
+}
+
+@media print {
+    .no-print,
+    .hrms-sidebar,
+    .hrms-topbar {
+        display: none !important;
+    }
+
+    body.hrms-body {
+        background: var(--hrms-white) !important;
+    }
+
+    .print-sheet {
+        border: none !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+    }
+}

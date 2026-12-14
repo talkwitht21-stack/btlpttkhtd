@@ -1,0 +1,51 @@
+@model LaborContract
+@{
+    ViewData["Title"] = $"Bản in HĐLĐ {Model.ContractNumber}";
+}
+
+<div class="d-flex justify-content-between mb-3 no-print">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Quay lại danh sách</a>
+    <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">In / Lưu PDF</button>
+</div>
+
+<div class="print-sheet shadow-sm">
+    <div class="text-center mb-4">
+        <div class="fw-bold">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+        <div class="fw-semibold border-bottom d-inline-block pb-1">Độc lập - Tự do - Hạnh phúc</div>
+        <h4 class="fw-bold mt-3">HỢP ĐỒNG LAO ĐỘNG</h4>
+        <div class="small">Số: <strong>@Model.ContractNumber</strong></div>
+    </div>
+
+    <p>Căn cứ Bộ luật Lao động số 45/2019/QH14 của Quốc hội nước CHXHCN Việt Nam;</p>
+    <p><strong>BÊN A (Người sử dụng lao động):</strong> CÔNG TY CỔ PHẦN CÔNG NGHỆ THĂNG LONG</p>
+    <p><strong>BÊN B (Người lao động):</strong> Ông/Bà <strong>@Model.Employee?.FullName</strong> — Mã NV: <strong>@Model.Employee?.EmployeeCode</strong></p>
+    <p>Đơn vị công tác: <strong>@Model.Employee?.Department?.DepartmentName</strong> — Chức danh: <strong>@Model.Employee?.Position?.PositionTitle</strong></p>
+
+    <h6 class="fw-bold mt-3">ĐIỀU 1. LOẠI HỢP ĐỒNG VÀ THỜI HẠN</h6>
+    <ul>
+        <li>Loại hợp đồng: <strong>@Model.ContractType</strong></li>
+        <li>Thời hạn hiệu lực: Từ ngày <strong>@Model.StartDate.ToString("dd/MM/yyyy")</strong> đến <strong>@(Model.EndDate?.ToString("dd/MM/yyyy") ?? "Không xác định thời hạn")</strong></li>
+    </ul>
+
+    <h6 class="fw-bold mt-3">ĐIỀU 2. CHẾ ĐỘ TIỀN LƯƠNG, PHỤ CẤP VÀ BẢO HIỂM</h6>
+    <ul>
+        <li>Mức lương chính thức: <strong>@Model.OfficialSalary.ToString("N0") VND/tháng</strong></li>
+        @if (Model.ProbationSalary.HasValue)
+        {
+            <li>Mức lương thử việc (≥ 85%): <strong>@Model.ProbationSalary.Value.ToString("N0") VND/tháng</strong></li>
+        }
+        <li>Mức lương làm căn cứ đóng BHXH bắt buộc: <strong>@Model.InsuranceSalary.ToString("N0") VND/tháng</strong></li>
+        <li>Phụ cấp cố định hằng tháng: <strong>@Model.AllowanceAmount.ToString("N0") VND/tháng</strong></li>
+    </ul>
+
+    <div class="row text-center mt-5 pt-3">
+        <div class="col-6">
+            <div class="fw-bold">NGƯỜI LAO ĐỘNG</div>
+            <div class="mt-5 fw-semibold">@Model.Employee?.FullName</div>
+        </div>
+        <div class="col-6">
+            <div class="fw-bold">ĐẠI DIỆN DOANH NGHIỆP</div>
+            <div class="mt-5 fw-semibold">@(Model.ApprovedByEmployee?.FullName ?? "Giám đốc Nhân sự")</div>
+        </div>
+    </div>
+</div>

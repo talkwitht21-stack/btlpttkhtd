@@ -1,0 +1,52 @@
+@model List<TrainingCourseItem>
+@{
+    ViewData["Title"] = "Đào tạo & Chứng chỉ";
+    var certs = ViewBag.Certificates as List<CertificateItem> ?? new();
+    var emps = ViewBag.Employees as List<Employee> ?? new();
+}
+<h4 class="fw-bold mb-3">Kế hoạch Đào tạo &amp; Chứng chỉ</h4>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">Kế hoạch đào tạo</div>
+            <form asp-action="AddCourse" method="post" class="row g-1 p-2 border-bottom">
+                <div class="col-3"><input name="courseCode" class="form-control form-control-sm" placeholder="DT-2027-01" required /></div>
+                <div class="col-5"><input name="courseName" class="form-control form-control-sm" placeholder="Tên khóa" required /></div>
+                <div class="col-4"><input name="trainer" class="form-control form-control-sm" placeholder="Giảng viên" /></div>
+                <div class="col-4"><input type="date" name="startDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+                <div class="col-4"><input type="date" name="endDate" value="@DateTime.Today.AddDays(3).ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+                <div class="col-4"><button class="btn btn-sm btn-primary w-100">Lập kế hoạch</button></div>
+            </form>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Mã</th><th>Khóa đào tạo</th><th>Thời gian</th><th>TT</th></tr></thead>
+                <tbody>
+                @foreach (var t in Model)
+                {
+                    <tr><td><code>@t.CourseCode</code></td><td>@t.CourseName<div class="small text-muted">@t.Trainer</div></td><td class="small">@t.StartDate.ToString("dd/MM") - @t.EndDate.ToString("dd/MM/yyyy")</td><td><span class="badge bg-secondary">@t.Status</span></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">Chứng chỉ trong hồ sơ nhân sự</div>
+            <form asp-action="AddCertificate" method="post" class="row g-1 p-2 border-bottom">
+                <div class="col-4"><select name="employeeId" class="form-select form-select-sm">@foreach (var e in emps){<option value="@e.EmployeeId">@e.FullName</option>}</select></div>
+                <div class="col-4"><input name="certificateName" class="form-control form-control-sm" placeholder="Tên chứng chỉ" required /></div>
+                <div class="col-4"><input name="issuedBy" class="form-control form-control-sm" placeholder="Đơn vị cấp" /></div>
+                <div class="col-4"><input type="date" name="issuedDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+                <div class="col-4"><button class="btn btn-sm btn-primary w-100">Cập nhật chứng chỉ</button></div>
+            </form>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Nhân viên</th><th>Chứng chỉ</th><th>Cấp bởi / Ngày</th></tr></thead>
+                <tbody>
+                @foreach (var c in certs)
+                {
+                    <tr><td class="fw-semibold">@c.EmployeeName</td><td>@c.CertificateName</td><td class="small">@c.IssuedBy • @c.IssuedDate.ToString("dd/MM/yyyy")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

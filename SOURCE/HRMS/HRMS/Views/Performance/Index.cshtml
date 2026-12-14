@@ -1,0 +1,82 @@
+@model List<PerformanceReview>
+@{
+    ViewData["Title"] = "Đánh giá hiệu suất KPI";
+    var criterias = ViewBag.Criterias as List<EvaluationCriteriaItem> ?? new();
+    bool isMgr = ViewBag.IsManager == true;
+    bool isHrDir = ViewBag.IsHrDirector == true;
+}
+<h4 class="fw-bold mb-3">Đánh giá Hiệu suất KPI</h4>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Thư viện tiêu chí đánh giá</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Mã</th><th>Tiêu chí</th><th>Trọng số</th></tr></thead>
+                <tbody>
+                @foreach (var c in criterias)
+                {
+                    <tr><td><code>@c.Code</code></td><td>@c.Name<div class="small text-muted">@c.Description</div></td><td>@c.WeightPercent%</td></tr>
+                }
+                </tbody>
+            </table>
+            @if (User.HasClaim("Permission", $"{HrmsModules.Performance}.Create"))
+            {
+                <form asp-action="AddCriteria" method="post" class="row g-1 p-2 border-top">
+                    <div class="col-3"><input name="code" class="form-control form-control-sm" placeholder="KPI-04" required /></div>
+                    <div class="col-4"><input name="name" class="form-control form-control-sm" placeholder="Tên tiêu chí" required /></div>
+                    <div class="col-2"><input type="number" name="weightPercent" value="10" class="form-control form-control-sm" /></div>
+                    <div class="col-3"><button class="btn btn-sm btn-primary w-100">Thêm</button></div>
+                    <input type="hidden" name="description" value="" />
+                </form>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100 p-3">
+            <h6 class="fw-bold">Tự đánh giá hiệu suất kỳ mới</h6>
+            <form asp-action="SelfReview" method="post" class="row g-2 align-items-end">
+                <div class="col-5"><label class="form-label small">Kỳ đánh giá</label><input name="periodName" value="Q1/2027" class="form-control form-control-sm" required /></div>
+                <div class="col-4"><label class="form-label small">Điểm tự chấm (0-100)</label><input type="number" name="selfScore" value="85" min="0" max="100" class="form-control form-control-sm" required /></div>
+                <div class="col-3"><button class="btn btn-primary btn-sm w-100">Gửi</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Nhân viên</th><th>Kỳ</th><th>Tự chấm</th><th>KPI chính thức</th><th>Xếp loại</th><th>Nhận xét</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@r.Employee?.EmployeeCode - @r.Employee?.FullName</td>
+                    <td>@r.ReviewPeriodName</td>
+                    <td>@r.SelfScore</td>
+                    <td class="fw-bold">@r.KpiScore</td>
+                    <td><span class="badge bg-primary">@r.PerformanceGrade</span></td>
+                    <td class="small">@r.Comments</td>
+                    <td><span class="badge bg-secondary">@r.ReviewStatus</span></td>
+                    <td class="text-end text-nowrap">
+                        @if (isMgr && r.ReviewStatus != "Finalized")
+                        {
+                            <form asp-action="ManagerScore" method="post" class="d-inline-flex gap-1">
+                                <input type="hidden" name="reviewId" value="@r.ReviewId" />
+                                <input type="number" name="kpiScore" value="@r.KpiScore" min="0" max="100" class="form-control form-control-sm" style="width:70px" />
+                                <input name="comments" placeholder="Nhận xét" class="form-control form-control-sm" style="width:120px" />
+                                <button class="btn btn-sm btn-outline-primary">Chấm</button>
+                            </form>
+                        }
+                        @if (isHrDir && r.ReviewStatus == "ManagerReviewed")
+                        {
+                            <form asp-action="Finalize" method="post" class="d-inline"><input type="hidden" name="reviewId" value="@r.ReviewId" /><button class="btn btn-sm btn-success">Chốt xếp loại</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

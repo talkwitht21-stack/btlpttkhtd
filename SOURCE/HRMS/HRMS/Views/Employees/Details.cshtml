@@ -1,0 +1,95 @@
+@model Employee
+@{
+    ViewData["Title"] = $"Hồ sơ 360° - {Model.FullName}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">@Model.EmployeeCode — @Model.FullName</h4>
+        <div class="text-muted small">@Model.Department?.DepartmentName • @Model.Position?.PositionTitle • Trạng thái: <strong>@Model.WorkStatus</strong></div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.HasClaim("Permission", $"{HrmsModules.Profile}.Edit"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.EmployeeId" class="btn btn-sm btn-primary">Chỉnh sửa</a>
+        }
+        @if (User.HasClaim("Permission", $"{HrmsModules.Profile}.Delete"))
+        {
+            <form asp-action="Delete" asp-route-id="@Model.EmployeeId" method="post" onsubmit="return confirm('Kiểm tra xóa hồ sơ nhân viên này?');">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa hồ sơ</button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Danh sách</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold border-bottom pb-2">Thông tin Cá nhân &amp; Pháp lý</h6>
+            <div class="row small g-2">
+                <div class="col-5 text-muted">Ngày sinh / Giới tính:</div>
+                <div class="col-7 fw-semibold">@Model.DateOfBirth.ToString("dd/MM/yyyy") (@Model.Gender)</div>
+                <div class="col-5 text-muted">Số CCCD (AES-256):</div>
+                <div class="col-7"><code>@ViewBag.MaskedCccd</code></div>
+                <div class="col-5 text-muted">Điện thoại / Email:</div>
+                <div class="col-7">@Model.PhoneNumber • @Model.WorkEmail</div>
+                <div class="col-5 text-muted">Địa chỉ:</div>
+                <div class="col-7">@(Model.Address ?? "—")</div>
+                <div class="col-5 text-muted">Ngày vào làm:</div>
+                <div class="col-7 fw-semibold">@Model.HireDate.ToString("dd/MM/yyyy")</div>
+                @if (!string.IsNullOrEmpty(Model.DocumentPath))
+                {
+                    <div class="col-5 text-muted">Hồ sơ đính kèm:</div>
+                    <div class="col-7"><a href="@Model.DocumentPath" target="_blank">Xem tệp đính kèm</a></div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold border-bottom pb-2">Thông tin Thuế, Ngân hàng &amp; Bảo hiểm</h6>
+            <div class="row small g-2">
+                <div class="col-5 text-muted">Mã số thuế TNCN:</div>
+                <div class="col-7 fw-semibold">@(Model.TaxCode ?? "Chưa cấp")</div>
+                <div class="col-5 text-muted">Tài khoản nhận lương:</div>
+                <div class="col-7"><code>@ViewBag.MaskedBank</code> (@(Model.BankName ?? "—"))</div>
+                <div class="col-5 text-muted">Mã số sổ BHXH:</div>
+                <div class="col-7">@(Model.InsuranceProfile?.SocialInsuranceNumber ?? "Chưa tham gia")</div>
+                <div class="col-5 text-muted">Người phụ thuộc đã duyệt:</div>
+                <div class="col-7 fw-bold text-success">@Model.Dependents.Count(d => d.IsApproved) người</div>
+                <div class="col-5 text-muted">Đồng ý xử lý DLCN (NĐ 13):</div>
+                <div class="col-7">@(Model.DataProcessingConsent ? "Đã xác nhận" : "Chưa xác nhận")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-white fw-bold">Lịch sử Hợp đồng lao động &amp; Phụ lục (@Model.LaborContracts.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Số HĐ</th>
+                    <th>Loại</th>
+                    <th>Thời hạn</th>
+                    <th>Lương chính thức</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.LaborContracts)
+                {
+                    <tr>
+                        <td class="fw-semibold">@c.ContractNumber</td>
+                        <td>@c.ContractType</td>
+                        <td>@c.StartDate.ToString("dd/MM/yyyy") → @(c.EndDate?.ToString("dd/MM/yyyy") ?? "Không thời hạn")</td>
+                        <td>@(ViewBag.CanViewSensitive == true ? c.OfficialSalary.ToString("N0") + " VND" : "********")</td>
+                        <td><span class="badge bg-secondary">@c.ContractStatus</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

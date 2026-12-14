@@ -1,0 +1,30 @@
+@model RewardDiscipline
+@{
+    ViewData["Title"] = $"Quyết định {Model.DecisionNumber}";
+}
+<div class="d-flex justify-content-between mb-3 no-print">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Quay lại</a>
+    <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">In Quyết định PDF</button>
+</div>
+<div class="print-sheet shadow-sm">
+    <div class="text-center mb-4">
+        <div class="fw-bold">CÔNG TY CỔ PHẦN CÔNG NGHỆ THĂNG LONG</div>
+        <h4 class="fw-bold mt-3">QUYẾT ĐỊNH NHÂN SỰ (@Model.DecisionType.ToUpper())</h4>
+        <div>Số: <strong>@Model.DecisionNumber</strong></div>
+    </div>
+    <p><strong>Điều 1.</strong> Áp dụng quyết định đối với Ông/Bà <strong>@Model.Employee?.FullName</strong> (Mã NV: @Model.Employee?.EmployeeCode — Đơn vị: @Model.Employee?.Department?.DepartmentName).</p>
+    <p><strong>Điều 2.</strong> Nội dung: @Model.Reason</p>
+    @if (Model.NewSalary.HasValue)
+    {
+        <p>Mức lương điều chỉnh mới: <strong>@Model.NewSalary.Value.ToString("N0") VND/tháng</strong>.</p>
+    }
+    else if (Model.Amount > 0)
+    {
+        <p>Số tiền áp dụng: <strong>@Model.Amount.ToString("N0") VND</strong>.</p>
+    }
+    <p><strong>Điều 3.</strong> Quyết định có hiệu lực kể từ ngày <strong>@Model.EffectiveDate.ToString("dd/MM/yyyy")</strong>.</p>
+    <div class="text-end mt-5 pe-4">
+        <div class="fw-bold">NGƯỜI KÝ BAN HÀNH</div>
+        <div class="mt-5 fw-semibold">@(Model.ApproverEmployee?.FullName ?? "Ban Lãnh đạo")</div>
+    </div>
+</div>

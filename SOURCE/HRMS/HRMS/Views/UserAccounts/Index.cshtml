@@ -1,0 +1,103 @@
+@model List<UserAccount>
+@{
+    ViewData["Title"] = "Quản lý tài khoản người dùng";
+    var unlinked = ViewBag.UnlinkedEmployees as List<Employee> ?? new();
+    var roles = ViewBag.Roles as List<Role> ?? new();
+}
+
+<h4 class="fw-bold mb-3">Quản lý Tài khoản Người dùng</h4>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-white fw-bold">Cấp tài khoản đăng nhập mới</div>
+    <div class="card-body">
+        <form asp-action="Create" method="post" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Tên đăng nhập</label>
+                <input type="text" name="username" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Mật khẩu khởi tạo</label>
+                <input type="password" name="password" value="123456" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Gắn với hồ sơ nhân viên</label>
+                <select name="employeeId" class="form-select form-select-sm">
+                    <option value="">-- Tài khoản kỹ thuật độc lập --</option>
+                    @foreach (var e in unlinked)
+                    {
+                        <option value="@e.EmployeeId">@e.EmployeeCode - @e.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Vai trò mặc định</label>
+                <select name="roleId" class="form-select form-select-sm">
+                    @foreach (var r in roles)
+                    {
+                        <option value="@r.RoleId">@r.RoleName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Tạo tài khoản</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Nhân viên</th>
+                    <th>Vai trò hiện tại</th>
+                    <th>Trạng thái</th>
+                    <th>Sai MK</th>
+                    <th>Đăng nhập cuối</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td class="fw-bold">@u.Username</td>
+                        <td>@(u.Employee != null ? $"{u.Employee.EmployeeCode} - {u.Employee.FullName}" : "Tài khoản quản trị độc lập")</td>
+                        <td>
+                            @foreach (var ur in u.UserRoles)
+                            {
+                                <span class="badge bg-info-subtle text-dark border me-1">@ur.Role?.RoleName</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @(u.AccountStatus == "Active" ? "bg-success" : "bg-danger")">@u.AccountStatus</span>
+                            @if (u.ScheduledLockAt.HasValue)
+                            {
+                                <div class="small text-danger">Hẹn khóa: @u.ScheduledLockAt.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                            }
+                        </td>
+                        <td>@u.FailedAttempts / 5</td>
+                        <td class="small">@(u.LastLoginAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <form asp-action="ToggleStatus" method="post">
+                                    <input type="hidden" name="accountId" value="@u.AccountId" />
+                                    <button type="submit" class="btn btn-sm @(u.AccountStatus == "Active" ? "btn-outline-danger" : "btn-outline-success")">
+                                        @(u.AccountStatus == "Active" ? "Khóa" : "Mở khóa")
+                                    </button>
+                                </form>
+                                <form asp-action="ResetPassword" method="post" class="d-inline-flex gap-1">
+                                    <input type="hidden" name="accountId" value="@u.AccountId" />
+                                    <input type="text" name="newPassword" value="123456" class="form-control form-control-sm" style="width:90px;" />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Đặt lại MK</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,42 @@
+@model List<SupportTicketItem>
+@{
+    ViewData["Title"] = "Hỗ trợ kỹ thuật";
+    bool isAdmin = ViewBag.IsAdmin == true;
+}
+<h4 class="fw-bold mb-3">Yêu cầu Hỗ trợ Kỹ thuật &amp; Theo dõi Tiến độ</h4>
+<div class="card shadow-sm mb-3 p-3">
+    <form asp-action="CreateTicket" method="post" class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small">Phân loại</label><select name="category" class="form-select form-select-sm"><option>Hỗ trợ kỹ thuật</option><option>Chấm công &amp; Thiết bị</option><option>Tài khoản &amp; Phân quyền</option><option>Lương &amp; Thuế</option></select></div>
+        <div class="col-md-4"><label class="form-label small">Tiêu đề</label><input name="subject" class="form-control form-control-sm" required /></div>
+        <div class="col-md-4"><label class="form-label small">Nội dung</label><input name="content" class="form-control form-control-sm" required /></div>
+        <div class="col-md-1"><button class="btn btn-primary btn-sm w-100">Gửi</button></div>
+    </form>
+</div>
+<div class="card shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Mã</th><th>Người gửi</th><th>Nội dung</th><th>Trạng thái</th><th>Phản hồi</th>@if (isAdmin){<th class="text-end">Xử lý</th>}</tr></thead>
+        <tbody>
+        @foreach (var t in Model)
+        {
+            <tr>
+                <td class="fw-bold">@t.TicketCode<div class="small text-muted">@t.CreatedAt.ToString("dd/MM HH:mm")</div></td>
+                <td>@t.CreatedByName</td>
+                <td><strong>@t.Subject</strong><div class="small">@t.Content</div></td>
+                <td><span class="badge @(t.Status == "Đã giải quyết" ? "bg-success" : "bg-warning text-dark")">@t.Status</span></td>
+                <td class="small">@t.AdminReply</td>
+                @if (isAdmin)
+                {
+                    <td class="text-end">
+                        <form asp-action="ReplyTicket" method="post" class="d-inline-flex gap-1">
+                            <input type="hidden" name="id" value="@t.Id" />
+                            <select name="status" class="form-select form-select-sm"><option>Đang xử lý</option><option>Đã giải quyết</option></select>
+                            <input name="reply" placeholder="Phản hồi" class="form-control form-control-sm" />
+                            <button class="btn btn-sm btn-outline-primary">Lưu</button>
+                        </form>
+                    </td>
+                }
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

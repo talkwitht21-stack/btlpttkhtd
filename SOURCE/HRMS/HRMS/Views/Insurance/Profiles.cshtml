@@ -1,0 +1,150 @@
+@model List<InsuranceProfile>
+@{
+    ViewData["Title"] = "Quản lý sổ BHXH & Giải quyết chế độ";
+    var withoutProfile = ViewBag.EmployeesWithoutProfile as List<Employee> ?? new();
+    var allEmps = ViewBag.AllActiveEmployees as List<Employee> ?? new();
+    var claims = ViewBag.Claims as List<InsuranceClaimItem> ?? new();
+}
+
+<h4 class="fw-bold mb-3">Quản lý Sổ BHXH &amp; Thẻ BHYT — Giải quyết Chế độ BHXH</h4>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">1. Khai báo / Cập nhật Sổ BHXH (10 chữ số) &amp; Nơi KCB</div>
+            <div class="card-body">
+                <form asp-action="SaveProfile" method="post" class="row g-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Nhân viên</label>
+                        <select name="employeeId" class="form-select form-select-sm">
+                            @foreach (var e in allEmps)
+                            {
+                                <option value="@e.EmployeeId">@e.EmployeeCode - @e.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Mã số BHXH (Đúng 10 số)</label>
+                        <input type="text" name="socialInsuranceNumber" maxlength="10" class="form-control form-control-sm" placeholder="0123456799" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Số thẻ BHYT</label>
+                        <input type="text" name="healthCardNumber" value="DN4010123456799" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Mã nơi KCB</label>
+                        <input type="text" name="hospitalCode" value="01-015" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Tên bệnh viện KCB</label>
+                        <input type="text" name="hospitalName" value="BV Đa khoa Xanh Pôn" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-12 text-end mt-2">
+                        <button type="submit" class="btn btn-primary btn-sm">Lưu hồ sơ sổ BHXH</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">2. Giải quyết Chế độ Ốm đau / Thai sản / Dưỡng sức</div>
+            <div class="card-body">
+                <form asp-action="CreateClaim" method="post" class="row g-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Nhân viên hưởng chế độ</label>
+                        <select name="employeeId" class="form-select form-select-sm">
+                            @foreach (var e in allEmps)
+                            {
+                                <option value="@e.EmployeeId">@e.EmployeeCode - @e.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Loại chế độ BHXH</label>
+                        <select name="regimeType" class="form-select form-select-sm">
+                            <option value="Ốm đau">Chế độ Ốm đau</option>
+                            <option value="Thai sản">Chế độ Thai sản</option>
+                            <option value="Dưỡng sức">Dưỡng sức phục hồi sức khỏe</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Từ ngày</label>
+                        <input type="date" name="fromDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Số ngày</label>
+                        <input type="number" name="days" value="5" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Trợ cấp dự kiến (VND)</label>
+                        <input type="number" name="allowanceAmount" value="3500000" class="form-control form-control-sm" required />
+                    </div>
+                    <input type="hidden" name="toDate" value="@DateTime.Today.AddDays(5).ToString("yyyy-MM-dd")" />
+                    <div class="col-12 text-end mt-2">
+                        <button type="submit" class="btn btn-success btn-sm">Lập hồ sơ chế độ</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">Danh sách Sổ BHXH &amp; Thẻ BHYT Hiện hành (@Model.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Nhân viên</th>
+                            <th>Mã số BHXH</th>
+                            <th>Số thẻ BHYT</th>
+                            <th>Nơi KCB ban đầu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@p.Employee?.EmployeeCode - @p.Employee?.FullName</td>
+                                <td><code>@p.SocialInsuranceNumber</code></td>
+                                <td class="small">@p.HealthCardNumber</td>
+                                <td class="small">@p.HospitalCode - @p.HospitalName</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">Hồ sơ Giải quyết Chế độ BHXH</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Nhân viên</th>
+                            <th>Chế độ</th>
+                            <th class="text-end">Trợ cấp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in claims)
+                        {
+                            <tr>
+                                <td class="small fw-semibold">@c.EmployeeName</td>
+                                <td><span class="badge bg-info-subtle text-dark border">@c.RegimeType (@c.Days ngày)</span></td>
+                                <td class="text-end fw-bold">@c.AllowanceAmount.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

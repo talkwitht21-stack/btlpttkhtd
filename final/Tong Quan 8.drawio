@@ -1,0 +1,52 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="Tong_Quan_8.drawio">
+    <mxGraphModel dx="1170" dy="711" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sys" parent="1" vertex="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=center;fontStyle=1;fontSize=14;fillColor=#F8FAFC;strokeColor=#1E3A8A;strokeWidth=2.2;fontColor=#1E3A8A;spacingTop=12;" value="&lt;&lt;system&gt;&gt; PKG-08: Quản lý đào tạo">
+          <mxGeometry as="geometry" x="390" y="30" width="510" height="460" />
+        </mxCell>
+        <mxCell id="ACT-01" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontStyle=1;fontSize=10.5;" value="ACT-01&#10;Nhân viên&#10;(Tác nhân cơ sở)">
+          <mxGeometry as="geometry" x="65" y="220" width="36" height="62" />
+        </mxCell>
+        <mxCell id="ACT-03" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E0F2FE;strokeColor=#0369A1;fontStyle=1;fontSize=10.5;" value="ACT-03&#10;Chuyên viên NS&#10;Tổng hợp &amp; Tuyển dụng">
+          <mxGeometry as="geometry" x="225" y="65" width="36" height="62" />
+        </mxCell>
+        <mxCell id="ACT-05" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E0E7FF;strokeColor=#4338CA;fontStyle=1;fontSize=10.5;" value="ACT-05&#10;Giám đốc&#10;Nhân sự">
+          <mxGeometry as="geometry" x="225" y="415" width="36" height="62" />
+        </mxCell>
+        <mxCell id="ACT-11" parent="1" vertex="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#F1F5F9;strokeColor=#334155;fontStyle=1;fontSize=10.5;" value="ACT-11&#10;Dịch vụ Thư điện tử&#10;&amp; Thông báo đẩy">
+          <mxGeometry as="geometry" x="1035" y="225" width="38" height="64" />
+        </mxCell>
+        <mxCell id="UC-41" parent="1" vertex="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontSize=12;fontStyle=1;strokeWidth=1.4;" value="UC-41: Lập kế hoạch đào tạo">
+          <mxGeometry as="geometry" x="475" y="201" width="340" height="50" />
+        </mxCell>
+        <mxCell id="UC-42" parent="1" vertex="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontSize=12;fontStyle=1;strokeWidth=1.4;" value="UC-42: Cập nhật chứng chỉ đào tạo">
+          <mxGeometry as="geometry" x="475" y="301" width="340" height="50" />
+        </mxCell>
+        <mxCell id="inh_1" parent="1" edge="1" source="ACT-03" target="ACT-01" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="inh_2" parent="1" edge="1" source="ACT-05" target="ACT-01" style="rounded=0;html=1;endArrow=block;endFill=0;endSize=11;strokeColor=#1D4ED8;strokeWidth=1.4;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_3" parent="1" edge="1" source="ACT-01" target="UC-42" style="rounded=0;endArrow=none;html=1;strokeColor=#1D4ED8;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_4" parent="1" edge="1" source="ACT-03" target="UC-41" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_5" parent="1" edge="1" source="ACT-05" target="UC-41" style="rounded=0;endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_6" parent="1" edge="1" source="UC-41" target="ACT-11" style="rounded=0;endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e_7" parent="1" edge="1" source="ACT-03" target="UC-42" style="rounded=0;endArrow=none;html=1;strokeColor=#0369A1;strokeWidth=1.3;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,129 @@
+@{
+    ViewData["Title"] = "Bảng điều khiển trung tâm";
+    var expiring = ViewBag.ExpiringContracts as List<LaborContract> ?? new();
+    var notifications = ViewBag.RecentNotifications as List<NotificationItem> ?? new();
+    var latestPayroll = ViewBag.LatestPayroll as PayrollPeriod;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Bảng điều khiển Quản trị Nhân sự Doanh nghiệp</h4>
+        <div class="text-muted small">Tổng hợp trạng thái vận hành thời gian thực trên toàn hệ thống</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="SelfService" asp-action="MyProfile" class="btn btn-sm btn-outline-primary">
+            Cổng tự phục vụ cá nhân
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3 h-100 border-start border-4 border-primary">
+            <div class="text-muted small fw-semibold">TỔNG NHÂN SỰ HIỆN HỮU</div>
+            <div class="fs-3 fw-bold text-primary">@ViewBag.TotalActiveEmployees</div>
+            <div class="small text-secondary">Đang thử việc: <strong>@ViewBag.ProbationCount</strong> | Đơn vị: <strong>@ViewBag.DepartmentCount</strong></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3 h-100 border-start border-4 border-warning">
+            <div class="text-muted small fw-semibold">HỢP ĐỒNG &amp; TUYỂN DỤNG CHỜ DUYỆT</div>
+            <div class="fs-3 fw-bold text-warning">@((int)(ViewBag.PendingContracts ?? 0) + (int)(ViewBag.PendingRecruitments ?? 0))</div>
+            <div class="small text-secondary">HĐLĐ chờ duyệt: <strong>@ViewBag.PendingContracts</strong> | YCTD: <strong>@ViewBag.PendingRecruitments</strong></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3 h-100 border-start border-4 border-info">
+            <div class="text-muted small fw-semibold">ĐƠN TỪ &amp; HỒ SƠ NGHỈ VIỆC</div>
+            <div class="fs-3 fw-bold text-info">@((int)(ViewBag.PendingLeaves ?? 0) + (int)(ViewBag.PendingResignations ?? 0))</div>
+            <div class="small text-secondary">Đơn phép/OT: <strong>@ViewBag.PendingLeaves</strong> | Nghỉ việc: <strong>@ViewBag.PendingResignations</strong></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3 h-100 border-start border-4 border-success">
+            <div class="text-muted small fw-semibold">KỲ BẢNG LƯƠNG GẦN NHẤT</div>
+            @if (latestPayroll != null)
+            {
+                <div class="fs-5 fw-bold text-success">Kỳ @latestPayroll.PeriodMonth/@latestPayroll.PeriodYear</div>
+                <div class="small text-secondary">Trạng thái: <strong>@latestPayroll.PayrollStatus</strong> (Cấp @latestPayroll.ApprovalLevel/3)</div>
+            }
+            else
+            {
+                <div class="fs-6 fw-semibold text-secondary mt-1">Kỳ 11/2026 sẵn sàng tính lương</div>
+                <div class="small text-muted">Bảng công 11/2026 đã khóa sổ</div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                <span>Cảnh báo Hợp đồng sắp hết hạn</span>
+                @if (User.HasClaim("Permission", $"{HrmsModules.Profile}.View"))
+                {
+                    <a asp-controller="Contracts" asp-action="Index" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
+                }
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Số HĐ</th>
+                            <th>Nhân viên</th>
+                            <th>Loại</th>
+                            <th>Ngày hết hạn</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (expiring.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">Không có hợp đồng nào sắp hết hạn.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var c in expiring)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@c.ContractNumber</td>
+                                    <td>@c.Employee?.FullName</td>
+                                    <td><span class="badge bg-warning-subtle text-dark border">@c.ContractType</span></td>
+                                    <td class="text-danger fw-semibold">@c.EndDate?.ToString("dd/MM/yyyy")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                <span>Thông báo điện tử gần đây</span>
+                <a asp-action="Notifications" class="btn btn-sm btn-outline-secondary">Hộp thư</a>
+            </div>
+            <div class="list-group list-group-flush">
+                @if (notifications.Count == 0)
+                {
+                    <div class="p-3 text-muted text-center">Chưa có thông báo mới.</div>
+                }
+                else
+                {
+                    foreach (var n in notifications)
+                    {
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between small">
+                                <strong class="text-dark">@n.Subject</strong>
+                                <span class="text-muted">@n.CreatedAt.ToString("dd/MM HH:mm")</span>
+                            </div>
+                            <div class="small text-secondary">@n.Message</div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

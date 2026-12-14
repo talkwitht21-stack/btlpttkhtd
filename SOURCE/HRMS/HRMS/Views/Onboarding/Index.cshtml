@@ -1,0 +1,86 @@
+@model List<HRMS.Controllers.OnboardingController.WaitingCandidateRow>
+@{
+    ViewData["Title"] = "Danh sách tiếp nhận nhân sự mới";
+}
+
+<h4 class="fw-bold mb-3">Tiếp nhận Nhân sự mới - Onboarding</h4>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã UV</th>
+                    <th>Họ tên ứng viên</th>
+                    <th>Vị trí / Phòng ban</th>
+                    <th>Mức lương Offer</th>
+                    <th>Ngày nhận việc</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác tiếp nhận / Ngoại lệ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Chưa có ứng viên nào trong danh sách chờ tiếp nhận.</td></tr>
+                }
+                else
+                {
+                    foreach (var row in Model)
+                    {
+                        var c = row.Candidate;
+                        var r = row.Request;
+                        <tr>
+                            <td class="fw-bold">@c.CandidateId</td>
+                            <td>
+                                <div class="fw-semibold">@c.FullName</div>
+                                <div class="small text-muted">@c.Email • @c.Phone</div>
+                            </td>
+                            <td class="small">
+                                <div>@r.Position?.PositionTitle</div>
+                                <div class="text-muted">@r.Position?.Department?.DepartmentName</div>
+                            </td>
+                            <td class="small">
+                                <div>CT: <strong>@c.OfferOfficialSalary.ToString("N0")</strong></div>
+                                <div>TV: @c.OfferProbationSalary.ToString("N0") (@c.ProbationDays ngày)</div>
+                            </td>
+                            <td class="small fw-semibold">@(c.ExpectedOnboardDate?.ToString("dd/MM/yyyy") ?? "Hôm nay")</td>
+                            <td>
+                                <span class="badge @(c.Status == "Onboarded" ? "bg-success" : c.Status == "NoShow" ? "bg-danger" : "bg-warning text-dark")">
+                                    @c.Status
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                @if (c.Status == "WaitingOnboard")
+                                {
+                                    <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                        <a asp-action="Process" asp-route-requestId="@r.RecruitmentRequestId" asp-route-candidateId="@c.CandidateId" class="btn btn-sm btn-primary">
+                                            Tiếp nhận nhân sự
+                                        </a>
+                                        <form asp-action="PostponeDate" method="post" class="d-inline-flex gap-1">
+                                            <input type="hidden" name="requestId" value="@r.RecruitmentRequestId" />
+                                            <input type="hidden" name="candidateId" value="@c.CandidateId" />
+                                            <input type="hidden" name="reason" value="Ứng viên xin lùi ngày nhận việc" />
+                                            <input type="date" name="newDate" value="@((c.ExpectedOnboardDate ?? DateTime.Today).AddDays(7).ToString("yyyy-MM-dd"))" class="form-control form-control-sm" style="width:130px;" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Đổi ngày nhận việc trong vòng 30 ngày">Đổi ngày</button>
+                                        </form>
+                                        <form asp-action="CancelOnboarding" method="post" onsubmit="return confirm('Ghi nhận ứng viên hủy nhận việc (No-show) và mở lại chỉ tiêu?');">
+                                            <input type="hidden" name="requestId" value="@r.RecruitmentRequestId" />
+                                            <input type="hidden" name="candidateId" value="@c.CandidateId" />
+                                            <input type="hidden" name="reason" value="Ứng viên không đến nhận việc" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Hủy nhận việc</button>
+                                        </form>
+                                    </div>
+                                }
+                                else if (c.OnboardedEmployeeId.HasValue)
+                                {
+                                    <a asp-controller="Employees" asp-action="Details" asp-route-id="@c.OnboardedEmployeeId.Value" class="btn btn-sm btn-outline-success">Xem hồ sơ NV</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

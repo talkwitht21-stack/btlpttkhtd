@@ -1,0 +1,125 @@
+@model List<TimesheetPeriod>
+@{
+    ViewData["Title"] = "Quỹ phép năm & Khóa sổ bảng công";
+    var leaveRows = ViewBag.LeaveRows as List<HRMS.Controllers.TimesheetsController.LeaveSummaryRow> ?? new();
+    bool canLock = ViewBag.CanLock == true;
+}
+
+<h4 class="fw-bold mb-3">Quản lý Quỹ Phép năm &amp; Khóa sổ Bảng công</h4>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Các Kỳ Bảng công Tháng &amp; Trạng thái Khóa sổ</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Kỳ công</th>
+                            <th>Công chuẩn</th>
+                            <th>Số dòng công</th>
+                            <th>Trạng thái</th>
+                            @if (canLock)
+                            {
+                                <th class="text-end">Thao tác</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold">Tháng @p.PeriodMonth/@p.PeriodYear</td>
+                                <td>@p.StandardWorkDays ngày</td>
+                                <td>@p.AttendanceRecords.Count bản ghi</td>
+                                <td>
+                                    <span class="badge @(p.IsLocked ? "bg-success" : "bg-warning text-dark")">
+                                        @(p.IsLocked ? "Đã khóa sổ" : "Đang mở")
+                                    </span>
+                                </td>
+                                @if (canLock)
+                                {
+                                    <td class="text-end">
+                                        <form asp-action="CreateOrLockPeriod" method="post" class="d-inline">
+                                            <input type="hidden" name="month" value="@p.PeriodMonth" />
+                                            <input type="hidden" name="year" value="@p.PeriodYear" />
+                                            <input type="hidden" name="standardWorkDays" value="@p.StandardWorkDays" />
+                                            <input type="hidden" name="lockNow" value="@((!p.IsLocked).ToString().ToLower())" />
+                                            <button type="submit" class="btn btn-sm @(p.IsLocked ? "btn-outline-warning text-dark" : "btn-primary")">
+                                                @(p.IsLocked ? "Mở khóa" : "Khóa sổ công")
+                                            </button>
+                                        </form>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @if (canLock)
+    {
+        <div class="col-lg-5">
+            <div class="card shadow-sm p-3 h-100">
+                <h6 class="fw-bold">Khởi tạo &amp; Khóa sổ Kỳ công mới</h6>
+                <form asp-action="CreateOrLockPeriod" method="post" class="row g-2 mt-1">
+                    <div class="col-4">
+                        <label class="form-label small">Tháng</label>
+                        <input type="number" name="month" value="12" min="1" max="12" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small">Năm</label>
+                        <input type="number" name="year" value="2026" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small">Công chuẩn</label>
+                        <input type="number" step="0.5" name="standardWorkDays" value="26" class="form-control form-control-sm" required />
+                    </div>
+                    <input type="hidden" name="lockNow" value="true" />
+                    <div class="col-12 text-end mt-3">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Tổng hợp &amp; Khóa sổ Bảng công</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Bảng Tổng hợp Quỹ Phép năm theo Thâm niên BLLĐ 2019 (12 ngày + 01 ngày / 5 năm thâm niên)</div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã NV</th>
+                    <th>Họ và tên</th>
+                    <th>Ngày vào làm</th>
+                    <th>Thâm niên</th>
+                    <th>Phép thâm niên</th>
+                    <th>Phép tồn năm trước</th>
+                    <th>Tổng quỹ phép</th>
+                    <th>Đã nghỉ</th>
+                    <th>Còn lại</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in leaveRows)
+                {
+                    <tr>
+                        <td class="fw-bold">@r.Employee.EmployeeCode</td>
+                        <td>@r.Employee.FullName</td>
+                        <td>@r.Employee.HireDate.ToString("dd/MM/yyyy")</td>
+                        <td>@r.SeniorityYears năm</td>
+                        <td>+@r.SeniorityBonusDays ngày</td>
+                        <td>@r.Employee.CarryOverLeaveDays</td>
+                        <td class="fw-semibold">@r.TotalEntitlement</td>
+                        <td>@r.UsedDays</td>
+                        <td class="fw-bold text-success">@r.RemainingDays ngày</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

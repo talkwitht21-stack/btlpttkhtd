@@ -1,0 +1,178 @@
+@model List<CandidateItem>
+@{
+    ViewData["Title"] = "Quản lý ứng viên, Phỏng vấn & Offer";
+    var reqs = ViewBag.ApprovedRequests as List<RecruitmentRequest> ?? new();
+    var selected = ViewBag.SelectedRequest as RecruitmentRequest;
+    var interviewers = ViewBag.Interviewers as List<Employee> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Kho Ứng viên, Phỏng vấn &amp; Thư mời nhận việc</h4>
+        <div class="text-muted small">Kiểm tra trùng lịch Hội đồng phỏng vấn tự động &amp; chuyển ứng viên trúng tuyển sang Tiếp nhận nhân sự</div>
+    </div>
+    <a asp-controller="Onboarding" asp-action="Index" class="btn btn-sm btn-success">
+        Mở danh sách Chờ tiếp nhận
+    </a>
+</div>
+
+<form method="get" class="card shadow-sm p-3 mb-3">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-8">
+            <select name="requestId" class="form-select form-select-sm" onchange="this.form.submit()">
+                @foreach (var r in reqs)
+                {
+                    <option value="@r.RecruitmentRequestId" selected="@(selected?.RecruitmentRequestId == r.RecruitmentRequestId)">
+                        @r.RequestCode — @r.Position?.PositionTitle (@r.Position?.Department?.DepartmentName) | Cần tuyển: @r.Quantity
+                    </option>
+                }
+            </select>
+        </div>
+    </div>
+</form>
+
+@if (selected != null)
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white fw-bold">Thêm Hồ sơ Ứng viên dự tuyển vào @selected.RequestCode</div>
+        <div class="card-body">
+            <form asp-action="AddCandidate" method="post" class="row g-2 align-items-end">
+                <input type="hidden" name="requestId" value="@selected.RecruitmentRequestId" />
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Họ và tên</label>
+                    <input type="text" name="fullName" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Ngày sinh</label>
+                    <input type="date" name="dob" value="2000-05-15" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small fw-semibold">Giới tính</label>
+                    <select name="gender" class="form-select form-select-sm">
+                        <option value="Male">Nam</option>
+                        <option value="Female">Nữ</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Email</label>
+                    <input type="email" name="email" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Điện thoại</label>
+                    <input type="text" name="phone" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Lưu ứng viên</button>
+                </div>
+                <input type="hidden" name="education" value="Đại học" />
+            </form>
+        </div>
+    </div>
+
+    @foreach (var c in Model)
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-2 mb-2">
+                    <div>
+                        <strong class="fs-6">[@c.CandidateId] @c.FullName</strong>
+                        <span class="text-muted small ms-2">@c.Email • @c.Phone • @c.Education</span>
+                    </div>
+                    <span class="badge bg-primary">@c.Status</span>
+                </div>
+
+                @if (c.Interviews.Count > 0)
+                {
+                    <div class="small mb-2">
+                        @foreach (var iv in c.Interviews)
+                        {
+                            <div class="p-2 bg-light rounded mb-1">
+                                <strong>Vòng @iv.RoundNumber (@iv.RoundName):</strong> @iv.StartTime.ToString("dd/MM/yyyy HH:mm") - @iv.EndTime.ToString("HH:mm") • Người PV: <strong>@iv.InterviewerName</strong> • Kết quả: <strong>@iv.Result</strong> @(iv.Score.HasValue ? $"({iv.Score} điểm - {iv.EvaluationNote})" : "")
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (c.Status == "Applied")
+                {
+                    <form asp-action="ScheduleInterview" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="requestId" value="@selected.RecruitmentRequestId" />
+                        <input type="hidden" name="candidateId" value="@c.CandidateId" />
+                        <div class="col-md-3">
+                            <label class="form-label small">Vòng phỏng vấn</label>
+                            <input type="text" name="roundName" value="Phỏng vấn chuyên môn" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Người phỏng vấn (Kiểm tra trùng lịch)</label>
+                            <select name="interviewerId" class="form-select form-select-sm">
+                                @foreach (var emp in interviewers)
+                                {
+                                    <option value="@emp.EmployeeId">@emp.FullName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Thời gian bắt đầu</label>
+                            <input type="datetime-local" name="startTime" value="@DateTime.Today.AddDays(1).AddHours(9).ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Lên lịch phỏng vấn</button>
+                        </div>
+                    </form>
+                }
+                else if (c.Status == "InterviewScheduled")
+                {
+                    <form asp-action="EvaluateInterview" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="requestId" value="@selected.RecruitmentRequestId" />
+                        <input type="hidden" name="candidateId" value="@c.CandidateId" />
+                        <div class="col-md-2">
+                            <label class="form-label small">Điểm (0-100)</label>
+                            <input type="number" name="score" value="85" min="0" max="100" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small">Nhận xét đánh giá</label>
+                            <input type="text" name="evaluationNote" placeholder="Đáp ứng tốt chuyên môn..." class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Kết luận</label>
+                            <select name="outcome" class="form-select form-select-sm">
+                                <option value="Passed">Đạt phỏng vấn</option>
+                                <option value="NextRound">Cần PV vòng tiếp</option>
+                                <option value="Failed">Không đạt</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-sm btn-success w-100">Chấm điểm PV</button>
+                        </div>
+                    </form>
+                }
+                else if (c.Status == "InterviewPassed")
+                {
+                    <form asp-action="SendAndAcceptOffer" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="requestId" value="@selected.RecruitmentRequestId" />
+                        <input type="hidden" name="candidateId" value="@c.CandidateId" />
+                        <div class="col-md-3">
+                            <label class="form-label small">Lương chính thức</label>
+                            <input type="number" name="officialSalary" value="@selected.SalaryMin" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Lương thử việc (≥85%)</label>
+                            <input type="number" name="probationSalary" value="@(Math.Round(selected.SalaryMin * 0.85m, 0))" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Số ngày TV</label>
+                            <input type="number" name="probationDays" value="60" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Ngày nhận việc</label>
+                            <input type="date" name="onboardDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-sm btn-primary w-100">Gửi &amp; Xác nhận Offer</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+}

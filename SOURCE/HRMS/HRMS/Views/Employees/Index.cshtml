@@ -1,0 +1,160 @@
+@model List<Employee>
+@inject HRMS.Services.EncryptionService Enc
+@{
+    ViewData["Title"] = "Quản lý hồ sơ nhân viên";
+    var departments = ViewBag.Departments as List<Department> ?? new();
+    var pendingUpdates = ViewBag.PendingSelfUpdates as List<Employee> ?? new();
+    bool canViewSensitive = ViewBag.CanViewSensitive == true;
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Quản lý Hồ sơ Nhân viên 360°</h4>
+        <div class="text-muted small">Bảo vệ dữ liệu cá nhân CCCD &amp; Tài khoản ngân hàng theo Nghị định 13/2023/NĐ-CP • Tổng số: <strong>@ViewBag.TotalItems</strong> hồ sơ</div>
+    </div>
+    @if (User.HasClaim("Permission", $"{HrmsModules.Profile}.Create"))
+    {
+        <a asp-action="Create" class="btn btn-primary btn-sm">
+            Thêm mới nhân viên
+        </a>
+    }
+</div>
+
+@if (pendingUpdates.Count > 0 && User.HasClaim("Permission", $"{HrmsModules.Profile}.Edit"))
+{
+    <div class="alert alert-info shadow-sm">
+        <div class="fw-bold mb-2">Đề xuất cập nhật thông tin cá nhân chờ Bộ phận Nhân sự phê duyệt:</div>
+        @foreach (var p in pendingUpdates)
+        {
+            <div class="d-flex flex-wrap justify-content-between align-items-center border-top pt-2 mt-1">
+                <span class="small"><strong>@p.EmployeeCode - @p.FullName</strong>: <code>@p.PendingProfileJson</code></span>
+                <div class="d-flex gap-1">
+                    <form asp-action="ApproveSelfUpdate" method="post">
+                        <input type="hidden" name="employeeId" value="@p.EmployeeId" />
+                        <input type="hidden" name="approve" value="true" />
+                        <button type="submit" class="btn btn-sm btn-success">Xác nhận duyệt</button>
+                    </form>
+                    <form asp-action="ApproveSelfUpdate" method="post">
+                        <input type="hidden" name="employeeId" value="@p.EmployeeId" />
+                        <input type="hidden" name="approve" value="false" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<form method="get" class="card shadow-sm p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Tìm kiếm (Mã NV / Họ tên / SĐT / Email / CCCD)</label>
+            <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="Nhập từ khóa..." />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Phòng ban</label>
+            <select name="departmentId" class="form-select form-select-sm">
+                <option value="">-- Tất cả phòng ban --</option>
+                @foreach (var d in departments)
+                {
+                    <option value="@d.DepartmentId" selected="@(ViewBag.DepartmentId != null && (int)ViewBag.DepartmentId == d.DepartmentId)">@d.DepartmentCode - @d.DepartmentName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Trạng thái làm việc</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="Active" selected="@(ViewBag.Status == "Active")">Đang làm việc</option>
+                <option value="Probation" selected="@(ViewBag.Status == "Probation")">Đang thử việc</option>
+                <option value="OnLeave" selected="@(ViewBag.Status == "OnLeave")">Tạm nghỉ / Thai sản</option>
+                <option value="Resigned" selected="@(ViewBag.Status == "Resigned")">Đã nghỉ việc</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Lọc</button>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã NV</th>
+                    <th>Họ và tên</th>
+                    <th>Phòng ban / Chức danh</th>
+                    <th>Số CCCD (NĐ 13)</th>
+                    <th>Liên hệ</th>
+                    <th>Ngày vào làm</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">Không tìm thấy hồ sơ nhân sự phù hợp.</td></tr>
+                }
+                else
+                {
+                    foreach (var e in Model)
+                    {
+                        <tr>
+                            <td class="fw-bold text-primary">@e.EmployeeCode</td>
+                            <td class="fw-semibold">@e.FullName</td>
+                            <td class="small">
+                                <div>@e.Department?.DepartmentName</div>
+                                <div class="text-muted">@e.Position?.PositionTitle</div>
+                            </td>
+                            <td><code>@Enc.MaskValue(e.NationalIdEncrypted, canViewSensitive)</code></td>
+                            <td class="small">
+                                <div>@e.PhoneNumber</div>
+                                <div class="text-muted">@e.WorkEmail</div>
+                            </td>
+                            <td class="small">@e.HireDate.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @{
+                                    string badge = e.WorkStatus switch
+                                    {
+                                        "Active" => "bg-success",
+                                        "Probation" => "bg-info text-dark",
+                                        "OnLeave" => "bg-warning text-dark",
+                                        "Suspended" => "bg-danger",
+                                        _ => "bg-secondary"
+                                    };
+                                }
+                                <span class="badge @badge">@e.WorkStatus</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@e.EmployeeId" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+                                @if (User.HasClaim("Permission", $"{HrmsModules.Profile}.Edit"))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@e.EmployeeId" class="btn btn-sm btn-outline-secondary">Sửa</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (totalPages > 1)
+{
+    <nav class="mt-3">
+        <ul class="pagination pagination-sm">
+            @for (int i = 1; i <= totalPages; i++)
+            {
+                <li class="page-item @(i == currentPage ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search" asp-route-departmentId="@ViewBag.DepartmentId" asp-route-status="@ViewBag.Status">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

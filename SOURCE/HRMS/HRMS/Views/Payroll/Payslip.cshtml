@@ -1,0 +1,84 @@
+@model PayrollDetail
+@using System.Text.Json
+@{
+    ViewData["Title"] = $"Phiếu lương điện tử - {Model.Employee?.FullName}";
+    var tax = Model.TaxCalculationDetail;
+    var brackets = tax?.TaxBracketBreakdownJson != null
+        ? (JsonSerializer.Deserialize<List<string>>(tax.TaxBracketBreakdownJson) ?? new())
+        : new List<string>();
+}
+
+<div class="d-flex justify-content-between mb-3 no-print">
+    <a href="javascript:history.back()" class="btn btn-sm btn-outline-secondary">Quay lại</a>
+    <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">In / Lưu PDF Phiếu lương</button>
+</div>
+
+<div class="print-sheet shadow-sm">
+    <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0">CÔNG TY CỔ PHẦN CÔNG NGHỆ THĂNG LONG</h5>
+            <div class="small text-muted">Phiếu lương điện tử bảo mật</div>
+        </div>
+        <div class="text-end">
+            <h5 class="fw-bold text-primary mb-0">KỲ LƯƠNG @Model.PayrollPeriod?.PeriodMonth.ToString("D2")/@Model.PayrollPeriod?.PeriodYear</h5>
+            <div class="small">Trạng thái: <strong>@Model.PayrollPeriod?.PayrollStatus</strong></div>
+        </div>
+    </div>
+
+    <div class="row small mb-3">
+        <div class="col-6">
+            <div>Họ và tên: <strong>@Model.Employee?.FullName</strong> (@Model.Employee?.EmployeeCode)</div>
+            <div>Phòng ban: @Model.Employee?.Department?.DepartmentName</div>
+            <div>Chức danh: @Model.Employee?.Position?.PositionTitle</div>
+        </div>
+        <div class="col-6 text-end">
+            <div>Ngày công thực tế: <strong>@Model.ActualWorkDays công</strong></div>
+            <div>Tài khoản nhận lương: <strong>@ViewBag.BankMasked</strong> (@Model.Employee?.BankName)</div>
+            <div>Mã số thuế TNCN: <strong>@(Model.Employee?.TaxCode ?? "Chưa đăng ký")</strong></div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ExplanationNote))
+    {
+        <div class="alert alert-info py-2 small">@Model.ExplanationNote</div>
+    }
+
+    <table class="table table-bordered table-sm mb-3">
+        <thead>
+            <tr>
+                <th>Khoản mục Thu nhập &amp; Khấu trừ</th>
+                <th class="text-end">Số tiền (VND)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>1. Lương thời gian theo công thực tế</td><td class="text-end">@Model.TimeSalary.ToString("N0")</td></tr>
+            <tr><td>2. Tiền lương làm thêm giờ (Tăng ca 150% / 200% / 300%)</td><td class="text-end">@Model.OvertimePay.ToString("N0")</td></tr>
+            <tr><td>3. Tổng phụ cấp cố định theo công</td><td class="text-end">@Model.AllowanceTotal.ToString("N0")</td></tr>
+            <tr><td>4. Thưởng hiệu suất &amp; Chế độ phúc lợi</td><td class="text-end">@Model.BonusTotal.ToString("N0")</td></tr>
+            <tr class="table-light fw-bold"><td>TỔNG THU NHẬP (GROSS)</td><td class="text-end">@Model.GrossSalary.ToString("N0")</td></tr>
+            <tr><td>5. Khấu trừ BHXH (8%) + BHYT (1,5%) + BHTN (1%) = 10,5%</td><td class="text-end text-danger">-@Model.InsuranceDeduction.ToString("N0")</td></tr>
+            <tr><td>6. Khấu trừ Thuế Thu nhập cá nhân</td><td class="text-end text-danger">-@Model.PersonalIncomeTaxAmount.ToString("N0")</td></tr>
+            <tr><td>7. Kinh phí công đoàn &amp; Khấu trừ khác</td><td class="text-end text-danger">-@((Model.UnionFee + Model.OtherDeduction).ToString("N0"))</td></tr>
+            <tr class="table-success fw-bold fs-6"><td>LƯƠNG THỰC LĨNH (NET)</td><td class="text-end">@Model.NetSalary.ToString("N0") VND</td></tr>
+        </tbody>
+    </table>
+
+    @if (tax != null)
+    {
+        <h6 class="fw-bold mt-3">Bảng Diễn giải Chi tiết Thuế TNCN (Luật Thuế TNCN số 109/2025/QH15)</h6>
+        <div class="small bg-light p-3 rounded border">
+            <div>• Phương pháp áp dụng: <strong>@tax.TaxMethod</strong> | Thu nhập chịu thuế: <strong>@tax.TaxableIncome.ToString("N0") VND</strong> (Miễn thuế tăng ca/phúc lợi: @tax.ExemptIncome.ToString("N0") VND)</div>
+            <div>• Giảm trừ bản thân: <strong>@tax.PersonalDeduction.ToString("N0") VND</strong> | Giảm trừ @tax.DependentCount người phụ thuộc: <strong>@tax.DependentDeduction.ToString("N0") VND</strong> | Giảm trừ BHXH: <strong>@tax.InsuranceDeduction.ToString("N0") VND</strong></div>
+            <div>• Thu nhập tính thuế: <strong>@tax.AssessableIncome.ToString("N0") VND</strong> → Tổng thuế phải nộp: <strong class="text-danger">@tax.TaxPayable.ToString("N0") VND</strong></div>
+            @if (brackets.Count > 0)
+            {
+                <ul class="mb-0 mt-1">
+                    @foreach (var b in brackets)
+                    {
+                        <li>@b</li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</div>

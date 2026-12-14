@@ -1,0 +1,158 @@
+@model LeaveRequest
+@{
+    ViewData["Title"] = $"Chi tiết Hồ sơ nghỉ việc #{Model.LeaveRequestId}";
+    var dto = ViewBag.Offboarding as OffboardingDto ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Hồ sơ Nghỉ việc #@Model.LeaveRequestId — @Model.Employee?.FullName (@Model.Employee?.EmployeeCode)</h4>
+        <div class="small text-muted">
+            Ngày làm việc cuối: <strong>@Model.ToDate.ToString("dd/MM/yyyy")</strong> • Trạng thái: <span class="badge bg-primary">@Model.RequestStatus</span>
+            @if (dto.IsUrgentResignation)
+            {
+                <span class="badge bg-danger ms-1">[Nghỉ gấp - Đã cam kết bồi thường]</span>
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (ViewBag.CanWithdraw == true)
+        {
+            <form asp-action="Withdraw" asp-route-id="@Model.LeaveRequestId" method="post">
+                <button type="submit" class="btn btn-sm btn-outline-warning text-dark">Rút lại đơn</button>
+            </form>
+        }
+        @if (Model.RequestStatus == "Completed")
+        {
+            <a asp-action="Print" asp-route-id="@Model.LeaveRequestId" class="btn btn-sm btn-success">In Quyết định &amp; Biên bản PDF</a>
+        }
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Danh sách</a>
+    </div>
+</div>
+
+<!-- Khối 1: Phê duyệt 2 cấp (Trưởng bộ phận -> Giám đốc Nhân sự) -->
+@if (Model.RequestStatus == "Pending" || Model.RequestStatus == "PendingHrDirector")
+{
+    <div class="card shadow-sm p-3 mb-3">
+        <h6 class="fw-bold">Phê duyệt Đơn xin nghỉ việc</h6>
+        <p class="small mb-2"><strong>Lý do nhân viên nêu:</strong> @Model.Reason</p>
+        <div class="d-flex flex-wrap gap-2">
+            @if (Model.RequestStatus == "Pending" && ViewBag.IsManager == true)
+            {
+                <form asp-action="ManagerApprove" asp-route-id="@Model.LeaveRequestId" method="post">
+                    <button type="submit" class="btn btn-sm btn-primary">Đồng ý duyệt cấp 1 (Trưởng bộ phận)</button>
+                </form>
+            }
+            @if (Model.RequestStatus == "PendingHrDirector" && ViewBag.IsHrDirector == true)
+            {
+                <form asp-action="HrDirectorApprove" asp-route-id="@Model.LeaveRequestId" method="post">
+                    <button type="submit" class="btn btn-sm btn-success">Phê duyệt nghỉ việc &amp; Tạo danh mục bàn giao (GĐ Nhân sự)</button>
+                </form>
+            }
+            @if (ViewBag.IsManager == true || ViewBag.IsHrDirector == true)
+            {
+                <form asp-action="Reject" asp-route-id="@Model.LeaveRequestId" method="post" class="d-flex gap-1">
+                    <input type="text" name="rejectReason" class="form-control form-control-sm" placeholder="Lý do từ chối (≥10 ký tự)..." style="width:240px;" required />
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                </form>
+            }
+        </div>
+    </div>
+}
+
+<!-- Khối 2: Danh mục Bàn giao Công việc & Tài sản -->
+@if (dto.Checklist.Count > 0)
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white fw-bold">Danh mục Kiểm tra Bàn giao Công việc &amp; Tài sản</div>
+        <div class="card-body">
+            <form asp-action="UpdateChecklist" asp-route-id="@Model.LeaveRequestId" method="post">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Đã thu hồi</th>
+                            <th>Hạng mục bàn giao</th>
+                            <th>Đơn vị xác nhận</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in dto.Checklist)
+                        {
+                            <tr>
+                                <td>
+                                    <input type="checkbox" name="completedCodes" value="@item.Code" checked="@item.IsCompleted"
+                                           class="form-check-input" disabled="@(Model.RequestStatus != "Handover")" />
+                                </td>
+                                <td class="fw-semibold">@item.ItemName</td>
+                                <td class="small">@item.ResponsibleUnit</td>
+                                <td class="small">
+                                    @if (item.IsCompleted)
+                                    {
+                                        <span class="text-success fw-semibold">Đã xong (@item.ConfirmedBy)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-danger">Chưa bàn giao</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (Model.RequestStatus == "Handover")
+                {
+                    <div class="d-flex justify-content-between">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Cập nhật tích chọn bàn giao</button>
+                    </div>
+                }
+            </form>
+
+            @if (Model.RequestStatus == "Handover" && ViewBag.IsHr == true)
+            {
+                <form asp-action="ConfirmHandoverComplete" asp-route-id="@Model.LeaveRequestId" method="post" class="text-end mt-2">
+                    <button type="submit" class="btn btn-sm btn-success">
+                        Nhân sự xác nhận hoàn tất bàn giao
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+}
+
+<!-- Khối 3: Bảng tất toán lương, phép tồn & trợ cấp thôi việc -->
+@if (Model.RequestStatus == "HandoverDone" || Model.RequestStatus == "Completed")
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold">Bảng Tất toán Quyền lợi Tài chính &amp; Trợ cấp Thôi việc</div>
+        <div class="card-body">
+            <div class="row g-3 small mb-3">
+                <div class="col-md-3">Lương bình quân 6T: <strong>@dto.Average6MonthSalary.ToString("N0") VND</strong></div>
+                <div class="col-md-3">Công kỳ cuối (@dto.FinalMonthWorkDays ngày): <strong>@dto.SalaryPayable.ToString("N0") VND</strong></div>
+                <div class="col-md-3">Phép năm tồn (@dto.UnusedLeaveDays ngày): <strong>@dto.UnusedLeavePayable.ToString("N0") VND</strong></div>
+                <div class="col-md-3">Trợ cấp thôi việc (@dto.YearsOfServiceForSeverance năm): <strong class="text-primary">@dto.SeveranceAllowance.ToString("N0") VND</strong></div>
+            </div>
+
+            @if (Model.RequestStatus == "HandoverDone" && (ViewBag.IsCb == true || ViewBag.IsHrDirector == true))
+            {
+                <form asp-action="FinalizeSettlement" asp-route-id="@Model.LeaveRequestId" method="post" class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Khấu trừ công nợ còn tồn (nếu có)</label>
+                        <input type="number" name="debtDeduction" value="0" min="0" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-8 text-end">
+                        <button type="submit" class="btn btn-primary btn-sm px-4">
+                            Phê duyệt Tất toán, Sinh Quyết định chấm dứt HĐLĐ &amp; Báo giảm BHXH
+                        </button>
+                    </div>
+                </form>
+            }
+            else if (Model.RequestStatus == "Completed")
+            {
+                <div class="alert alert-success mb-0">
+                    Đã hoàn tất theo Quyết định <strong>@dto.DecisionNumber</strong> • Tổng thực nhận tất toán: <strong>@dto.TotalNetSettlement.ToString("N0") VND</strong> (Thanh toán trong vòng 14 ngày làm việc theo quy định).
+                </div>
+            }
+        </div>
+    </div>
+}

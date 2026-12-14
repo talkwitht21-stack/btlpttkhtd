@@ -1,0 +1,115 @@
+@model List<Shift>
+@{
+    ViewData["Title"] = "Thiết lập ca & Phân ca";
+    var employees = ViewBag.Employees as List<Employee> ?? new();
+    var schedules = ViewBag.RecentSchedules as List<AttendanceRecord> ?? new();
+}
+
+<h4 class="fw-bold mb-3">Thiết lập Ca làm việc &amp; Lập Bảng Phân ca</h4>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">1. Khai báo Ca làm việc mới</div>
+            <div class="card-body">
+                <form asp-action="CreateShift" method="post" class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Mã ca</label>
+                        <input type="text" name="shiftCode" class="form-control form-control-sm" placeholder="CA-CHIEU" required />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Tên ca</label>
+                        <input type="text" name="shiftName" class="form-control form-control-sm" placeholder="Ca Chiều (13:30 - 21:30)" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Giờ vào</label>
+                        <input type="time" name="startTime" value="13:30" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Giờ ra</label>
+                        <input type="time" name="endTime" value="21:30" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Giờ chuẩn</label>
+                        <input type="number" step="0.5" name="standardHours" value="8" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-12 d-flex justify-content-between align-items-center mt-2">
+                        <div class="form-check">
+                            <input type="checkbox" name="isNightShift" value="true" class="form-check-input" id="chkNight" />
+                            <label for="chkNight" class="form-check-label small">Áp dụng phụ cấp Ca đêm</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Lưu ca làm việc</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">2. Phân ca cho Nhân sự</div>
+            <div class="card-body">
+                <form asp-action="AssignShift" method="post" class="row g-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Nhân viên</label>
+                        <select name="employeeId" class="form-select form-select-sm">
+                            @foreach (var e in employees)
+                            {
+                                <option value="@e.EmployeeId">@e.EmployeeCode - @e.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Ca phân công</label>
+                        <select name="shiftId" class="form-select form-select-sm">
+                            @foreach (var s in Model)
+                            {
+                                <option value="@s.ShiftId">@s.ShiftCode - @s.ShiftName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Từ ngày</label>
+                        <input type="date" name="fromDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Đến ngày</label>
+                        <input type="date" name="toDate" value="@DateTime.Today.AddDays(5).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-12 text-end mt-2">
+                        <button type="submit" class="btn btn-success btn-sm">Lập bảng phân ca</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Danh mục Ca làm việc hiện hành</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã ca</th>
+                    <th>Tên ca làm việc</th>
+                    <th>Khung giờ</th>
+                    <th>Giờ công chuẩn</th>
+                    <th>Ca đêm</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td class="fw-bold"><code>@s.ShiftCode</code></td>
+                        <td>@s.ShiftName</td>
+                        <td>@s.StartTime.ToString(@"hh\:mm") - @s.EndTime.ToString(@"hh\:mm")</td>
+                        <td>@s.StandardHours giờ</td>
+                        <td>@(s.IsNightShift ? "Có" : "Không")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,280 @@
+@using System.Security.Claims
+@inject HRMS.Data.AppJsonStore JsonStore
+@{
+    bool isLoggedIn = User.Identity?.IsAuthenticated == true;
+    string username = User.Identity?.Name ?? "";
+    string fullName = User.FindFirst("FullName")?.Value ?? username;
+    string dataScope = User.FindFirst("DataScope")?.Value ?? "Self";
+    var roleNames = User.FindAll(ClaimTypes.Role).Select(r => r.Value).ToList();
+
+    bool CanView(string mod) => User.HasClaim("Permission", $"{mod}.View");
+
+    int unreadCount = 0;
+    if (isLoggedIn)
+    {
+        unreadCount = JsonStore.Read().Notifications
+            .Count(n => !n.IsRead && (n.RecipientRoleOrUsername.Equals(username, StringComparison.OrdinalIgnoreCase)
+                || roleNames.Any(r => r.Equals(n.RecipientRoleOrUsername, StringComparison.OrdinalIgnoreCase))
+                || n.RecipientRoleOrUsername == "ALL"));
+    }
+
+    string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Phần mềm Quản lý Nhân sự Công ty (HRMS)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/css/site.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body class="hrms-body">
+    @if (isLoggedIn)
+    {
+        <div class="hrms-layout">
+            <aside class="hrms-sidebar no-print">
+                <div class="sidebar-brand">
+                    <a asp-controller="Home" asp-action="Index" class="text-decoration-none text-white d-block">
+                        <div class="fw-bold lh-sm">THĂNG LONG HRMS</div>
+                        <div class="brand-sub">Hệ thống Quản trị Nhân sự Toàn diện</div>
+                    </a>
+                </div>
+
+                <div class="sidebar-menu">
+                    <a class="menu-link @(currentController == "Home" && currentAction == "Index" ? "active" : "")" asp-controller="Home" asp-action="Index">
+                        <span>Bảng điều khiển</span>
+                    </a>
+
+                    @if (CanView(HrmsModules.Ess))
+                    {
+                        <div class="menu-section">CỔNG TỰ PHỤC VỤ</div>
+                        <a class="menu-link @(currentController == "SelfService" && currentAction == "Directory" ? "active" : "")" asp-controller="SelfService" asp-action="Directory">
+                            <span>Danh bạ nội bộ</span>
+                        </a>
+                        <a class="menu-link @(currentController == "SelfService" && currentAction == "MyProfile" ? "active" : "")" asp-controller="SelfService" asp-action="MyProfile">
+                            <span>Hồ sơ cá nhân 360°</span>
+                        </a>
+                        <a class="menu-link @(currentController == "SelfService" && currentAction == "MyShifts" ? "active" : "")" asp-controller="SelfService" asp-action="MyShifts">
+                            <span>Lịch phân ca cá nhân</span>
+                        </a>
+                        <a class="menu-link @(currentController == "SelfService" && currentAction == "MyAttendance" ? "active" : "")" asp-controller="SelfService" asp-action="MyAttendance">
+                            <span>Bảng công cá nhân</span>
+                        </a>
+                        <a class="menu-link @(currentController == "SelfService" && currentAction == "MyLeaveBalance" ? "active" : "")" asp-controller="SelfService" asp-action="MyLeaveBalance">
+                            <span>Quỹ phép năm &amp; Nghỉ bù</span>
+                        </a>
+                        <a class="menu-link @(currentController == "SelfService" && currentAction == "MyRequests" ? "active" : "")" asp-controller="SelfService" asp-action="MyRequests">
+                            <span>Trạng thái đơn từ</span>
+                        </a>
+                        <a class="menu-link @(currentController == "SelfService" && currentAction == "MyPayslips" ? "active" : "")" asp-controller="SelfService" asp-action="MyPayslips">
+                            <span>Phiếu lương điện tử</span>
+                        </a>
+                    }
+
+                    @if (CanView(HrmsModules.Profile))
+                    {
+                        <div class="menu-section">TỔ CHỨC &amp; HỒ SƠ</div>
+                        <a class="menu-link @(currentController == "Departments" && currentAction == "Index" ? "active" : "")" asp-controller="Departments" asp-action="Index">
+                            <span>Cơ cấu tổ chức</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Departments" && currentAction == "QuotaAndGrades" ? "active" : "")" asp-controller="Departments" asp-action="QuotaAndGrades">
+                            <span>Định biên &amp; Ngạch bậc lương</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Employees" ? "active" : "")" asp-controller="Employees" asp-action="Index">
+                            <span>Hồ sơ nhân viên 360°</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Dependents" ? "active" : "")" asp-controller="Dependents" asp-action="Index">
+                            <span>Người phụ thuộc</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Contracts" ? "active" : "")" asp-controller="Contracts" asp-action="Index">
+                            <span>Hợp đồng lao động</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Decisions" ? "active" : "")" asp-controller="Decisions" asp-action="Index">
+                            <span>Quyết định nhân sự</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Resignations" ? "active" : "")" asp-controller="Resignations" asp-action="Index">
+                            <span>Thủ tục nghỉ việc</span>
+                        </a>
+                    }
+
+                    @if (CanView(HrmsModules.Recruitment))
+                    {
+                        <div class="menu-section">TUYỂN DỤNG</div>
+                        <a class="menu-link @(currentController == "RecruitmentRequests" ? "active" : "")" asp-controller="RecruitmentRequests" asp-action="Index">
+                            <span>Yêu cầu tuyển dụng</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Candidates" ? "active" : "")" asp-controller="Candidates" asp-action="Index">
+                            <span>Kho ứng viên &amp; Offer</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Onboarding" ? "active" : "")" asp-controller="Onboarding" asp-action="Index">
+                            <span>Tiếp nhận nhân sự mới</span>
+                        </a>
+                    }
+
+                    @if (CanView(HrmsModules.Attendance))
+                    {
+                        <div class="menu-section">CA &amp; CHẤM CÔNG</div>
+                        <a class="menu-link @(currentController == "Shifts" ? "active" : "")" asp-controller="Shifts" asp-action="Index">
+                            <span>Ca làm việc &amp; Phân ca</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Attendance" ? "active" : "")" asp-controller="Attendance" asp-action="Index">
+                            <span>Đồng bộ &amp; Điều chỉnh công</span>
+                        </a>
+                        <a class="menu-link @(currentController == "LeaveRequests" ? "active" : "")" asp-controller="LeaveRequests" asp-action="Index">
+                            <span>Đơn từ &amp; Ủy quyền duyệt</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Timesheets" ? "active" : "")" asp-controller="Timesheets" asp-action="Index">
+                            <span>Quỹ phép &amp; Khóa bảng công</span>
+                        </a>
+                    }
+
+                    @if (CanView(HrmsModules.Payroll))
+                    {
+                        <div class="menu-section">TIỀN LƯƠNG &amp; THUẾ</div>
+                        <a class="menu-link @(currentController == "SalaryFormulas" ? "active" : "")" asp-controller="SalaryFormulas" asp-action="Index">
+                            <span>Tham số, Biểu thuế &amp; Công thức</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Payroll" && currentAction == "Index" ? "active" : "")" asp-controller="Payroll" asp-action="Index">
+                            <span>Tính lương &amp; Khóa sổ 3 cấp</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Payroll" && currentAction == "TaxReconciliation" ? "active" : "")" asp-controller="Payroll" asp-action="TaxReconciliation">
+                            <span>Đối soát Thuế TNCN</span>
+                        </a>
+                    }
+
+                    @if (CanView(HrmsModules.Insurance))
+                    {
+                        <div class="menu-section">BẢO HIỂM XÃ HỘI</div>
+                        <a class="menu-link @(currentController == "Insurance" && currentAction == "Adjustments" ? "active" : "")" asp-controller="Insurance" asp-action="Adjustments">
+                            <span>Biến động &amp; Trích nộp 3 quỹ</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Insurance" && currentAction == "Profiles" ? "active" : "")" asp-controller="Insurance" asp-action="Profiles">
+                            <span>Sổ BHXH, Thẻ BHYT &amp; Chế độ</span>
+                        </a>
+                    }
+
+                    @if (CanView(HrmsModules.Performance) || CanView(HrmsModules.Training))
+                    {
+                        <div class="menu-section">HIỆU SUẤT &amp; ĐÀO TẠO</div>
+                        @if (CanView(HrmsModules.Performance))
+                        {
+                            <a class="menu-link @(currentController == "Performance" ? "active" : "")" asp-controller="Performance" asp-action="Index">
+                                <span>Đánh giá hiệu suất KPI</span>
+                            </a>
+                        }
+                        @if (CanView(HrmsModules.Training))
+                        {
+                            <a class="menu-link @(currentController == "Trainings" ? "active" : "")" asp-controller="Trainings" asp-action="Index">
+                                <span>Đào tạo &amp; Chứng chỉ</span>
+                            </a>
+                        }
+                    }
+
+                    @if (CanView(HrmsModules.Statistics) || CanView(HrmsModules.Reports))
+                    {
+                        <div class="menu-section">THỐNG KÊ &amp; BÁO CÁO</div>
+                        @if (CanView(HrmsModules.Statistics))
+                        {
+                            <a class="menu-link @(currentController == "Reports" && currentAction == "Statistics" ? "active" : "")" asp-controller="Reports" asp-action="Statistics">
+                                <span>Thống kê quân số &amp; Biến động</span>
+                            </a>
+                        }
+                        @if (CanView(HrmsModules.Reports))
+                        {
+                            <a class="menu-link @(currentController == "Reports" && currentAction == "ExportCenter" ? "active" : "")" asp-controller="Reports" asp-action="ExportCenter">
+                                <span>Xem trước &amp; Xuất báo cáo</span>
+                            </a>
+                        }
+                    }
+
+                    @if (CanView(HrmsModules.System))
+                    {
+                        <div class="menu-section">QUẢN TRỊ HỆ THỐNG</div>
+                        <a class="menu-link @(currentController == "Roles" ? "active" : "")" asp-controller="Roles" asp-action="Index">
+                            <span>Phân quyền truy cập</span>
+                        </a>
+                        <a class="menu-link @(currentController == "UserAccounts" ? "active" : "")" asp-controller="UserAccounts" asp-action="Index">
+                            <span>Tài khoản người dùng</span>
+                        </a>
+                        <a class="menu-link @(currentController == "AuditLogs" ? "active" : "")" asp-controller="AuditLogs" asp-action="Index">
+                            <span>Nhật ký hệ thống</span>
+                        </a>
+                        <a class="menu-link @(currentController == "SystemAdmin" ? "active" : "")" asp-controller="SystemAdmin" asp-action="Index">
+                            <span>Sao lưu, Ngày lễ &amp; Mẫu in</span>
+                        </a>
+                    }
+
+                    @if (CanView(HrmsModules.Help))
+                    {
+                        <div class="menu-section">TRỢ GIÚP</div>
+                        <a class="menu-link @(currentController == "Help" && currentAction == "Guide" ? "active" : "")" asp-controller="Help" asp-action="Guide">
+                            <span>Hướng dẫn sử dụng</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Help" && currentAction == "Policies" ? "active" : "")" asp-controller="Help" asp-action="Policies">
+                            <span>Nội quy &amp; Quy chế công ty</span>
+                        </a>
+                        <a class="menu-link @(currentController == "Help" && currentAction == "Tickets" ? "active" : "")" asp-controller="Help" asp-action="Tickets">
+                            <span>Yêu cầu hỗ trợ kỹ thuật</span>
+                        </a>
+                    }
+                </div>
+            </aside>
+
+            <div class="hrms-main">
+                <header class="hrms-topbar no-print">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-semibold text-secondary small">Phạm vi dữ liệu:</span>
+                        <span class="badge badge-blue-soft">
+                            @(dataScope == "Company" ? "Toàn công ty" : dataScope == "Department" ? "Phòng ban quản lý" : "Cá nhân")
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <a asp-controller="Home" asp-action="Notifications" class="btn btn-sm btn-outline-primary position-relative">
+                            Hộp thư thông báo
+                            @if (unreadCount > 0)
+                            {
+                                <span class="badge rounded-pill badge-blue-solid ms-1">@unreadCount</span>
+                            }
+                        </a>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-primary dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+                                <span class="fw-semibold">@fullName (@username)</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li class="px-3 py-2 small text-secondary border-bottom">
+                                    <div class="fw-bold text-primary">@fullName</div>
+                                    <div>@string.Join(", ", roleNames)</div>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item text-primary fw-semibold" asp-controller="Account" asp-action="Logout">
+                                        Đăng xuất hệ thống
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </header>
+
+                <main class="p-3 p-lg-4">
+                    <partial name="_Alert" />
+                    @RenderBody()
+                </main>
+            </div>
+        </div>
+    }
+    else
+    {
+        <main class="auth-wrapper">
+            <div class="container py-5">
+                <partial name="_Alert" />
+                @RenderBody()
+            </div>
+        </main>
+    }
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
